@@ -1,14 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- **Fixed**
-  - Registry tag listing now fails explicitly on pagination overflow, later-page failures, or malformed responses instead of returning partial results.
-  - Image digests are extracted only from the line containing the selected tag; conflicting digests for repeated pushes are left for registry resolution.
-  - Naive artifact timestamps are interpreted as UTC, and tag projections deterministically retain the newest row using creation time and ID.
-  - Partial build-mode updates preserve `custom_push_enabled` when omitted and reject malformed mode lists.
-  - Custom-push reports retain their initially resolved pipeline identity for artifacts and audits, so disabling a mapping during a report no longer rejects an already-persisted result.
-
 ## v2.11.7 (2026-12-04)
 
 - **Added**
@@ -18,8 +9,14 @@
 - **Fixed**
   - Enabling custom push no longer validates or rewrites unrelated pull-mode CI providers.
   - Deployment documentation now uses the correct unauthenticated health probe and current nginx image version.
+  - Registry tag listing now fails explicitly on pagination overflow, later-page failures, or malformed responses instead of returning partial results.
+  - Image digests are extracted only from the line containing the selected tag; conflicting digests for repeated pushes are left for registry resolution.
+  - Naive artifact timestamps are interpreted as UTC, and tag projections deterministically retain the newest row using creation time and ID.
+  - Partial build-mode updates preserve `custom_push_enabled` when omitted and reject malformed mode lists.
+  - Custom-push reports retain their initially resolved pipeline identity for artifacts and audits, so disabling a mapping during a report no longer rejects an already-persisted result.
 - **Improved**
   - Frontend resolver configuration is generated at container start from the active DNS server.
+  - Deployment documentation defines the Podman 4.7.0+ / Docker Compose v2.2.0+ baseline and the stable `podman-compose` v1.6.0 startup-gate limitation.
 
 ## v2.11.6 (2026-11-17)
 
