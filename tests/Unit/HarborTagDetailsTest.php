@@ -49,6 +49,16 @@ class HarborTagDetailsTest extends TestCase
         return new Response(200, [], (string) json_encode([['name' => 'mycode']]));
     }
 
+    /** 使用小页直接验证内部分页安全阀，避免构造 2000 条无意义样本。 */
+    private function paginate(HarborService $service): array
+    {
+        $method = new \ReflectionMethod(HarborService::class, 'paginatedGet');
+        $method->setAccessible(true);
+        return $method->invokeArgs($service, [
+            '/api/test', 1, 2, static fn(array $page): array => $page, [], false,
+        ]);
+    }
+
     public function testV2ReturnsTagDetailsWithScanOverview(): void
     {
         $artifacts = [
@@ -183,6 +193,46 @@ class HarborTagDetailsTest extends TestCase
             '/api/repositories/mycode%2Fapp/tags',
             $this->history[1]['request']->getUri()->getPath()
         );
+    }
+
+    public function testV2ThrowsWhenMorePagesRemainAtLimit(): void
+    {
+        $page = static fn(string $tag): Response => new Response(200, [], (string) json_encode([['name' => $tag]]));
+        $service = $this->service(new MockHandler([
+            $page('v1'),
+            $page('v2'),
+            $page('v3'),
+        ]));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('超过分页上限');
+        $this->paginate($service);
+    }
+
+    public function testV2ReturnsCompleteListWhenNextPageIsEmptyAtLimit(): void
+    {
+        $page = static fn(string $tag): Response => new Response(200, [], (string) json_encode([['name' => $tag]]));
+        $service = $this->service(new MockHandler([
+            $page('v1'),
+            $page('v2'),
+            new Response(200, [], '[]'),
+        ]));
+
+        $details = $this->paginate($service);
+
+        $this->assertSame(['v1', 'v2'], array_column($details, 'name'));
+    }
+
+    public function testV2ThrowsInsteadOfReturningPartialListOnLaterPageError(): void
+    {
+        $service = $this->service(new MockHandler([
+            new Response(200, [], (string) json_encode([['name' => 'v1']])),
+            new Response(404, [], 'missing page'),
+        ]));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('不完整列表');
+        $this->paginate($service);
     }
 
     public function testFirstPageErrorPropagates(): void

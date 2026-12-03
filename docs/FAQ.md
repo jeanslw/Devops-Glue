@@ -1,5 +1,7 @@
 # Devops-Glue API FAQ v2.11.7
 
+> *Last updated: 2026-12-04*
+
 ## Table of Contents
 
 - [Getting Started](#getting-started)
@@ -1026,5 +1028,3 @@ Pages to modify:
 No. API responses always return raw data. i18n only affects the frontend UI and controller error messages.
 
 ---
-
-*Last updated: 2026-11-03*

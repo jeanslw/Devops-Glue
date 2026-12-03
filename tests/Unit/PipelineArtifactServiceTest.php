@@ -80,6 +80,33 @@ class PipelineArtifactServiceTest extends TestCase
         $this->assertSame(2, (int) $this->pdo->query('SELECT COUNT(*) FROM ' . AppConfig::TABLE_PIPELINE_ARTIFACTS)->fetchColumn());
     }
 
+    public function testTagIndexKeepsNewestRecordAcrossProviders(): void
+    {
+        $this->service->record(
+            new PipelineIdentity('jenkins', 'jobA', 1), 'jobA', 'old', 'repo/app', 'success',
+            null, '2026-11-03 10:00:00'
+        );
+        $this->service->record(
+            new PipelineIdentity('gitlab_ci', '123', 1), 'jobA', 'new', 'repo/app', 'success',
+            null, '2026-11-03 11:00:00'
+        );
+
+        $index = $this->service->tagIndex();
+
+        $this->assertSame('new', $index['jobA']['1']['tag']);
+    }
+
+    public function testTagIndexUsesLatestIdWhenCreatedAtMatches(): void
+    {
+        $createdAt = '2026-11-03 10:00:00';
+        $this->service->record(new PipelineIdentity('jenkins', 'jobA', 1), 'jobA', 'old', 'repo/app', 'success', null, $createdAt);
+        $this->service->record(new PipelineIdentity('gitlab_ci', '123', 1), 'jobA', 'new', 'repo/app', 'success', null, $createdAt);
+
+        $index = $this->service->tagIndex();
+
+        $this->assertSame('new', $index['jobA']['1']['tag']);
+    }
+
     public function testRecordStoresDigest(): void
     {
         $id = new PipelineIdentity('gitlab_ci', '9', 3);
@@ -156,6 +183,25 @@ class PipelineArtifactServiceTest extends TestCase
         $result = $this->service->record($id, 'tz-job', 'old', 'repo/app', 'failed', '2026-10-23 01:59:00');
         $this->assertFalse($result['written']);
         $this->assertSame('v1', $this->service->find($id)['tag']);
+    }
+
+    public function testNaiveUtcTimeDoesNotDependOnPhpDefaultTimezone(): void
+    {
+        $originalTimezone = date_default_timezone_get();
+        date_default_timezone_set('Asia/Shanghai');
+        try {
+            $id = new PipelineIdentity('jenkins', 'tz-naive', 1);
+            $this->service->record($id, 'tz-naive', 'v1', 'repo/app', 'success', '2026-10-23T10:00:00+08:00');
+
+            $result = $this->service->record($id, 'tz-naive', 'v2', 'repo/app', 'success', '2026-10-23 02:01:00');
+
+            $this->assertTrue($result['written'], 'naive UTC 的较新事件不能被默认时区转成旧事件');
+            $row = $this->service->find($id);
+            $this->assertSame('v2', $row['tag']);
+            $this->assertSame('2026-10-23 02:01:00', $row['source_updated_at']);
+        } finally {
+            date_default_timezone_set($originalTimezone);
+        }
     }
 
     public function testIdempotentRepeatIsDistinguishedFromIgnoredStaleEvent(): void

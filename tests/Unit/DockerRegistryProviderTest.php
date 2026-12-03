@@ -93,6 +93,36 @@ class DockerRegistryProviderTest extends TestCase
         $this->assertStringContainsString('last=b', $this->history[1]['request']->getUri()->getQuery());
     }
 
+    public function testGetTagsThrowsInsteadOfReturningTruncatedListAtPageLimit(): void
+    {
+        $responses = [];
+        for ($page = 1; $page <= 20; $page++) {
+            $responses[] = new Response(200, [
+                'Link' => "</v2/team/app/tags/list?n=100&last=v{$page}>; rel=\"next\"",
+            ], (string) json_encode(['tags' => ["v{$page}"]]));
+        }
+        $provider = $this->provider(new MockHandler($responses));
+
+        try {
+            $provider->getTags('team/app');
+            $this->fail('分页不完整时必须终止，不能返回已获取的部分 tag');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('超过分页上限', $e->getMessage());
+            $this->assertCount(20, $this->history);
+        }
+    }
+
+    public function testGetTagsThrowsOnMalformedTagsField(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], (string) json_encode(['tags' => 'v1,v2'])),
+        ]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('响应结构异常');
+        $this->provider($mock)->getTags('team/app');
+    }
+
     public function testGetTagsReturnsErrorWhenRepositoryMissing(): void
     {
         $mock = new MockHandler([new Response(404, [], '{"errors":[{"code":"NAME_UNKNOWN"}]}')]);

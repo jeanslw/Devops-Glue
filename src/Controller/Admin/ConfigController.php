@@ -78,7 +78,14 @@ class ConfigController extends BaseAdminController
         }
         $body = $request->getParsedBody() ?? json_decode($request->getBody()->__toString(), true) ?? [];
         $modesProvided = array_key_exists('modes', $body) || array_key_exists('mode', $body);
+        $customPushProvided = array_key_exists('custom_push_enabled', $body);
         if ($modesProvided) {
+            if (array_key_exists('modes', $body) && !is_array($body['modes'])) {
+                return $this->jsonError($response, 'build.mode_required', 400);
+            }
+            if (isset($body['modes']) && array_filter($body['modes'], fn($m) => !is_string($m))) {
+                return $this->jsonError($response, 'build.mode_required', 400);
+            }
             $modes = $body['modes'] ?? null;
             if (!is_array($modes)) {
                 $modes = isset($body['mode']) ? [trim((string) $body['mode'])] : [];
@@ -87,7 +94,9 @@ class ConfigController extends BaseAdminController
         } else {
             $modes = $this->appSettings->getBuildModes();
         }
-        $cpEnabled = !empty($body['custom_push_enabled']);
+        $cpEnabled = $customPushProvided
+            ? !empty($body['custom_push_enabled'])
+            : $this->appSettings->getCustomPushEnabled();
 
         if ($modesProvided) {
             foreach ($modes as $m) {
@@ -149,9 +158,11 @@ class ConfigController extends BaseAdminController
                     }
                 }
             }
-            $this->appSettings->setCustomPushEnabled($cpEnabled);
+            if ($customPushProvided) {
+                $this->appSettings->setCustomPushEnabled($cpEnabled);
+            }
 
-            if (!$cpEnabled) {
+            if ($customPushProvided && !$cpEnabled) {
                 $maps = $this->mapping->allMaps();
                 $changed = false;
                 foreach ($maps as &$m) {

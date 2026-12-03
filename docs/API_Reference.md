@@ -1,5 +1,7 @@
 # Devops-Glue API Reference v2.11.7
 
+> *Last updated: 2026-12-04*
+
 Base URL: `http://your-domain.com/api`
 
 All endpoints support both `GET` and `POST` unless otherwise noted (`trigger` and scan endpoints are `POST` only).

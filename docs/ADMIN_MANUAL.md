@@ -1,8 +1,7 @@
 # Devops-Glue API Admin Manual v2.11.7
 
 > This manual is organized in a "from zero to usable" order, covering the installation, initialization, and full configuration of Devops-Glue API. Once you complete it in order, you will be able to: log in to the admin panel, connect CI / Git / Harbor platforms, configure build mode and mapping, manage permissions and roles, issue API tokens, and have the companion Devops-Glue CD call it correctly.
->
-> `docker compose` commands in this manual also work with `podman compose`. On WSL, set `PODMAN_COMPOSE_PROVIDER=podman-compose` first. Rootless Podman requires container DNS and subuid/subgid configuration.
+> *Last updated：2026-12-04*
 
 ## Table of Contents
 
@@ -40,7 +39,7 @@ Devops-Glue API is a Slim4-based unified API layer that provides a single manage
 
 | Devops-Glue API | Devops-Glue CD |
 |:---:|:---:|
-| v2.11.7 | v1.6.3 |
+| v2.11.7 | v1.6.4 |
 | v2.11.6 | v1.6.3 |
 | v2.11.5 | v1.6.2 |
 | v2.11.4 | v1.6.2 |

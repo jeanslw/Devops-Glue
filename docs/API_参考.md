@@ -1,5 +1,7 @@
 # Devops-Glue API 参考 v2.11.7
 
+> *最后更新：2026-12-04*
+
 基础 URL: `http://your-domain.com/api`
 
 所有接口默认同时支持 `GET` 和 `POST` 方法（`trigger` 和扫描类接口仅支持 `POST`）。

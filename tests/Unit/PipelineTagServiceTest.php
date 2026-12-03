@@ -144,6 +144,20 @@ class PipelineTagServiceTest extends TestCase
         $this->assertSame(1, $this->countTags()); 
     }
 
+    public function testCleanupSkipsPaginationFailureWithoutDeleting(): void
+    {
+        $this->insertTag('java/registry', 1, 'v1.0.0', 'mycode/registry');
+        $registry = $this->createMock(RegistryProviderInterface::class);
+        $registry->method('getTags')->willThrowException(new \RuntimeException('分页结果不完整'));
+
+        $stat = (new PipelineTagService($this->pdo, $registry))->cleanupStaleTags();
+
+        $this->assertSame(0, $stat['deleted']);
+        $this->assertSame(0, $stat['checked']);
+        $this->assertSame(1, $stat['unreachable']);
+        $this->assertSame(1, $this->countTags());
+    }
+
     public function testSkipsEmptyRegistryRepositoryOrTag(): void
     {
         $this->insertTag('p1', 1, 'v1', '');               

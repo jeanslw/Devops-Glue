@@ -1,8 +1,7 @@
 # User Manual
 
 > Introducing the main functions and operations of Devops-Glue for administrators and everyday users. Menu names and button labels match the admin UI so you can follow along step by step. It focuses on **how to use** things, not how they work inside. For detailed configuration, please see the Admin Configuration Manual.
->
-> `docker compose` commands in this manual also work with `podman compose`. On WSL, set `PODMAN_COMPOSE_PROVIDER=podman-compose` first. Rootless Podman requires container DNS and subuid/subgid configuration.
+> *Last updated: 2026-12-04*
 
 ## Contents
 

@@ -380,7 +380,11 @@ class HarborService
             $data = $this->request('GET', $path, ['query' => $query]);
 
             if (isset($data['error'])) {
-                return $page === 1 ? $data : $all;
+                if ($page === 1) {
+                    return $data;
+                }
+                // 已拉取的页面不是完整结果，不能交给依赖全量列表的清理与校验逻辑。
+                throw new \RuntimeException("Harbor 分页请求失败，已终止以避免返回不完整列表: {$path} (page {$page})");
             }
 
             if (empty($data)) {
@@ -396,12 +400,11 @@ class HarborService
         if ($page > $maxPages && count($data) === $pageSize) {
             $checkQuery = array_merge(['page_size' => $pageSize, 'page' => $maxPages + 1], $extraQuery);
             $checkData = $this->request('GET', $path, ['query' => $checkQuery]);
-            if (!empty($checkData) && !isset($checkData['error'])) {
-                $this->logger?->warning('Harbor 分页达到上限，存在未获取的数据', [
-                    'path'      => $path,
-                    'max_pages' => $maxPages,
-                    'total'     => count($all),
-                ]);
+            if (isset($checkData['error'])) {
+                throw new \RuntimeException("Harbor 分页完整性检查失败，已终止: {$path} (page " . ($maxPages + 1) . ')');
+            }
+            if (!empty($checkData)) {
+                throw new \RuntimeException("Harbor 列表超过分页上限 {$maxPages}，已终止以避免返回不完整结果: {$path}");
             }
         }
 

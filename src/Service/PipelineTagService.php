@@ -113,8 +113,8 @@ class PipelineTagService
 
     /**
      * 回填：把 ci_build_tag_cache 中日志推导出的 tag（source='log'）经镜像仓库校验存在后，
-     * 提升写入 ci_pipeline_artifacts；仅当该 (provider, project_id, pipeline_iid)
-     * 尚无 tag 时才写，不覆盖 registry-sync 的结果。
+     * 提升写入 ci_pipeline_artifacts；该 (provider, project_id, pipeline_iid) 尚无 tag
+     * 或 digest 不同时更新，已有非空 tag 且 digest 相同则跳过。同名 tag 内容变化时允许刷新 digest。
      *
      * 信任边界：只有镜像仓库明确返回该 tag 存在才会写入，故回填数据与 registry-sync 同信任级。
      *
@@ -193,7 +193,7 @@ class PipelineTagService
             $repoDigest = $this->resolveTagDigest($repo, $tag, $detailCache);
             $digest = $repoDigest !== '' ? $repoDigest : $cacheDigest;
 
-            // 已有相同 tag 与 digest 才跳过；tag 缺失或 digest 不同（同名 tag 内容已变）则更新
+            // 已有非空 tag 且 digest 相同才跳过；tag 缺失或 digest 不同（同名 tag 内容已变）则更新
             $existing = $artifactSvc->find($identity);
             if ($existing) {
                 $existingTag = trim((string) ($existing['tag'] ?? ''));

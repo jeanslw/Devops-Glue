@@ -204,7 +204,7 @@ final class PipelineTagController extends BaseBuildController
 
     /**
      * 从单条 job 日志提取镜像 tag 与 digest：命中推送关键字 + 项目仓库路径后，按 repo:tag 优先、-t/--tag 次之提取 tag；
-     * 同段日志内若存在 sha256:<hex> 则一并提取 digest；repo:tag@<digest> 形式先剥离摘要再取 tag。
+     * 仅从最终选中 tag 的同一日志行提取 digest: sha256:<hex> 或 repo:tag@<digest>，避免借用其他推送段或 layer 摘要。
      *
      * @return array{tag:string,digest:string}
      */
@@ -236,29 +236,49 @@ final class PipelineTagController extends BaseBuildController
             return ['tag' => '', 'digest' => ''];
         }
         $candidates = [];
+        $candidateOffsets = [];
         $quoted = preg_quote($registryRepo, '/');
-        if (preg_match_all('/' . $quoted . ':([^\s\'"\\\\]+)/i', $trace, $m)) {
-            foreach ($m[1] as $raw) {
-                $tag = $this->sanitizeTag($raw);
+        if (preg_match_all('/' . $quoted . ':([^\s\'"\\\\]+)/i', $trace, $m, PREG_OFFSET_CAPTURE)) {
+            foreach ($m[1] as $i => $rawMatch) {
+                $tag = $this->sanitizeTag($rawMatch[0]);
                 if ($tag !== '') {
                     $candidates[] = $tag;
+                    $candidateOffsets[] = $m[0][$i][1];
                 }
             }
         }
-        if (preg_match_all('/-(?:-tag\s+|-t\s+)([^\s]+)/i', $trace, $m)) {
-            foreach ($m[1] as $raw) {
-                $tag = $this->sanitizeTag($raw);
+        if (preg_match_all('/-(?:-tag\s+|-t\s+)([^\s]+)/i', $trace, $m, PREG_OFFSET_CAPTURE)) {
+            foreach ($m[1] as $i => $rawMatch) {
+                $tag = $this->sanitizeTag($rawMatch[0]);
                 if ($tag !== '') {
                     $candidates[] = $tag;
+                    $candidateOffsets[] = $m[0][$i][1];
                 }
             }
         }
         $tag = $this->pickTag($candidates, $pipelineId);
 
-        $digest = '';
-        if (preg_match('/sha256:([0-9a-f]{64})/i', $trace, $dm)) {
-            $digest = 'sha256:' . strtolower($dm[1]);
+        $digests = [];
+        if ($tag !== '') {
+            foreach ($candidates as $index => $candidate) {
+                if ($candidate !== $tag) {
+                    continue;
+                }
+                $offset = $candidateOffsets[$index];
+                $lineStart = strrpos(substr($trace, 0, $offset), "\n");
+                $lineStart = $lineStart === false ? 0 : $lineStart + 1;
+                $lineEnd = strpos($trace, "\n", $offset);
+                $lineEnd = $lineEnd === false ? strlen($trace) : $lineEnd;
+                $line = substr($trace, $lineStart, $lineEnd - $lineStart);
+                if (preg_match('/(?:^|\s)digest:\s*sha256:([0-9a-f]{64})/i', $line, $dm)) {
+                    $digests['sha256:' . strtolower($dm[1])] = true;
+                } elseif (preg_match('/' . $quoted . ':[A-Za-z0-9_][A-Za-z0-9._-]{0,127}@sha256:([0-9a-f]{64})/i', $line, $dm)) {
+                    $digests['sha256:' . strtolower($dm[1])] = true;
+                }
+            }
         }
+        // 同名 tag 多次推送且摘要冲突时无法可靠归属，留空后由仓库详情解析。
+        $digest = count($digests) === 1 ? (string) array_key_first($digests) : '';
 
         return ['tag' => $tag, 'digest' => $digest];
     }
