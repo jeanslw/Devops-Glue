@@ -76,13 +76,14 @@ cp .env.example .env
 php -S 0.0.0.0:8080 -t public/
 # OR
 docker compose up -d --build
-# OR
-# On WSL: export PODMAN_COMPOSE_PROVIDER=podman-compose
+# OR: Podman 4.7.0+ with Docker Compose v2.2.0+ as the external provider
 podman compose up -d --build
 
 # 5. Verify
 curl http://localhost:8080/healthz
 ```
+
+For Podman, verify the provider with `podman compose version`. Stable `podman-compose` v1.6.0 is not supported for the shipped fail-closed `env-check` dependency. On WSL, select the Linux provider path rather than a Windows binary that produces `D:\...` mounts. See [Admin Manual](docs/ADMIN_MANUAL.md#6-start-the-service).
 
 Visit `http://localhost:8080/admin` for the admin panel (credentials in `config/app.env`).
 

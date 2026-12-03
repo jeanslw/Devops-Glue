@@ -51,7 +51,9 @@ Podman uses the same compose file and supports rootless deployment:
 podman compose up -d --build
 ```
 
-`podman compose` uses the configured compose provider. On WSL, set `PODMAN_COMPOSE_PROVIDER=podman-compose` so bind mounts use WSL paths instead of Windows paths. Rootless deployment requires container DNS (netavark/aardvark-dns) and subuid/subgid configuration. On WSL/DrvFS, chmod and chown may not persist; verify mapped ownership and permissions on the target Linux host.
+The minimum Podman baseline is **Podman 4.7.0+** with **Docker Compose v2.2.0+** as the external provider; verify with `podman --version` and `podman compose version`. Stable `podman-compose` v1.6.0 is not supported for this Compose file because it does not reliably enforce `env-check` success through `service_completed_successfully`; the corrected exit-code handling is currently only on its development branch.
+
+On WSL, point `PODMAN_COMPOSE_PROVIDER` to the Linux-installed Docker Compose binary, not a Windows provider that generates `D:\...` paths. Rootless deployment requires container DNS (netavark/aardvark-dns) and subuid/subgid configuration. On WSL/DrvFS, chmod and chown may not persist; verify mapped ownership and permissions on the target Linux host.
 
 ### Q: How to deploy CI + CD services together?
 

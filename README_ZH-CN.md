@@ -75,13 +75,14 @@ cp .env.example .env
 php -S 0.0.0.0:8080 -t public/
 # 或
 docker compose up -d --build
-# 或
-# WSL 下先执行：export PODMAN_COMPOSE_PROVIDER=podman-compose
+# 或：Podman 4.7.0+，并以 Docker Compose v2.2.0+ 作为外部 provider
 podman compose up -d --build
 
 # 5. 验证
 curl http://localhost:8080/healthz
 ```
+
+Podman 部署请用 `podman compose version` 核对 provider。正式版 `podman-compose` v1.6.0 不支持本仓库依赖 `env-check` 成功退出的 fail-closed 启动方式。WSL 应选择 Linux 内的 provider 路径，不要指向会生成 `D:\...` 挂载路径的 Windows 可执行文件。详见[管理员配置手册](docs/管理员配置手册.md#6-启动服务)。
 
 访问 `http://localhost:8080/admin` 进入管理面板（账号密码见 `config/app.env`）。
 
