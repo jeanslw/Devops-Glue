@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed**
+  - Registry tag listing now fails explicitly on pagination overflow, later-page failures, or malformed responses instead of returning partial results.
+  - Image digests are extracted only from the line containing the selected tag; conflicting digests for repeated pushes are left for registry resolution.
+  - Naive artifact timestamps are interpreted as UTC, and tag projections deterministically retain the newest row using creation time and ID.
+  - Partial build-mode updates preserve `custom_push_enabled` when omitted and reject malformed mode lists.
+  - Custom-push reports retain their initially resolved pipeline identity for artifacts and audits, so disabling a mapping during a report no longer rejects an already-persisted result.
+
+## v2.11.7 (2026-12-04)
+
+- **Added**
+  - Podman deployment support alongside Docker, including rootless setup and compose provider guidance.
+  - Support for OCI images produced by Podman in build-tag extraction and registry metadata handling.
+  - Startup and backup write checks with explicit errors when data directories are not writable.
+- **Fixed**
+  - Enabling custom push no longer validates or rewrites unrelated pull-mode CI providers.
+  - Deployment documentation now uses the correct unauthenticated health probe and current nginx image version.
+- **Improved**
+  - Frontend resolver configuration is generated at container start from the active DNS server.
+
 ## v2.11.6 (2026-11-17)
 
 - **Added**

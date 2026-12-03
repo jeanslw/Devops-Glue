@@ -76,23 +76,23 @@ class DockerRegistryProvider implements RegistryProviderInterface
             if (!is_array($data)) {
                 return ['error' => $this->i18n->trans('registry.bad_response'), 'http_code' => 0];
             }
+            if (!array_key_exists('tags', $data) || (!is_array($data['tags']) && $data['tags'] !== null)) {
+                throw new \RuntimeException("镜像仓库 {$repository} 的 tags 响应结构异常，已终止以避免返回不完整列表");
+            }
             $tags = $data['tags'] ?? [];
-            if (is_array($tags)) {
-                foreach ($tags as $item) {
-                    if (is_string($item) && $item !== '') {
-                        $all[] = $item;
-                    }
+            foreach ($tags as $item) {
+                if (is_string($item) && $item !== '') {
+                    $all[] = $item;
                 }
             }
             $last = $this->nextLast($res);
         } while ($last !== null && $page < self::MAX_PAGES);
 
         if ($page >= self::MAX_PAGES && $last !== null) {
-            $this->logger?->warning('镜像仓库分页达到上限，存在未获取的 tag', [
-                'repository' => $repository,
-                'max_pages'  => self::MAX_PAGES,
-                'total'      => count($all),
-            ]);
+            throw new \RuntimeException(
+                "镜像仓库 {$repository} 的 tag 列表超过分页上限 " . self::MAX_PAGES
+                . '，已终止以避免返回不完整结果'
+            );
         }
 
         return array_values(array_unique($all));
@@ -172,7 +172,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
             return array_merge($base, ['digest' => $digest]);
         }
 
-        $mediaType = (string) ($manifest['mediaType'] ?? '');
+        $mediaType = (string) ($manifest['mediaType'] ?? $res->getHeaderLine('Content-Type'));
         $size      = $this->manifestSize($manifest);
 
         // manifest list / index：解析到具体平台（优先 linux/amd64）再取 size

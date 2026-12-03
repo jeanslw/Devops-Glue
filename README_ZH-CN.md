@@ -68,16 +68,19 @@ composer install
 # 3. 配置环境
 cp config/app.env.example config/app.env
 
-# 3.1 Docker 部署需复制根目录 .env，编辑 .env 填写 DB_USER / DB_PASS / DB_ROOT_PASS（以及 CD 相关项）；
+# 3.1 Docker 或 Podman 部署需复制根目录 .env，编辑 .env 填写 DB_USER / DB_PASS / DB_ROOT_PASS（以及 CD 相关项）；
 cp .env.example .env
 
-# 4. 启动（PHP 内置服务器或 Docker）
+# 4. 启动（PHP 内置服务器或 Docker/Podman）
 php -S 0.0.0.0:8080 -t public/
 # 或
 docker compose up -d --build
+# 或
+# WSL 下先执行：export PODMAN_COMPOSE_PROVIDER=podman-compose
+podman compose up -d --build
 
 # 5. 验证
-curl http://localhost:8080/api/health
+curl http://localhost:8080/healthz
 ```
 
 访问 `http://localhost:8080/admin` 进入管理面板（账号密码见 `config/app.env`）。

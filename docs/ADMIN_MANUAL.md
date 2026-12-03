@@ -1,6 +1,7 @@
-# Devops-Glue API Admin Manual v2.11.6
+# Devops-Glue API Admin Manual v2.11.7
 
 > This manual is organized in a "from zero to usable" order, covering the installation, initialization, and full configuration of Devops-Glue API. Once you complete it in order, you will be able to: log in to the admin panel, connect CI / Git / Harbor platforms, configure build mode and mapping, manage permissions and roles, issue API tokens, and have the companion Devops-Glue CD call it correctly.
+> *Last updated：2026-12-04*
 
 ## Table of Contents
 
@@ -38,6 +39,7 @@ Devops-Glue API is a Slim4-based unified API layer that provides a single manage
 
 | Devops-Glue API | Devops-Glue CD |
 |:---:|:---:|
+| v2.11.7 | v1.6.4 |
 | v2.11.6 | v1.6.3 |
 | v2.11.5 | v1.6.2 |
 | v2.11.4 | v1.6.2 |
@@ -151,10 +153,12 @@ FLUSH PRIVILEGES;
 
 ## 6. Start the Service
 
-**Option 1: Docker Compose (recommended)**
+**Option 1: Docker Compose or Podman Compose (recommended)**
 
 ```bash
 docker compose up -d --build
+# or
+podman compose up -d --build
 ```
 
 **Option 2: PHP built-in server**

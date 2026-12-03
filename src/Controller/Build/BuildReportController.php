@@ -227,6 +227,8 @@ final class BuildReportController extends BaseBuildController
         if (!$p instanceof \App\Service\Build\CustomPushBuildProvider) {
             return $this->jsonError($response, 'build.report_only_custom_push', 400);
         }
+        // 使用请求开始时的身份快照；映射在写库后被禁用时，审计不能再次解析并推翻已完成的上报。
+        $identity = new PipelineIdentity($provider, $projectId, $pipelineIid);
 
         $registryRepo = '';
         $finalDigest = '';
@@ -263,7 +265,7 @@ final class BuildReportController extends BaseBuildController
                 if (
                     !$this->recordPipelineTag(
                         $projectId,
-                        $this->mapping->pipelineIdentity($path, $pipelineIid),
+                        $identity,
                         $tag,
                         $registryRepo,
                         'success',
@@ -275,7 +277,7 @@ final class BuildReportController extends BaseBuildController
                     if ($txStarted) {
                         $this->tx->rollBack();
                     }
-                    $this->recordReportAudit($path, $sha, $status, $tag, ['success' => false, 'message' => $this->__('build.report_artifact_db_write_failed')], $pipelineIid);
+                    $this->recordReportAudit($path, $sha, $status, $tag, ['success' => false, 'message' => $this->__('build.report_artifact_db_write_failed')], $identity);
                     return $this->jsonError($response, 'build.report_artifact_write_failed', 500);
                 }
             }
@@ -288,11 +290,11 @@ final class BuildReportController extends BaseBuildController
                 $this->tx->rollBack();
             }
             \App\Helper\Log::exception($e);
-            $this->recordReportAudit($path, $sha, $status, $tag, ['success' => false, 'message' => $e->getMessage()], $pipelineIid);
+            $this->recordReportAudit($path, $sha, $status, $tag, ['success' => false, 'message' => $e->getMessage()], $identity);
             return $this->jsonError($response, 'build.report_write_failed', 500);
         }
 
-        $this->recordReportAudit($path, $sha, $status, $tag, $result, $pipelineIid);
+        $this->recordReportAudit($path, $sha, $status, $tag, $result, $identity);
 
         return $this->output($response, [
             'build_provider' => $provider,
@@ -436,7 +438,7 @@ final class BuildReportController extends BaseBuildController
      *
      * @param array<string,mixed> $result
      */
-    private function recordReportAudit(string $path, string $sha, string $status, string $tag, array $result, int $pipelineIid = 0): void
+    private function recordReportAudit(string $path, string $sha, string $status, string $tag, array $result, PipelineIdentity $identity): void
     {
         $description = 'custom_push 构建终态: ' . $status . ($tag !== '' ? ' → ' . $tag : '');
         // 审计 state 归一到 failed：审计页 state 过滤只有 success/failed/pending/error，
@@ -452,8 +454,8 @@ final class BuildReportController extends BaseBuildController
             $tag,
             !empty($result['success']) ? 'success' : 'failed',
             (string) ($result['message'] ?? ''),
-            (string) $pipelineIid,
-            $pipelineIid > 0 ? $this->mapping->pipelineIdentity($path, $pipelineIid)->storageKey() : ''
+            (string) $identity->pipelineIid,
+            $identity->storageKey()
         );
     }
 }

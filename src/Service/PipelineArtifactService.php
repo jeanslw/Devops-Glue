@@ -173,8 +173,15 @@ final class PipelineArtifactService
             return null;
         }
         $value = trim($value);
-        $ts = strtotime($value);
-        return $ts === false ? $value : gmdate('Y-m-d H:i:s', $ts);
+        $utc = new \DateTimeZone('UTC');
+        try {
+            // naive 字符串按 UTC 解释，不能随 PHP 默认时区再次换算；显式偏移仍正常转换。
+            return (new \DateTimeImmutable($value, $utc))
+                ->setTimezone($utc)
+                ->format('Y-m-d H:i:s');
+        } catch (\Exception) {
+            return $value;
+        }
     }
 
     /**
@@ -262,22 +269,27 @@ final class PipelineArtifactService
 
     /**
      * 全表 tag 索引：project → pipeline_iid → {tag, registry, status, digest}。
+     * 同一 pipeline 的不同 provider 历史行只保留最新记录，同秒时以自增 ID 决胜。
      *
      * @return array<string, array<string, array<string,mixed>>>
      */
     public function tagIndex(): array
     {
         $rows = $this->pdo->query(
-            "SELECT project_key AS project, pipeline_iid, tag, digest, repository AS registry_repository, status, created_at FROM " . AppConfig::TABLE_PIPELINE_ARTIFACTS . " ORDER BY created_at DESC"
+            "SELECT project_key AS project, pipeline_iid, tag, digest, repository AS registry_repository, status, created_at FROM " . AppConfig::TABLE_PIPELINE_ARTIFACTS . " ORDER BY created_at DESC, id DESC"
         )->fetchAll();
         $result = [];
         foreach ($rows as $r) {
-            $result[$r['project']][(string) $r['pipeline_iid']] = [
-                'tag'      => $r['tag'],
-                'digest'   => $r['digest'] ?? '',
-                'registry' => $r['registry_repository'] ?? '',
-                'status'   => $r['status'] ?? '',
-            ];
+            $project = (string) $r['project'];
+            $pipelineIid = (string) $r['pipeline_iid'];
+            if (!isset($result[$project][$pipelineIid])) {
+                $result[$project][$pipelineIid] = [
+                    'tag'      => $r['tag'],
+                    'digest'   => $r['digest'] ?? '',
+                    'registry' => $r['registry_repository'] ?? '',
+                    'status'   => $r['status'] ?? '',
+                ];
+            }
         }
         return $result;
     }

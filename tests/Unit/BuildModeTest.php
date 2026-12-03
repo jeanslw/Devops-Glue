@@ -4,8 +4,16 @@ declare(strict_types=1);
 namespace App\Test\Unit;
 
 use App\Config\AppConfig;
+use App\Controller\Admin\ConfigController;
 use App\Service\AppSettingRepository;
+use App\Service\I18nService;
+use App\Service\MappingManager;
+use App\Service\OperationLogRepository;
+use App\Service\Settings;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
+use Slim\Psr7\Factory\ResponseFactory;
+use Slim\Psr7\Factory\ServerRequestFactory;
 
 /**
  * 构建模式集合（多选）单元测试
@@ -55,6 +63,38 @@ class BuildModeTest extends TestCase
     private function repo(): AppSettingRepository
     {
         return new AppSettingRepository($this->pdo);
+    }
+
+    private function updateBuildMode(array $body): ResponseInterface
+    {
+        $mapping = $this->createMock(MappingManager::class);
+        $mapping->method('allMaps')->willReturn([]);
+        $controller = new ConfigController(
+            new I18nService(__DIR__ . '/../../lang'),
+            new Settings(['build' => ['custom_providers' => [['name' => 'upload']]]]),
+            $this->repo(),
+            $this->createMock(OperationLogRepository::class),
+            $mapping
+        );
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('PUT', '/api/admin/build_mode')
+            ->withParsedBody($body)
+            ->withAttribute('currentUser', 'tester')
+            ->withAttribute('currentRole', AppConfig::ROLE_SUPER_ADMIN);
+
+        return $controller->updateBuildMode($request, (new ResponseFactory())->createResponse());
+    }
+
+    private function seedCustomPush(bool $enabled): void
+    {
+        $this->pdo->prepare(
+            'INSERT INTO ' . AppConfig::TABLE_APP_SETTINGS . " (setting_key, value) VALUES ('custom_push_enabled', ?)"
+        )->execute([$enabled ? '1' : '0']);
+    }
+
+    private function storedCustomPushEnabled(): bool
+    {
+        return $this->repo()->getCustomPushEnabled();
     }
 
     public function testLegacyBothMapsToJenkinsAndGitlabAndSelfHeals(): void
@@ -114,5 +154,65 @@ class BuildModeTest extends TestCase
     {
         $this->seedBuildMode('jenkins,unknown_provider,gitea_ci');
         $this->assertSame(['jenkins', 'gitea_ci'], $this->repo()->getBuildModes());
+    }
+
+    public function testModesOnlyUpdatePreservesCustomPushFlag(): void
+    {
+        $this->seedBuildMode('jenkins');
+        $this->seedCustomPush(true);
+
+        $response = $this->updateBuildMode(['modes' => ['jenkins']]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertTrue($this->storedCustomPushEnabled());
+        $this->assertSame(['jenkins'], $this->repo()->getBuildModes());
+    }
+
+    public function testCustomPushOnlyUpdatePreservesPullModes(): void
+    {
+        $this->seedBuildMode('jenkins');
+        $this->seedCustomPush(false);
+
+        $response = $this->updateBuildMode(['custom_push_enabled' => true]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertTrue($this->storedCustomPushEnabled());
+        $this->assertSame(['jenkins'], $this->repo()->getBuildModes());
+    }
+
+    public function testStringModesRejectedWithoutChangingConfiguration(): void
+    {
+        $this->seedBuildMode('jenkins');
+        $this->seedCustomPush(true);
+
+        $response = $this->updateBuildMode(['modes' => 'gitlab_ci']);
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame('jenkins', $this->storedBuildMode());
+        $this->assertTrue($this->storedCustomPushEnabled());
+    }
+
+    public function testNonStringModeEntriesRejectedWithoutChangingConfiguration(): void
+    {
+        $this->seedBuildMode('jenkins');
+        $this->seedCustomPush(true);
+
+        $response = $this->updateBuildMode(['modes' => [['jenkins']]]);
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame('jenkins', $this->storedBuildMode());
+        $this->assertTrue($this->storedCustomPushEnabled());
+    }
+
+    public function testExplicitEmptyModesStillClearsPullProvidersOnly(): void
+    {
+        $this->seedBuildMode('jenkins');
+        $this->seedCustomPush(true);
+
+        $response = $this->updateBuildMode(['modes' => []]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame([], $this->repo()->getBuildModes());
+        $this->assertTrue($this->storedCustomPushEnabled());
     }
 }

@@ -1,4 +1,6 @@
-# Devops-Glue API 参考 v2.11.6
+# Devops-Glue API 参考 v2.11.7
+
+> *最后更新：2026-12-04*
 
 基础 URL: `http://your-domain.com/api`
 

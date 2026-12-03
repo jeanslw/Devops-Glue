@@ -175,7 +175,17 @@ class DataBackupService
         if (!is_dir($dir)) {
             @mkdir($dir, 0700, true);
         }
+        if (!is_dir($dir)) {
+            throw new \RuntimeException('备份目录不存在且无法创建：' . $dir);
+        }
         @chmod($dir, 0700);
+        $probe  = $dir . '/.glue-write-test-' . getmypid() . '-' . mt_rand();
+        $handle = @fopen($probe, 'w');
+        if ($handle === false) {
+            throw new \RuntimeException('备份目录不可写：' . $dir . '；请检查 rootless 容器目录属主映射，或改用 named volume。');
+        }
+        fclose($handle);
+        @unlink($probe);
         return $dir;
     }
 

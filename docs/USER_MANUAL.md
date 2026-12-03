@@ -1,6 +1,7 @@
 # User Manual
 
 > Introducing the main functions and operations of Devops-Glue for administrators and everyday users. Menu names and button labels match the admin UI so you can follow along step by step. It focuses on **how to use** things, not how they work inside. For detailed configuration, please see the Admin Configuration Manual.
+> *Last updated: 2026-12-04*
 
 ## Contents
 
@@ -195,11 +196,11 @@ The **Build Mode** page has a **🔄 Enable image tag backfill** switch and a **
 
 ### 3.6 Build-log image keyword
 
-The **Build Mode** page has a **🔍 Build-log image keyword** input (default `digest`).
+The **Build Mode** page has a **🔍 Build-log image keyword** input (default `digest|Writing manifest`).
 
-- **What problem it solves**: the biggest risk of log-derived tags is "treating a failed build as a successful one" — a log line mentioning the image does not mean the push succeeded (it may be an echo right before a `docker push` error). The keyword is the **criterion for push success**: a candidate tag (`repo:tag` / `-t TAG`) is extracted only when the build log **first hits the keyword** (interpreted as "the push really succeeded") **and contains this project's Harbor repository path**. The default `digest` matches the characteristic line of a successful `docker push` output (`digest: sha256:...`).
+- **What problem it solves**: the biggest risk of log-derived tags is "treating a failed build as a successful one" — a log line mentioning the image does not mean the push succeeded (it may be an echo right before a push error). The keyword is the **criterion for push success**: a candidate tag (`repo:tag` / `-t TAG`) is extracted only when the build log **first hits the keyword** (interpreted as "the push really succeeded") **and contains this project's repository path**. The default covers the `docker push` line (`digest: sha256:...`) and the Podman push line (`Writing manifest to image destination` / `Writing manifest list to image destination`).
 - **Configuration**: separate multiple keywords with `|` (any hit counts), case-insensitive; **empty = no filtering** (extract whenever the log contains the repository path — advisable only if your logs never echo failed pushes).
-- **When to adjust**: when your CI output differs from standard docker (e.g. a homegrown build tool prints `PUSH OK` on success), set the keyword to `digest|PUSH OK`; when backfill (3.5) keeps reporting `unverifiable` / finds no tags, check first whether this keyword matches your logs' success output.
+- **When to adjust**: when your CI output differs from Docker or Podman (e.g. a homegrown build tool prints `PUSH OK` on success), set the keyword to `digest|Writing manifest|PUSH OK`; when backfill (3.5) keeps reporting `unverifiable` / finds no tags, check first whether this keyword matches your logs' success output.
 - **What it affects**: the keyword only governs the "Image Tag" column of **pull-mode** build records (the log-derived candidates); scan write-back (3.2) bypasses logs entirely and is unaffected.
 
 ### 3.7 Log settings (API access logs / operation logs)

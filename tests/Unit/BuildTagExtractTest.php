@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\Unit;
 
+use App\Config\AppConfig;
 use App\Controller\Build\PipelineTagController;
 use PHPUnit\Framework\TestCase;
 
@@ -87,6 +88,67 @@ class BuildTagExtractTest extends TestCase
         $trace = "digest: sha256:{$hex} mycode/runner-ci:v1.0.0";
         $r = $this->extract($trace, 'mycode/runner-ci', 'digest', 0);
         $this->assertSame('v1.0.0', $r['tag']);
+        $this->assertSame('sha256:' . $hex, $r['digest']);
+    }
+
+    /** Podman push 成功行不含 digest，默认关键字命中 Writing manifest 后提取 tag */
+    public function testExtractsPodmanPushTagWithDefaultKeyword(): void
+    {
+        $trace = "Getting image source signatures\n"
+            . "Copying blob sha256:" . str_repeat('a', 64) . " done\n"
+            . "Writing manifest to image destination\n"
+            . "Storing signatures\n"
+            . "Successfully pushed mycode/runner-ci:v1.2.3";
+        $r = $this->extract($trace, 'mycode/runner-ci', AppConfig::DEFAULT_TAG_LOG_KEYWORD, 0);
+        $this->assertSame('v1.2.3', $r['tag']);
+        $this->assertSame('', $r['digest'], 'Copying blob 的 layer 摘要不得作为 tag digest');
+    }
+
+    public function testDigestComesFromSelectedTagLine(): void
+    {
+        $oldHex = str_repeat('a', 64);
+        $newHex = str_repeat('b', 64);
+        $trace = "digest: sha256:{$oldHex} mycode/runner-ci:v20260827-129\n"
+            . "digest: sha256:{$newHex} mycode/runner-ci:v20260827-130";
+
+        $r = $this->extract($trace, 'mycode/runner-ci', 'digest', 130);
+
+        $this->assertSame('v20260827-130', $r['tag']);
+        $this->assertSame('sha256:' . $newHex, $r['digest']);
+    }
+
+    public function testDoesNotBorrowDigestFromAnotherLine(): void
+    {
+        $hex = str_repeat('c', 64);
+        $trace = "Writing manifest mycode/runner-ci:v2.0.0\n"
+            . "digest: sha256:{$hex} mycode/runner-ci:latest";
+
+        $r = $this->extract($trace, 'mycode/runner-ci', 'Writing manifest', 0);
+
+        $this->assertSame('v2.0.0', $r['tag']);
+        $this->assertSame('', $r['digest']);
+    }
+
+    public function testConflictingDigestsForRepeatedTagAreDiscarded(): void
+    {
+        $oldHex = str_repeat('d', 64);
+        $newHex = str_repeat('e', 64);
+        $trace = "digest: sha256:{$oldHex} mycode/runner-ci:v1.0.0\n"
+            . "digest: sha256:{$newHex} mycode/runner-ci:v1.0.0";
+
+        $r = $this->extract($trace, 'mycode/runner-ci', 'digest', 0);
+
+        $this->assertSame('v1.0.0', $r['tag']);
+        $this->assertSame('', $r['digest'], '同名 tag 的冲突摘要必须留空，交由仓库详情解析');
+    }
+
+    /** 摘要引用形式 repo:tag@sha256:<hex> 取 tag，不把摘要当 tag */
+    public function testStripsDigestQualifiedReferenceBeforeTag(): void
+    {
+        $hex   = str_repeat('b', 64);
+        $trace = "digest: sha256:{$hex} mycode/runner-ci:v2.0.0@sha256:{$hex}";
+        $r = $this->extract($trace, 'mycode/runner-ci', 'digest', 0);
+        $this->assertSame('v2.0.0', $r['tag']);
         $this->assertSame('sha256:' . $hex, $r['digest']);
     }
 }

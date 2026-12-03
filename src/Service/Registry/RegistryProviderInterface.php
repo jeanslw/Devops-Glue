@@ -25,7 +25,7 @@ interface RegistryProviderInterface
      * 仓库 tag 列表。
      *
      * 业务错误（仓库不存在、认证失败等）返回 ['error' => string, 'http_code' => int]；
-     * 连接级失败抛 RuntimeException，由调用方按服务不可达处理。
+     * 连接级失败、分页截断或后续页异常抛 RuntimeException，禁止返回不完整列表。
      *
      * @return array<int|string,mixed>
      */
