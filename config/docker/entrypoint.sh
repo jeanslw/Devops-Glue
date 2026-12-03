@@ -1,5 +1,14 @@
 #!/bin/bash
 
+# 校验目录对 www-data 可写，失败时退出。
+requireWritable() {
+    local d="$1"
+    if ! su -s /bin/sh www-data -c "test -w \"$d\" && : > \"$d/.glue-write-test\" && rm -f \"$d/.glue-write-test\""; then
+        echo "[启动中止] ${d} 对 www-data 不可写：请检查 rootless 容器目录属主映射，或改用 named volume。" >&2
+        exit 1
+    fi
+}
+
 if [ -n "${TZ}" ] && [ -f "/usr/share/zoneinfo/${TZ}" ]; then
     ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime
     echo "${TZ}" > /etc/timezone
@@ -7,9 +16,13 @@ if [ -n "${TZ}" ] && [ -f "/usr/share/zoneinfo/${TZ}" ]; then
 fi
 
 for d in /data/db /data/cache /data/logs /data/backups /data/logs/ci-platform; do
-    mkdir -p "$d"
+    mkdir -p "$d" || {
+        echo "[启动中止] 无法创建数据目录 ${d}" >&2
+        exit 1
+    }
     chown www-data:www-data "$d" 2>/dev/null || true
     chmod 0755 "$d" 2>/dev/null || true
+    requireWritable "$d"
 done
 
 chown -R www-data:www-data /data/db 2>/dev/null || true
@@ -17,6 +30,10 @@ chown www-data:www-data /data/cache /data/cache/* 2>/dev/null || true
 if [ -f /data/cache/oidc_rsa.pem ]; then
     chown www-data:www-data /data/cache/oidc_rsa.pem 2>/dev/null || true
     chmod 0600 /data/cache/oidc_rsa.pem 2>/dev/null || true
+    if ! su -s /bin/sh www-data -c "test -r /data/cache/oidc_rsa.pem"; then
+        echo "[启动中止] /data/cache/oidc_rsa.pem 对 www-data 不可读：请检查 rootless 容器目录属主映射。" >&2
+        exit 1
+    fi
 fi
 
 DB_INIT_MAX_RETRIES="${DB_INIT_MAX_RETRIES:-10}"
@@ -36,4 +53,5 @@ while [ "$i" -le "$DB_INIT_MAX_RETRIES" ]; do
     i=$((i + 1))
 done
 chown -R www-data:www-data /data/db 2>/dev/null || true
+requireWritable /data/db
 exec "$@"

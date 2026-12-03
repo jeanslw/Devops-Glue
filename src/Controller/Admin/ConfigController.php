@@ -77,70 +77,79 @@ class ConfigController extends BaseAdminController
             return $resp;
         }
         $body = $request->getParsedBody() ?? json_decode($request->getBody()->__toString(), true) ?? [];
-        $modes = $body['modes'] ?? null;
-        if (!is_array($modes)) {
-            $modes = isset($body['mode']) ? [trim((string) $body['mode'])] : [];
+        $modesProvided = array_key_exists('modes', $body) || array_key_exists('mode', $body);
+        if ($modesProvided) {
+            $modes = $body['modes'] ?? null;
+            if (!is_array($modes)) {
+                $modes = isset($body['mode']) ? [trim((string) $body['mode'])] : [];
+            }
+            $modes = array_values(array_unique(array_filter(array_map('trim', $modes), fn($s) => $s !== '')));
+        } else {
+            $modes = $this->appSettings->getBuildModes();
         }
-        $modes = array_values(array_unique(array_filter(array_map('trim', $modes), fn($s) => $s !== '')));
         $cpEnabled = !empty($body['custom_push_enabled']);
 
-        foreach ($modes as $m) {
-            if (!in_array($m, AppConfig::BUILTIN_PULL_PROVIDERS, true)) {
-                return $this->jsonError($response, 'build.mode_required', 400);
+        if ($modesProvided) {
+            foreach ($modes as $m) {
+                if (!in_array($m, AppConfig::BUILTIN_PULL_PROVIDERS, true)) {
+                    return $this->jsonError($response, 'build.mode_required', 400);
+                }
             }
-        }
 
-        $jenkinsCfg = $this->config->getJenkinsConfig();
-        $hasJenkins = !empty($jenkinsCfg['url']);
-        $hasGitlab = $this->config->isPlatformConfigured('gitlab');
-        $glCfg = $hasGitlab ? $this->config->getGitlabConfig() : [];
-        $hasGitlabCi = $hasGitlab && !empty($glCfg['base_url']) && !empty($glCfg['token']);
-        $hasGitea = $this->config->isPlatformConfigured('gitea');
-        $giteaCfg = $hasGitea ? $this->config->getGiteaConfig() : [];
-        $hasGiteaCi = $hasGitea && !empty($giteaCfg['base_url']) && !empty($giteaCfg['token']);
-        $hasGithub = $this->config->isPlatformConfigured('github');
-        $githubCfg = $hasGithub ? $this->config->getGithubConfig() : [];
-        $hasGithubActions = $hasGithub && !empty($githubCfg['base_url']) && !empty($githubCfg['token']);
+            $jenkinsCfg = $this->config->getJenkinsConfig();
+            $hasJenkins = !empty($jenkinsCfg['url']);
+            $hasGitlab = $this->config->isPlatformConfigured('gitlab');
+            $glCfg = $hasGitlab ? $this->config->getGitlabConfig() : [];
+            $hasGitlabCi = $hasGitlab && !empty($glCfg['base_url']) && !empty($glCfg['token']);
+            $hasGitea = $this->config->isPlatformConfigured('gitea');
+            $giteaCfg = $hasGitea ? $this->config->getGiteaConfig() : [];
+            $hasGiteaCi = $hasGitea && !empty($giteaCfg['base_url']) && !empty($giteaCfg['token']);
+            $hasGithub = $this->config->isPlatformConfigured('github');
+            $githubCfg = $hasGithub ? $this->config->getGithubConfig() : [];
+            $hasGithubActions = $hasGithub && !empty($githubCfg['base_url']) && !empty($githubCfg['token']);
 
-        if (in_array(AppConfig::PROVIDER_JENKINS, $modes, true) && !$hasJenkins) {
-            return $this->jsonError($response, 'build.jenkins_unavail', 400);
-        }
-        if (in_array(AppConfig::PROVIDER_GITLAB_CI, $modes, true) && !$hasGitlabCi) {
-            return $this->jsonError($response, 'build.gitlab_ci_unavail', 400);
-        }
-        if (in_array(AppConfig::PROVIDER_GITEA_CI, $modes, true) && !$hasGiteaCi) {
-            return $this->jsonError($response, 'build.gitea_ci_unavail', 400);
-        }
-        if (in_array(AppConfig::PROVIDER_GITHUB_ACTIONS, $modes, true) && !$hasGithubActions) {
-            return $this->jsonError($response, 'build.github_actions_unavail', 400);
+            if (in_array(AppConfig::PROVIDER_JENKINS, $modes, true) && !$hasJenkins) {
+                return $this->jsonError($response, 'build.jenkins_unavail', 400);
+            }
+            if (in_array(AppConfig::PROVIDER_GITLAB_CI, $modes, true) && !$hasGitlabCi) {
+                return $this->jsonError($response, 'build.gitlab_ci_unavail', 400);
+            }
+            if (in_array(AppConfig::PROVIDER_GITEA_CI, $modes, true) && !$hasGiteaCi) {
+                return $this->jsonError($response, 'build.gitea_ci_unavail', 400);
+            }
+            if (in_array(AppConfig::PROVIDER_GITHUB_ACTIONS, $modes, true) && !$hasGithubActions) {
+                return $this->jsonError($response, 'build.github_actions_unavail', 400);
+            }
         }
         if ($cpEnabled && empty($this->config->getCustomBuildProviders())) {
             return $this->jsonError($response, 'build.custom_push_no_provider', 400);
         }
 
         try {
-            $this->appSettings->setBuildModes($modes);
-            $this->appSettings->setCustomPushEnabled($cpEnabled);
+            if ($modesProvided) {
+                $this->appSettings->setBuildModes($modes);
 
-            $removed = array_values(array_diff(AppConfig::BUILTIN_PULL_PROVIDERS, $modes));
-            if (!empty($removed)) {
-                $maps = $this->mapping->allMaps();
-                $changed = false;
-                foreach ($maps as &$m) {
-                    $bp = (string) ($m['build_provider'] ?? '');
-                    if ($bp === '') {
-                        continue;
+                $removed = array_values(array_diff(AppConfig::BUILTIN_PULL_PROVIDERS, $modes));
+                if (!empty($removed)) {
+                    $maps = $this->mapping->allMaps();
+                    $changed = false;
+                    foreach ($maps as &$m) {
+                        $bp = (string) ($m['build_provider'] ?? '');
+                        if ($bp === '') {
+                            continue;
+                        }
+                        if (in_array($bp, $removed, true) && ($m['status'] ?? AppConfig::STATUS_ACTIVE) !== AppConfig::STATUS_PENDING) {
+                            $m['status'] = AppConfig::STATUS_PENDING;
+                            $changed = true;
+                        }
                     }
-                    if (in_array($bp, $removed, true) && ($m['status'] ?? AppConfig::STATUS_ACTIVE) !== AppConfig::STATUS_PENDING) {
-                        $m['status'] = AppConfig::STATUS_PENDING;
-                        $changed = true;
+                    if ($changed) {
+                        $this->mapping->saveMaps($maps);
+                        $this->mapping->invalidateMapListCache();
                     }
-                }
-                if ($changed) {
-                    $this->mapping->saveMaps($maps);
-                    $this->mapping->invalidateMapListCache();
                 }
             }
+            $this->appSettings->setCustomPushEnabled($cpEnabled);
 
             if (!$cpEnabled) {
                 $maps = $this->mapping->allMaps();

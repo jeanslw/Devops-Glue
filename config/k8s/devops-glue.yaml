@@ -277,7 +277,7 @@ spec:
               mountPath: /static
       containers:
         - name: nginx-lb
-          image: nginx:1.22-alpine
+          image: nginx:1.28-alpine
           ports:
             - name: http
               containerPort: 80

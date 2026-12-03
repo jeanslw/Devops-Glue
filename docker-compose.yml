@@ -43,8 +43,11 @@ services:
   nginx:
     image: nginx:1.28-alpine
     container_name: devops-glue-nginx
+    entrypoint: ["/bin/sh", "/nginx-entrypoint.sh"]
+    command: ["nginx", "-g", "daemon off;"]
     volumes:
       - ./config/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./config/docker/nginx-entrypoint.sh:/nginx-entrypoint.sh:ro
       - ./public:/app/public:ro
       #- ./config/certs:/etc/nginx/certs:ro
       #- /etc/localtime:/etc/localtime:ro
@@ -64,7 +67,7 @@ services:
       - SETGID
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:80/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:80/livez || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -180,7 +183,7 @@ services:
         done
         if [ "$$fail" = "1" ]; then
           echo "------------------------------------------------------------------------"
-          echo "Fill in the root .env, then run again: docker compose up -d --build"
+          echo "Fill in the root .env, then run again: docker compose up -d --build / podman compose up -d --build"
           echo "提示 / Note: 升级存量 mysql-data 数据卷无需重建卷，手动迁移模式请启用mysql服务的SQL创建脚本"
           echo "Existing mysql-data volumes do not need rebuilding; For manual migration mode, please enable the SQL creation script of the MySQL service"
           exit 1

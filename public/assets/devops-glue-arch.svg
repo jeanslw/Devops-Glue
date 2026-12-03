@@ -767,7 +767,7 @@
 		</g>
 		<g id="shape157-156" v:mID="157" v:groupContext="shape" transform="translate(48.314,-47.9055)">
 			<title>工作表.157</title>
-			<desc>⑧ Docker Pull</desc>
+			<desc>⑧ Pull</desc>
 			<v:userDefs>
 				<v:ud v:nameU="msvThemeColors" v:val="VT0(36):26"/>
 				<v:ud v:nameU="msvThemeEffects" v:val="VT0(16):26"/>
@@ -775,8 +775,8 @@
 			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
 			<v:textRect cx="54.5669" cy="363.527" width="109.14" height="13.0394"/>
 			<rect x="0" y="357.007" width="109.134" height="13.0394" class="st26"/>
-			<text x="30.51" y="366.85" class="st28" v:langID="2052"><v:paragraph v:horizAlign="1"/><v:tabList/>⑧<tspan class="st30"> </tspan><tspan
-						class="st30">Docker Pull</tspan></text>		</g>
+			<text x="46.27" y="366.85" class="st28" v:langID="2052"><v:paragraph v:horizAlign="1"/><v:tabList/>⑧<tspan class="st30"> </tspan><tspan
+						class="st30">Pull</tspan></text>		</g>
 		<g id="shape158-161" v:mID="158" v:groupContext="shape" transform="translate(395.558,-294.803)">
 			<title>矩形.90</title>
 			<desc>Gitlab/Gitea/ GitHub Ations</desc>
@@ -2793,49 +2793,49 @@
 					<svg viewBox="0 0 20.96 27" clip="rect(1.32229 1.32234 1.32229 1.32234)" height="23.9044" overflow="hidden"
 							preserveAspectRatio="none" width="18.5577" x="-1.32234" y="347.464">
 						<defs>
-							<path id="mfid313"
+							<path id="mfid1"
 									d="M6.825,24.765 C6.799,24.763 6.771,24.757 6.744,24.753 C6.771,24.757 6.799,24.763 6.825,24.765 Z"/>
 						</defs>
 						<g>
 							<g text-rendering="geometricPrecision">
 								<g fill="#ffffff">
-									<use xlink:href="#mfid313" fill-rule="evenodd" stroke="none"/>
+									<use xlink:href="#mfid1" fill-rule="evenodd" stroke="none"/>
 									<defs>
-										<path id="mfid314"
+										<path id="mfid2"
 												d="M19.01,21.968 C19.01,22.036 19.01,22.089 19.01,22.135 C19.01,22.089 19.01,22.035 19.01,21.968 Z"/>
 									</defs>
 								</g>
 								<g fill="#fcd94e">
-									<use xlink:href="#mfid314" fill-rule="evenodd" stroke="none"/>
+									<use xlink:href="#mfid2" fill-rule="evenodd" stroke="none"/>
 								</g>
 							</g>
 						</g>
 						<!-- GetDC -->
 						<!-- Released DC -->
 						<defs>
-							<path id="mfid315"
+							<path id="mfid3"
 									d="M18.998,12.719 C19.002,16.626 19.008,20.838 19.01,21.968 C19.008,20.834 19.002,16.624 18.998,12.719 Z"/>
 						</defs>
-						<mask id="mfid316">
-							<use xlink:href="#mfid315" fill-rule="evenodd" fill="white" stroke="none"/>
+						<mask id="mfid4">
+							<use xlink:href="#mfid3" fill-rule="evenodd" fill="white" stroke="none"/>
 						</mask>
-						<mask id="mfid317" fill="white" stroke="none">
+						<mask id="mfid5" fill="white" stroke="none">
 							<g>
-								<g mask="url(#mfid316)">
-									<rect width="20.96" height="27" id="mfid318"/>
+								<g mask="url(#mfid4)">
+									<rect width="20.96" height="27" id="mfid6"/>
 								</g>
 							</g>
 						</mask>
-						<linearGradient id="mfid319" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.048172" x2="0.010542"
+						<linearGradient id="mfid7" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.048172" x2="0.010542"
 								y2="0.048172" spreadMethod="repeat"
 								gradientTransform="matrix(1, -0, -0, 1, 0.000000000092451, -0.0000000032151)">
 							<stop offset="0" stop-color="#fdedb1"/>
 							<stop offset="1" stop-color="#face1c"/>
 						</linearGradient>
-						<g mask="url(#mfid317)">
+						<g mask="url(#mfid5)">
 							<g text-rendering="geometricPrecision">
 								<g transform="matrix(96, 0, 0, -96, 18.998, 21.968)">
-									<g fill="url(#mfid319)">
+									<g fill="url(#mfid7)">
 										<rect x="-0.010417" y="-0.010417" width="0.020958" height="0.11718" stroke="none"/>
 									</g>
 								</g>
@@ -2844,28 +2844,28 @@
 						<!-- GetDC -->
 						<!-- Released DC -->
 						<defs>
-							<path id="mfid320"
+							<path id="mfid8"
 									d="M19.01,22.135 C19.01,22.206 19.01,22.259 19.01,22.267 C19.01,22.259 19.01,22.207 19.01,22.135 Z"/>
 						</defs>
-						<mask id="mfid321">
-							<use xlink:href="#mfid320" fill-rule="evenodd" fill="white" stroke="none"/>
+						<mask id="mfid9">
+							<use xlink:href="#mfid8" fill-rule="evenodd" fill="white" stroke="none"/>
 						</mask>
-						<mask id="mfid322" fill="white" stroke="none">
+						<mask id="mfid10" fill="white" stroke="none">
 							<g>
-								<g mask="url(#mfid321)">
-									<use xlink:href="#mfid318"/>
+								<g mask="url(#mfid9)">
+									<use xlink:href="#mfid6"/>
 								</g>
 							</g>
 						</mask>
-						<linearGradient id="mfid323" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.0006875" x2="0.010417"
+						<linearGradient id="mfid11" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.0006875" x2="0.010417"
 								y2="0.0006875" spreadMethod="repeat">
 							<stop offset="0" stop-color="#face1c"/>
 							<stop offset="1" stop-color="#fdedb1"/>
 						</linearGradient>
-						<g mask="url(#mfid322)">
+						<g mask="url(#mfid10)">
 							<g text-rendering="geometricPrecision">
 								<g transform="matrix(96, 0, 0, -96, 19.01, 22.267)">
-									<g fill="url(#mfid323)">
+									<g fill="url(#mfid11)">
 										<rect x="-0.010417" y="-0.010417" width="0.020833" height="0.022208" stroke="none"/>
 									</g>
 								</g>
@@ -2874,32 +2874,32 @@
 						<!-- GetDC -->
 						<!-- Released DC -->
 						<defs>
-							<path id="mfid324"
+							<path id="mfid12"
 									d="M1.959,22.267 C1.959,22.261 1.959,22.24 1.959,22.203 C1.959,22.24 1.959,22.261 1.959,22.267 Z"/>
 						</defs>
-						<mask id="mfid325">
-							<use xlink:href="#mfid324" fill-rule="evenodd" fill="white" stroke="none"/>
+						<mask id="mfid13">
+							<use xlink:href="#mfid12" fill-rule="evenodd" fill="white" stroke="none"/>
 						</mask>
-						<mask id="mfid326" fill="white" stroke="none">
+						<mask id="mfid14" fill="white" stroke="none">
 							<g>
-								<g mask="url(#mfid325)">
-									<use xlink:href="#mfid318"/>
+								<g mask="url(#mfid13)">
+									<use xlink:href="#mfid6"/>
 								</g>
 							</g>
 						</mask>
-						<linearGradient id="mfid327" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.00033333" x2="0.010417"
+						<linearGradient id="mfid15" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.00033333" x2="0.010417"
 								y2="0.00033333" spreadMethod="repeat"
 								gradientTransform="matrix(1, -0, -0, 1, 0.00000000011633, -0.000000001165)">
 							<stop offset="0" stop-color="#fdedb1"/>
 							<stop offset="1" stop-color="#face1c"/>
 						</linearGradient>
-						<g mask="url(#mfid326)">
+						<g mask="url(#mfid14)">
 							<g text-rendering="geometricPrecision">
 								<g transform="matrix(96, 0, 0, -96, 1.959, 22.267)">
-									<g fill="url(#mfid327)">
+									<g fill="url(#mfid15)">
 										<rect x="-0.010417" y="-0.010417" width="0.020833" height="0.0215" stroke="none"/>
 										<defs>
-											<path id="mfid328"
+											<path id="mfid16"
 													d="M4.931,24.361 C4.647,24.282 4.383,24.195 4.136,24.105 C4.386,24.194 4.646,24.282 4.931,24.361 Z"/>
 										</defs>
 									</g>
@@ -2909,35 +2909,35 @@
 						<g>
 							<g text-rendering="geometricPrecision">
 								<g fill="#fcd94e">
-									<use xlink:href="#mfid328" fill-rule="evenodd" stroke="none"/>
+									<use xlink:href="#mfid16" fill-rule="evenodd" stroke="none"/>
 								</g>
 							</g>
 						</g>
 						<!-- GetDC -->
 						<!-- Released DC -->
 						<defs>
-							<path id="mfid329"
+							<path id="mfid17"
 									d="M4.931,24.361 C4.647,24.282 4.383,24.195 4.136,24.105 C4.386,24.194 4.646,24.282 4.931,24.361 Z"/>
 						</defs>
-						<mask id="mfid330">
-							<use xlink:href="#mfid329" fill-rule="evenodd" fill="white" stroke="none"/>
+						<mask id="mfid18">
+							<use xlink:href="#mfid17" fill-rule="evenodd" fill="white" stroke="none"/>
 						</mask>
-						<mask id="mfid331" fill="white" stroke="none">
+						<mask id="mfid19" fill="white" stroke="none">
 							<g>
-								<g mask="url(#mfid330)">
-									<use xlink:href="#mfid318"/>
+								<g mask="url(#mfid18)">
+									<use xlink:href="#mfid6"/>
 								</g>
 							</g>
 						</mask>
-						<linearGradient id="mfid332" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.0013333" x2="0.018698"
+						<linearGradient id="mfid20" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.0013333" x2="0.018698"
 								y2="0.0013333" spreadMethod="repeat">
 							<stop offset="0" stop-color="#fdedb1"/>
 							<stop offset="1" stop-color="#face1c"/>
 						</linearGradient>
-						<g mask="url(#mfid331)">
+						<g mask="url(#mfid19)">
 							<g text-rendering="geometricPrecision">
 								<g transform="matrix(96, 0, 0, -96, 4.136, 24.361)">
-									<g fill="url(#mfid332)">
+									<g fill="url(#mfid20)">
 										<rect x="-0.010417" y="-0.010417" width="0.029115" height="0.0235" stroke="none"/>
 									</g>
 								</g>
@@ -2946,31 +2946,31 @@
 						<!-- GetDC -->
 						<!-- Released DC -->
 						<defs>
-							<path id="mfid333"
+							<path id="mfid21"
 									d="M18.998,12.719 C18.992,8.881 18.987,5.345 18.987,5.345 L1.982,5.345 C1.982,5.345 1.966,16.874 1.961,20.896 C1.961,21.573 1.959,22.039 1.959,22.203 L1.959,22.267 C1.959,22.83 2.492,23.348 3.385,23.783 L3.385,5.652 L7.942,5.652 L7.942,24.894 C8.09,24.908 8.225,24.93 8.376,24.943 C8.491,24.953 8.605,24.963 8.722,24.972 C8.792,24.977 8.86,24.984 8.931,24.989 L8.931,24.979 C9.437,25.011 9.951,25.037 10.486,25.037 C15.194,25.037 19.011,23.797 19.011,22.267 L19.011,21.968 C19.008,20.838 19.002,16.626 18.998,12.719 Z M3.439,23.81 C3.42,23.801 3.402,23.792 3.384,23.783 L3.384,23.787 C3.401,23.794 3.422,23.802 3.439,23.81 Z"/>
 						</defs>
-						<mask id="mfid334">
-							<use xlink:href="#mfid333" fill-rule="evenodd" fill="white" stroke="none"/>
+						<mask id="mfid22">
+							<use xlink:href="#mfid21" fill-rule="evenodd" fill="white" stroke="none"/>
 						</mask>
-						<mask id="mfid335" fill="white" stroke="none">
+						<mask id="mfid23" fill="white" stroke="none">
 							<g>
-								<g mask="url(#mfid334)">
-									<use xlink:href="#mfid318"/>
+								<g mask="url(#mfid22)">
+									<use xlink:href="#mfid6"/>
 								</g>
 							</g>
 						</mask>
-						<linearGradient id="mfid336" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.10256" x2="0.18804"
+						<linearGradient id="mfid24" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.10256" x2="0.18804"
 								y2="0.10256" spreadMethod="repeat">
 							<stop offset="0" stop-color="#face1c"/>
 							<stop offset="1" stop-color="#fff6d3"/>
 						</linearGradient>
-						<g mask="url(#mfid335)">
+						<g mask="url(#mfid23)">
 							<g text-rendering="geometricPrecision">
 								<g transform="matrix(96, 0, 0, -96, 1.959, 25.037)">
-									<g fill="url(#mfid336)">
+									<g fill="url(#mfid24)">
 										<rect x="-0.010417" y="-0.010417" width="0.19846" height="0.22596" stroke="none"/>
 										<defs>
-											<path id="mfid337"
+											<path id="mfid25"
 													d="M7.941,24.894 C7.561,24.855 7.178,24.821 6.825,24.765 C7.179,24.821 7.562,24.855 7.941,24.894 Z"/>
 										</defs>
 									</g>
@@ -2980,44 +2980,44 @@
 						<g>
 							<g text-rendering="geometricPrecision">
 								<g fill="#ffffff">
-									<use xlink:href="#mfid337" fill-rule="evenodd" stroke="none"/>
+									<use xlink:href="#mfid25" fill-rule="evenodd" stroke="none"/>
 									<defs>
-										<path id="mfid338"
+										<path id="mfid26"
 												d="M4.136,24.105 C4.106,24.092 4.078,24.082 4.049,24.071 C4.078,24.082 4.107,24.092 4.136,24.105 Z"/>
 									</defs>
-									<use xlink:href="#mfid338" fill-rule="evenodd" stroke="none"/>
+									<use xlink:href="#mfid26" fill-rule="evenodd" stroke="none"/>
 								</g>
 							</g>
 						</g>
 						<!-- GetDC -->
 						<!-- Released DC -->
 						<defs>
-							<path id="mfid339"
+							<path id="mfid27"
 									d="M3.385,5.652 L3.385,23.787 C3.588,23.886 3.813,23.98 4.049,24.071 C4.078,24.082 4.106,24.092 4.136,24.105 C4.383,24.195 4.647,24.282 4.931,24.361 L4.931,24.367 C5.12,24.42 5.327,24.465 5.531,24.512 C5.606,24.531 5.677,24.551 5.755,24.567 C6.071,24.637 6.401,24.7 6.745,24.755 C6.772,24.759 6.8,24.765 6.826,24.767 C7.18,24.823 7.562,24.857 7.942,24.896 L7.942,5.652 L3.385,5.652 Z"/>
 						</defs>
-						<mask id="mfid340">
-							<use xlink:href="#mfid339" fill-rule="evenodd" fill="white" stroke="none"/>
+						<mask id="mfid28">
+							<use xlink:href="#mfid27" fill-rule="evenodd" fill="white" stroke="none"/>
 						</mask>
-						<mask id="mfid341" fill="white" stroke="none">
+						<mask id="mfid29" fill="white" stroke="none">
 							<g>
-								<g mask="url(#mfid340)">
-									<use xlink:href="#mfid318"/>
+								<g mask="url(#mfid28)">
+									<use xlink:href="#mfid6"/>
 								</g>
 							</g>
 						</mask>
-						<linearGradient id="mfid342" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.10023" x2="0.057885"
+						<linearGradient id="mfid30" gradientUnits="userSpaceOnUse" x1="-0.010417" y1="0.10023" x2="0.057885"
 								y2="0.10023" spreadMethod="repeat"
 								gradientTransform="matrix(1, -0, -0, 1, -0.0000000027399, -0.0000000028451)">
 							<stop offset="0" stop-color="#face1c"/>
 							<stop offset="1" stop-color="#fff6d3"/>
 						</linearGradient>
-						<g mask="url(#mfid341)">
+						<g mask="url(#mfid29)">
 							<g text-rendering="geometricPrecision">
 								<g transform="matrix(96, 0, 0, -96, 3.385, 24.896)">
-									<g fill="url(#mfid342)">
+									<g fill="url(#mfid30)">
 										<rect x="-0.010417" y="-0.010417" width="0.068302" height="0.22129" stroke="none"/>
 										<defs>
-											<path id="mfid343"
+											<path id="mfid31"
 													d="M1.982,4.884 C1.728,4.884 1.523,5.089 1.523,5.344 L1.5,22.267 C1.5,23.322 2.643,24.201 4.807,24.804 C4.807,24.808 5.325,24.937 5.325,24.937 L5.655,25.015 C5.657,25.015 6.673,25.208 6.673,25.208 C6.755,25.221 8.339,25.401 8.339,25.401 C8.432,25.41 8.9,25.449 8.9,25.449 C8.9,25.438 10.484,25.498 10.484,25.498 C14.84,25.498 19.469,24.365 19.469,22.268 L19.447,5.344 C19.447,5.089 19.24,4.884 18.987,4.884 L1.982,4.884 Z M18.528,5.805 C18.529,6.675 18.549,22.267 18.549,22.267 C18.549,23.232 15.482,24.578 10.485,24.578 L8.753,24.512 L8.512,24.493 C8.414,24.485 6.898,24.312 6.898,24.312 C6.819,24.298 5.853,24.117 5.853,24.117 L5.056,23.923 C3.113,23.375 2.421,22.689 2.421,22.268 C2.421,22.268 2.442,6.676 2.442,5.806 C3.097,5.805 17.689,5.805 18.528,5.805 Z"/>
 										</defs>
 									</g>
@@ -3027,56 +3027,56 @@
 						<g>
 							<g text-rendering="geometricPrecision">
 								<g fill="#f5a444">
-									<use xlink:href="#mfid343" fill-rule="evenodd" stroke="none"/>
+									<use xlink:href="#mfid31" fill-rule="evenodd" stroke="none"/>
 									<defs>
-										<path id="mfid344"
+										<path id="mfid32"
 												d="M10.484,7.351 C6.093,7.351 2.48,6.271 2.013,4.884 C1.979,4.986 1.959,5.087 1.959,5.189 C1.959,6.718 5.777,7.96 10.484,7.96 C15.192,7.96 19.009,6.718 19.009,5.189 C19.009,5.087 18.989,4.986 18.954,4.884 C18.489,6.271 14.875,7.351 10.484,7.351 Z"/>
 									</defs>
 								</g>
 								<g fill="#f4f4f4">
-									<use xlink:href="#mfid344" fill-rule="evenodd" stroke="none"/>
+									<use xlink:href="#mfid32" fill-rule="evenodd" stroke="none"/>
 									<defs>
-										<path id="mfid345"
+										<path id="mfid33"
 												d="M1.629,4.591 L1.535,4.884 L1.627,5.179 C2.311,7.316 6.567,8.271 10.484,8.271 C14.402,8.271 18.66,7.316 19.341,5.179 L19.434,4.884 L19.341,4.591 C18.66,2.457 14.402,1.5 10.484,1.5 C6.567,1.5 2.311,2.457 1.629,4.591 Z"/>
 									</defs>
 								</g>
 								<g fill="#f5a444">
-									<use xlink:href="#mfid345" fill-rule="evenodd" stroke="none"/>
+									<use xlink:href="#mfid33" fill-rule="evenodd" stroke="none"/>
 								</g>
 							</g>
 						</g>
 						<!-- GetDC -->
 						<!-- Released DC -->
 						<defs>
-							<path id="mfid346"
+							<path id="mfid34"
 									d="M2.506,4.871 C2.506,4.87 2.501,4.884 2.5,4.886 C2.501,4.888 2.506,4.902 2.506,4.902 C2.95,6.297 6.382,7.351 10.484,7.351 C14.588,7.351 18.019,6.297 18.464,4.898 C18.464,4.898 18.469,4.888 18.469,4.886 C18.468,4.884 18.462,4.869 18.462,4.869 C18.02,3.475 14.589,2.42 10.484,2.42 C6.381,2.42 2.95,3.475 2.506,4.871 Z"/>
 						</defs>
-						<mask id="mfid347">
-							<use xlink:href="#mfid346" fill-rule="evenodd" fill="white" stroke="none"/>
+						<mask id="mfid35">
+							<use xlink:href="#mfid34" fill-rule="evenodd" fill="white" stroke="none"/>
 						</mask>
-						<mask id="mfid348" fill="white" stroke="none">
+						<mask id="mfid36" fill="white" stroke="none">
 							<g>
-								<g mask="url(#mfid347)">
-									<use xlink:href="#mfid318"/>
+								<g mask="url(#mfid35)">
+									<use xlink:href="#mfid6"/>
 								</g>
 							</g>
 						</mask>
 						<defs>
-							<path id="mfid349" d="M-0.010417,-0.010417 L0.17676,-0.010417 L0.17676,0.061781 L-0.010417,0.061781 Z"/>
+							<path id="mfid37" d="M-0.010417,-0.010417 L0.17676,-0.010417 L0.17676,0.061781 L-0.010417,0.061781 Z"/>
 						</defs>
-						<radialGradient id="mfid350">
+						<radialGradient id="mfid38">
 							<stop offset="0" stop-color="#face1c"/>
 							<stop offset="1" stop-color="#ffffff"/>
 						</radialGradient>
-						<g mask="url(#mfid348)">
+						<g mask="url(#mfid36)">
 							<g text-rendering="geometricPrecision">
 								<g transform="matrix(96, 0, 0, -96, 2.5, 7.351)">
 									<g fill="white">
-										<mask id="mfid351" x="-0.010417" y="-0.010417" width="0.18718" height="0.072198"
+										<mask id="mfid39" x="-0.010417" y="-0.010417" width="0.18718" height="0.072198"
 												maskUnits="userSpaceOnUse">
 											<rect x="-0.010417" y="-0.010417" width="0.18718" height="0.072198" stroke="none"/>
 										</mask>
-										<use xlink:href="#mfid349" stroke="none" mask="url(#mfid351)" fill="url(#mfid350)"/>
+										<use xlink:href="#mfid37" stroke="none" mask="url(#mfid39)" fill="url(#mfid38)"/>
 									</g>
 								</g>
 							</g>

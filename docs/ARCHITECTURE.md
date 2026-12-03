@@ -57,12 +57,12 @@ The CI web layer is **stateless** — token auth (no `$_SESSION`), all state in 
 
 | Service | Image | Runs | Port | Replicas |
 |---|---|---|---|---|
-| `nginx` | `nginx:1.22-alpine` (official) | Edge: serves static files, fastcgi-forwards PHP to `web` | 80 → host 8080 | 1 |
+| `nginx` | `nginx:1.28-alpine` (official) | Edge: serves static files, fastcgi-forwards PHP to `web` | 80 → host 8080 | 1 |
 | `web` | `devops-glue:latest` | pure php-fpm (no nginx / supervisor) | 9000 (FastCGI, internal) | 1..N (stateless) |
 | `worker` | `devops-glue:latest` | supervisord → 4 cron loops | — | 1 |
 
 - **`nginx`** is the only HTTP entry point. `./public` is bind-mounted read-only onto `/app/public` for static serving; every `.php` request is `fastcgi_pass` to the `glue_php` upstream (`web:9000`).
-- **`web`** runs the image's default `CMD` (`php-fpm -F`) with no container_name/ports, so `docker compose up -d --scale web=N` scales it horizontally; after scaling, restart `nginx` to re-resolve the upstream's Docker DNS.
+- **`web`** runs the image's default `CMD` (`php-fpm -F`) with no container_name/ports, so `docker compose up -d --scale web=N` scales it horizontally; after scaling, restart `nginx` to re-resolve the upstream through container DNS.
 - **`worker`** overrides the command to `supervisord -n -c /etc/supervisor/conf.d/supervisord.conf`, running the four cron loops below.
 
 ### Worker timer jobs

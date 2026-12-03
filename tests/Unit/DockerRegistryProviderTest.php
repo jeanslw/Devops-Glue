@@ -184,6 +184,52 @@ class DockerRegistryProviderTest extends TestCase
         $this->assertSame(1000, $details[0]['size_bytes']); // 100 + 900
     }
 
+    public function testGetTagDetailsParsesOciManifest(): void
+    {
+        $manifest = [
+            'schemaVersion' => 2,
+            'mediaType'     => 'application/vnd.oci.image.manifest.v1+json',
+            'config'        => ['mediaType' => 'application/vnd.oci.image.config.v1+json', 'size' => 100, 'digest' => 'sha256:cfg'],
+            'layers'        => [
+                ['mediaType' => 'application/vnd.oci.image.layer.v1.tar+gzip', 'size' => 200, 'digest' => 'sha256:l1'],
+            ],
+        ];
+        $mock = new MockHandler([
+            new Response(200, [], (string) json_encode(['name' => 'team/app', 'tags' => ['v1']])),
+            new Response(200, ['Docker-Content-Digest' => 'sha256:ocimanifest'], (string) json_encode($manifest)),
+        ]);
+        $details = $this->provider($mock)->getTagDetails('team/app');
+
+        $this->assertSame('sha256:ocimanifest', $details[0]['digest']);
+        $this->assertSame(300, $details[0]['size_bytes']);
+    }
+
+    public function testGetTagDetailsResolvesOciIndexFromContentType(): void
+    {
+        $index = [
+            'schemaVersion' => 2,
+            'manifests'     => [
+                ['mediaType' => 'application/vnd.oci.image.manifest.v1+json', 'digest' => 'sha256:arm64', 'platform' => ['architecture' => 'arm64', 'os' => 'linux']],
+                ['mediaType' => 'application/vnd.oci.image.manifest.v1+json', 'digest' => 'sha256:amd64', 'platform' => ['architecture' => 'amd64', 'os' => 'linux']],
+            ],
+        ];
+        $amd64 = [
+            'schemaVersion' => 2,
+            'config'        => ['size' => 10],
+            'layers'        => [['size' => 20]],
+        ];
+        $mock = new MockHandler([
+            new Response(200, [], (string) json_encode(['name' => 'team/app', 'tags' => ['v1']])),
+            new Response(200, ['Content-Type' => 'application/vnd.oci.image.index.v1+json', 'Docker-Content-Digest' => 'sha256:ociindex'], (string) json_encode($index)),
+            new Response(200, ['Docker-Content-Digest' => 'sha256:ociamd64'], (string) json_encode($amd64)),
+        ]);
+        $details = $this->provider($mock)->getTagDetails('team/app');
+
+        $this->assertSame('sha256:ociamd64', $details[0]['digest']);
+        $this->assertSame(30, $details[0]['size_bytes']);
+        $this->assertSame('/v2/team/app/manifests/sha256%3Aamd64', $this->history[2]['request']->getUri()->getPath());
+    }
+
     public function testHttpsRegistryRefusesHttpRealm(): void
     {
         

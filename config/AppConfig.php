@@ -14,7 +14,7 @@ namespace App\Config;
  */
 final class AppConfig
 {
-    public const APP_VERSION = '2.11.6';
+    public const APP_VERSION = '2.11.7';
 
 
     // ── 表名常量 ──
@@ -280,7 +280,7 @@ final class AppConfig
     public const CONNECTION_PLATFORMS_NON_REGISTRY = ['jenkins', 'gitlab', 'github', 'gitee', 'gitea'];
     public const PROVIDER_CUSTOM_PUSH = 'custom_push';
     public const SETTING_TAG_LOG_KEYWORD = 'tag_log_keyword';
-    public const DEFAULT_TAG_LOG_KEYWORD = 'digest';
+    public const DEFAULT_TAG_LOG_KEYWORD = 'digest|Writing manifest';
 
     // 镜像 Tag 日志回填开关
     public const SETTING_BACKFILL_TAG_ENABLED = 'backfill_tag_enabled';

@@ -172,7 +172,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
             return array_merge($base, ['digest' => $digest]);
         }
 
-        $mediaType = (string) ($manifest['mediaType'] ?? '');
+        $mediaType = (string) ($manifest['mediaType'] ?? $res->getHeaderLine('Content-Type'));
         $size      = $this->manifestSize($manifest);
 
         // manifest list / index：解析到具体平台（优先 linux/amd64）再取 size

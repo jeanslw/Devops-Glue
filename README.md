@@ -69,16 +69,19 @@ composer install
 # 3. Configure environment
 cp config/app.env.example config/app.env
 
-# 3.1 For Docker deployment, you need to copy the .env file from the root directory and edit the .env to fill in DB_USER / DB_PASS / DB_ROOT_PASS (as well as CD-related items);
+# 3.1 For Docker or Podman deployment, copy the .env file from the root directory and edit it to fill in DB_USER / DB_PASS / DB_ROOT_PASS (as well as CD-related items);
 cp .env.example .env
 
-# 4. Start (PHP built-in server or Docker)
+# 4. Start (PHP built-in server or Docker/Podman)
 php -S 0.0.0.0:8080 -t public/
 # OR
 docker compose up -d --build
+# OR
+# On WSL: export PODMAN_COMPOSE_PROVIDER=podman-compose
+podman compose up -d --build
 
 # 5. Verify
-curl http://localhost:8080/api/health
+curl http://localhost:8080/healthz
 ```
 
 Visit `http://localhost:8080/admin` for the admin panel (credentials in `config/app.env`).

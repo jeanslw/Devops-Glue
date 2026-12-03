@@ -360,7 +360,7 @@ class AppSettingRepository
     }
 
     /**
-     * 拉取式记录镜像 Tag 日志时使用的推送成功关键字。空串回退默认值 'digest'。
+     * 拉取式记录镜像 Tag 日志时使用的推送成功关键字。空串回退 AppConfig::DEFAULT_TAG_LOG_KEYWORD。
      */
     public function getTagLogKeyword(): string
     {

@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.11.7 (2026-12-04)
+
+- **Added**
+  - Podman deployment support alongside Docker, including rootless setup and WSL compose provider guidance.
+  - Support for OCI images produced by Podman in build-tag extraction and registry metadata handling.
+  - Startup and backup write checks with explicit errors when data directories are not writable.
+- **Fixed**
+  - Enabling custom push no longer validates or rewrites unrelated pull-mode CI providers.
+  - Deployment documentation now uses the correct unauthenticated health probe and current nginx image version.
+- **Improved**
+  - Frontend resolver configuration is generated at container start from the active DNS server.
+
 ## v2.11.6 (2026-11-17)
 
 - **Added**

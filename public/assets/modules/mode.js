@@ -4,7 +4,7 @@ import { esc, registryNodeMeta } from '../core/utils.js';
 import { toast, confirmDialog } from '../core/toast.js';
 import {
     PULL_PROVIDERS,
-    currentBuildModes, setBuildModes,
+    setBuildModes,
     setBuildAvailability,
     currentCpEnabled, setCpEnabled,
     currentStaleCleanupEnabled, setStaleCleanup,
@@ -158,7 +158,7 @@ export async function onCustomPushToggle() {
         const res = await fetch('/api/admin/build_mode', {
             method: 'PUT',
             headers: Object.assign({'Content-Type':'application/json'}, authHeaders()),
-            body: JSON.stringify({modes: currentBuildModes, custom_push_enabled: newEnabled})
+            body: JSON.stringify({custom_push_enabled: newEnabled})
         });
         if (handle401(res)) { cpToggle.checked = oldEnabled; return; }
         if (res.ok) {

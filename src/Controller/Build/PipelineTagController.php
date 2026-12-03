@@ -204,7 +204,7 @@ final class PipelineTagController extends BaseBuildController
 
     /**
      * 从单条 job 日志提取镜像 tag 与 digest：命中推送关键字 + 项目仓库路径后，按 repo:tag 优先、-t/--tag 次之提取 tag；
-     * 同段日志内若存在 sha256:<hex> 则一并提取 digest（docker push 成功行特征）。
+     * 同段日志内若存在 sha256:<hex> 则一并提取 digest；repo:tag@<digest> 形式先剥离摘要再取 tag。
      *
      * @return array{tag:string,digest:string}
      */
@@ -287,6 +287,9 @@ final class PipelineTagController extends BaseBuildController
     {
         $tag = trim($raw, " \t\n\r\0\x0B\"'");
         $tag = rtrim($tag, ".,;)'\"");
+        if (($at = strrpos($tag, '@')) !== false) {
+            $tag = substr($tag, 0, $at);
+        }
         if (($pos = strrpos($tag, ':')) !== false) {
             $tag = substr($tag, $pos + 1);
         }

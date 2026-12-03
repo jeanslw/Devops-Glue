@@ -1,4 +1,4 @@
-# Devops-Glue API FAQ v2.11.6
+# Devops-Glue API FAQ v2.11.7
 
 ## Table of Contents
 
@@ -35,16 +35,21 @@ php -S 0.0.0.0:8080 -t public/
 
 Open `http://localhost:8080` in your browser. Default credentials come from `ADMIN_USER` / `ADMIN_PASSWORD` in `app.env`.
 
-### Q: How to deploy with Docker?
+### Q: How to deploy with Docker or Podman?
 
 `docker-compose.yml` (repo root) provides a full deployment setup with MySQL included.
 
 ```bash
-docker build -t devops-glue .
-docker run -d -p 8080:8080 \
-  -v $(pwd)/config/app.env:/var/www/html/config/app.env \
-  devops-glue
+docker compose up -d --build
 ```
+
+Podman uses the same compose file and supports rootless deployment:
+
+```bash
+podman compose up -d --build
+```
+
+`podman compose` uses the configured compose provider. On WSL, set `PODMAN_COMPOSE_PROVIDER=podman-compose` so bind mounts use WSL paths instead of Windows paths. Rootless deployment requires container DNS (netavark/aardvark-dns) and subuid/subgid configuration. On WSL/DrvFS, chmod and chown may not persist; verify mapped ownership and permissions on the target Linux host.
 
 ### Q: How to deploy CI + CD services together?
 
@@ -59,27 +64,33 @@ There are three deployment modes for the CI (devops-glue) and CD (devops-cd) ser
 docker compose up -d
 ```
 
-This launches CI, CD, and MySQL in one go. Both services connect to `devops-mysql` via Docker's internal DNS. The CD service's `app.env` should set `DB_HOST=devops-mysql`.
+This launches CI, CD, and MySQL in one go. Both services connect to `devops-mysql` via container DNS. The CD service's `app.env` should set `DB_HOST=devops-mysql`.
 
-**2. Same host — separate `docker-compose.yml` files**
+**2. Same host — separate compose files**
 
 Deploy CI and CD independently. They share MySQL, so you must create a shared network first:
 
 ```bash
 # In the CI project
 docker network create devops-net
+# or
+podman network create devops-net
 docker compose up -d
+# or
+podman compose up -d
 
 # In the CD project
-# Ensure the CD's docker-compose.yml uses the same network:
+# Ensure the CD's compose file uses the same network:
 #   networks:
 #     default:
 #       name: devops-net
 #       external: true
 docker compose up -d
+# or
+podman compose up -d
 ```
 
-The CD service's `app.env` should set `DB_HOST=devops-mysql` (Docker DNS resolves across the shared network).
+The CD service's `app.env` should set `DB_HOST=devops-mysql` (container DNS resolves across the shared network).
 
 **3. Separate hosts**
 
