@@ -62,7 +62,6 @@ To restrict origins, edit `config/settings.php`:
 | `/healthz` | GET | Liveness / readiness probe (no auth, DB only) |
 | `/api/i18n/{locale}` | GET | Get language pack (`zh_CN` or `en`) |
 | `/api/docs` | GET | Swagger UI page (shows the embedded login form when unauthenticated) |
-| `/api/openapi.json` | GET | OpenAPI spec (requires credentials) |
 | `/api/admin/login` | POST | Login, returns Bearer token |
 | `/api/admin/logout` | POST | Logout, revoke token |
 | `/admin` | GET | Admin panel page (HTML, not a JSON API) |
@@ -72,6 +71,8 @@ To restrict origins, edit `config/settings.php`:
 | `/oauth/userinfo/emails` | GET | GitHub-style emails sub-endpoint (for clients that fetch email via the GitHub emails flow) |
 | `/.well-known/openid-configuration` | GET | OIDC discovery document (public; see [Single-Sign-On](Single-Sign-On.md)) |
 | `/.well-known/jwks.json` | GET | OIDC signing keys (public) |
+
+`GET /api/openapi.json` is **not public**: it accepts only `Authorization: Bearer <token>` and returns 401 without valid credentials. During first initialization only (empty `ADMIN_PASSWORD` and no admin user), it is accessible without credentials.
 
 > **Note:** `GET /api/health` and `GET /api/health/static` **require a Bearer token** (see the "Health Check" section below) — they are not public endpoints.
 
@@ -138,8 +139,8 @@ Returns connectivity status of Jenkins, Git platforms, and Harbor, plus system s
     "harbor_components": {"core": true, "jobservice": true, "registry": true}
   },
   "stats": {"total_maps": 15, "active_maps": 12, "git_platforms": 2, "harbor_repos": 8},
-  "build_mode": "jenkins,gitlab_ci,gitea_ci",
-  "build_modes": ["jenkins", "gitlab_ci", "gitea_ci"],
+  "build_mode": "jenkins,gitlab_ci,gitea_ci,github_actions",
+  "build_modes": ["jenkins", "gitlab_ci", "gitea_ci", "github_actions"],
   "build_mode_source": "database",
   "db_driver": "mysql",
   "app_version": "2.11.2",
@@ -168,8 +169,8 @@ Does not probe external platforms (Jenkins / Git / Harbor). Returns stats + syst
 {
   "status": "ok",
   "stats": {"total_maps": 15, "active_maps": 12, "git_platforms": 2, "harbor_repos": 8},
-  "build_mode": "jenkins,gitlab_ci,gitea_ci",
-  "build_modes": ["jenkins", "gitlab_ci", "gitea_ci"],
+  "build_mode": "jenkins,gitlab_ci,gitea_ci,github_actions",
+  "build_modes": ["jenkins", "gitlab_ci", "gitea_ci", "github_actions"],
   "build_mode_source": "database",
   "custom_push_enabled": true,
   "custom_push_providers": ["custom_push"],
@@ -255,12 +256,12 @@ Returns configured and unconfigured Git platform list.
 | `/api/build/{path}/variables` | GET/POST | Build parameters / CI variables (raw: param name array; json: full metadata) |
 | `/api/build/{path}/branches` | GET/POST | Git branch list (plain string array) |
 | `/api/build/{path}/pipelines` | GET/POST | Pipeline list (`?list=id\|build\|time\|success`) |
-| `/api/build/{path}/pipelines/{id}` | GET/POST | Pipeline detail + Jobs (each job has `id` + `log_url`) — Gitea CI only |
-| `/api/build/{path}/pipelines/{id}/logs` | GET/POST | Pipeline logs (text/plain; `id`=run id, returns all job logs combined) — Gitea CI only |
+| `/api/build/{path}/pipelines/{id}` | GET/POST | Pipeline detail + Jobs (each job has `id` + `log_url`) |
+| `/api/build/{path}/pipelines/{id}/logs` | GET/POST | Pipeline logs (text/plain; `id`=run id, returns all job logs combined through the resolved provider) |
 | `/api/build/{path}/pipelines/{id}/resolve-tag` | POST | Lazy fallback resolution of the image tag: for a successful pipeline that missed the harbor-scan writeback, walks job logs to extract the tag and caches it in the DB (body may carry `sha` to hit the cache, or `force=1` to force re-resolution and overwrite) |
 | `/api/build/{path}/logs/{id}` | GET/POST | Build logs (text/plain; `id`=job id from `jobs[].id` of `/pipelines/{runId}`, not the run id) |
-| `/api/build/{path}/pipelines/{id}/retry` | POST | Retry pipeline (GitLab CI only) |
-| `/api/build/{path}/pipelines/{id}/cancel` | POST | Cancel pipeline (GitLab CI only) |
+| `/api/build/{path}/pipelines/{id}/retry` | POST | Retry pipeline (GitLab CI / Gitea Actions / GitHub Actions; Jenkins and custom_push report unsupported) |
+| `/api/build/{path}/pipelines/{id}/cancel` | POST | Cancel pipeline (GitLab CI / Gitea Actions / GitHub Actions; Jenkins and custom_push report unsupported) |
 | `/api/build/{path}/scan-sync` | POST | Harbor scan sync (legacy Harbor entry; same write-back implementation as registry-sync, additionally reads the Harbor scan report. **ci_status required**: `success` / `failed` / `running`. `tag` optional = latest; `pipeline_iid` + `sha` must be supplied together, both omitted = fallback to latest pipeline. Artifact write gated on `ci_status=success` and complete pipeline identity; commit status writeback independent of CI outcome.) |
 | `/api/build/{path}/registry-sync` | POST | Base write-back for any configured registry; does not read scan results (**ci_status required**: `success` / `failed` / `running`. `tag` optional = latest; `pipeline_iid` + `sha` must be supplied together, both omitted = fallback to latest pipeline. Works with Harbor and `registry:2`; artifact write gated on `ci_status=success` and complete pipeline identity. Response: `build_provider`, `sha` (`N/A` when unknown), `tag`, `registry_repository`, `vulnerability_count`, `scan_state` (`unknown`), `commit_status` `{success, message}`) |
 | `/api/build/{path}/tag` | GET/POST | Pipeline -> Tag mapping (`?pipeline=10`) |
@@ -508,7 +509,7 @@ Token expires in 24 hours. `super_admin` role returns `"*"` for permissions.
 | `/api/admin/security_checks` | GET | Security scan audit records (supports `?project=&check_type=&state=&writeback=&exclude=&page=&per_page=`) |
 | `/api/admin/platform_versions` | GET/PUT | Platform API version config |
 | `/api/admin/platform_versions/probe` | GET | Actually probe Harbor / Jenkins versions (slow, separate endpoint — kept apart from the millisecond config-state list so an unreachable platform doesn't stall the whole page; requires `ci.platform-edit`) |
-| `/api/admin/build_mode` | GET/PUT | Build mode (enabled CI source set, e.g. jenkins,gitlab_ci,gitea_ci) |
+| `/api/admin/build_mode` | GET/PUT | Build mode (enabled CI source set, e.g. jenkins,gitlab_ci,gitea_ci,github_actions) |
 | `/api/admin/platform_config` | GET/PUT | Platform access status (masked — only each platform's `configured` boolean, never URL/account/credential) + platform-level tag settings (cleanup/backfill switches, log keyword) and API access log settings; PUT updates only keys explicitly present in the body to avoid clobbering each other (requires `ci.platform-config`) |
 | `/api/admin/system_info` | GET | Database schema status (driver / schema version / is_current / migration mode `auto_migrate` (the effective `DB_AUTO_MIGRATE` value) / PHP version / core table presence / probe-list self-check `schema_list_drift` (whether the AppConfig table constants and the probe list agree — the data source of the admin "Table Consistency" row); requires `ci.system`) |
 | `/api/admin/migrate` | POST | Manually sync the schema (create missing tables + back-fill columns/indexes + seed permissions + mark schema current; answers 409 pointing at `php cli/migrate.php` when the account lacks DDL privileges; super_admin only) |
@@ -601,7 +602,7 @@ Token expires in 24 hours. `super_admin` role returns `"*"` for permissions.
 | `registry.read` | Image repository query | `/api/harbor/*` (except scan trigger), `/api/registry/*` (works for both registry types) |
 | `harbor.scan` | Harbor scan trigger | `POST /api/harbor/{project}/repositories/{repo}/tags/{tag}/scan` |
 | `build.read` | Build read + integration-service contract | `/api/build/*` (except write/report below), `/api/integration/*` |
-| `build.write` | Build execution | `trigger` / `retry` / `cancel` |
+| `build.write` | Build execution | `trigger` / `retry` / `cancel` / `resolve-tag` |
 | `build.report` | Build report | `scan-sync` / `registry-sync` / `commit-status` / `report` (CI script callbacks) |
 | `rbac.user.write` | CD service-account management | create/read/update/delete users and list roles via `/api/rbac/*` |
 
@@ -678,7 +679,7 @@ Response:
 # ① super_admin login (for admin endpoints)
 ADMIN_TOKEN=$(curl -s -X POST "http://URL/api/admin/login" \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"your_password"}' | jq -r '.data.token')
+  -d '{"username":"admin","password":"your_password"}' | jq -r '.token')
 
 # ② Create an API token (returns one-time plaintext)
 NEW_TOKEN=$(curl -s -X POST "http://URL/api/admin/api_tokens" \
@@ -749,7 +750,7 @@ curl -X DELETE "http://URL/api/admin/api_tokens/1" \
 # Login and get token
 TOKEN=$(curl -s -X POST "http://URL/api/admin/login" \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"your_password"}' | jq -r '.data.token')
+  -d '{"username":"admin","password":"your_password"}' | jq -r '.token')
 
 # Health check (requires auth; admin login token or any valid API token)
 curl "http://URL/api/health" \
@@ -825,6 +826,7 @@ curl --max-time 60 --connect-timeout 10 -X POST "http://URL/api/build/static/com
   -H "Authorization: Bearer $TOKEN" \
   -d '{"sha":"abc123","state":"success","context":"security-scan","description":"No vulnerabilities"}'
 
-# CORS preflight test (no auth required)
+# CORS preflight (no auth; CorsMiddleware returns 204 before routing/authentication)
 curl -X OPTIONS "http://URL/api/main/jobs/list" -H "Origin: http://example.com" -v
+# The subsequent GET/POST request still requires Authorization: Bearer $TOKEN
 ```

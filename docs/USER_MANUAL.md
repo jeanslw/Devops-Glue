@@ -1,6 +1,7 @@
 # User Manual
 
 > Introducing the main functions and operations of Devops-Glue for administrators and everyday users. Menu names and button labels match the admin UI so you can follow along step by step. It focuses on **how to use** things, not how they work inside. For detailed configuration, please see the Admin Configuration Manual.
+
 > *Last updated: 2026-12-04*
 
 ## Contents
@@ -20,7 +21,7 @@
 
 ## 1. Application Settings
 
-After installation and login (default address `http://localhost:8080/admin`), the first step is **connection configuration** — letting the system reach your Jenkins, Git platforms, and the image registry (Harbor or a standard `registry:2`). Since v2.10.0 these credentials are maintained on the admin "System Settings → Platform Management → Platform Connections" page (no longer in env; migrate old env values once with `cli/migrate-platform-connections.php`). This section explains what each item means and the key points.
+After installation and login (default address `http://localhost:8080/admin`), the first step is **connection configuration** — letting the system reach your Jenkins, Git platforms, and the image registry (Harbor or a standard `registry:2`). Since v2.10.0 these credentials are maintained on the admin "System Settings → Platform Management → Platform Connections" page (no longer in env; when upgrading, re-enter the old env values there — no migration script is shipped). This section explains what each item means and the key points.
 
 ### 1.1 Jenkins (CI build source)
 
@@ -117,17 +118,19 @@ Each row also has **✏️ Edit** to modify these fields anytime.
 
 This is where you configure which CI sources the system **polls**, plus options related to image tags.
 
-### 3.1 Configuring the three CI sources
+### 3.1 Configuring the CI sources
 
-The three CI sources are controlled by the **Build Mode** multi-select: **Jenkins**, **GitLab CI**, and **Gitea Actions**. Select any combination:
+The CI sources are enabled with the **Enable CI** checkbox on the corresponding platform row under **System Settings → Platform Management → Platform Connections**: **Jenkins**, **GitLab CI**, **Gitea Actions**, and **GitHub Actions**. Tick any combination:
 
 - ⚡ **Jenkins**
 - 🐺 **GitLab CI**
 - 🦎 **Gitea Actions**
+- 🐙 **GitHub Actions**
 
 > **Key points**
 > - The selection takes effect immediately — the system runs auto-discovery and polls build status from the selected sources.
-> - Deselecting a source demotes its non-matching enabled mappings to **Pending** (they are not deleted and can be re-enabled later).
+> - The "Build Mode" page is a read-only summary of the enabled sources; Custom_Push is an independent switch on that page.
+> - Clearing a source's **Enable CI** checkbox demotes its non-matching enabled mappings to **Pending** (they are not deleted and can be re-enabled later).
 
 ### 3.2 Image-tag write-back (scan-sync / registry-sync)
 
@@ -175,7 +178,7 @@ How to enable:
 >
 > The closed loop: **3.6 keyword** decides what counts as a successful push in a log and produces candidate tags → **3.5 backfill** verifies candidates against the registry and promotes them to authoritative records (written only when the registry explicitly confirms the tag exists; never overwrites write-back results) → **3.4 cleanup** removes authoritative records whose tags the registry has already deleted, so the deployment layer never reads a dead tag. All three treat the **image registry as the single source of truth**; their switches are independent of one another.
 
-The **Build Mode** page has a **🧹 Enable stale tag cleanup** switch.
+The **System Settings → Platform Management** page has a **🧹 Enable stale tag cleanup** switch.
 
 - **What problem it solves**: internal tag records go "stale" as Harbor prunes images (retention policies, manual deletion) — the record still exists but the image is gone. A stale tag read by the deployment layer is a release that is guaranteed to fail. This feature treats **Harbor as the source of truth** and removes internal tag records that no longer exist in Harbor (the authoritative tag table and the related build-log rows are deleted in one transaction — never half-way).
 - **When to use**: when Harbor prunes tags routinely (e.g. a "keep last N tags" retention policy) or images are deleted manually. **A static repository with no retention does not need it** — its internal records never go stale.
@@ -186,7 +189,7 @@ The **Build Mode** page has a **🧹 Enable stale tag cleanup** switch.
 
 ### 3.5 Backfilling image tags from build logs
 
-The **Build Mode** page has a **🔄 Enable image tag backfill** switch and a **▶ Backfill now** button.
+The **System Settings → Platform Management** page has a **🔄 Enable image tag backfill** switch and a **▶ Backfill now** button.
 
 - **What problem it solves**: scan write-back (3.2) requires the Harbor scan callback to actually arrive — and real life has gaps: no callback configured, an unreachable callback URL, or the scanner being down at that moment. The result: **the image was pushed successfully but the authoritative record has no tag**, so the deployment layer cannot see that version. "Backfill" takes log-derived candidate tags (see 3.6), **verifies each one exists in Harbor**, and then writes them into the authoritative records — a safety net for scan write-back, so versions that were "pushed but whose callback was lost" do not vanish from the system.
 - **Trust boundary (why it is still safe to promote)**: a tag is written **only when the registry explicitly reports it as existing** — the same trust level as scan-sync, never a blind trust in log regexes. It is also written **only for CI-success candidates** and **never overwrites write-back sources** like scan-sync. The registry's current digest is the source of truth: a candidate with the same tag and digest as the registry is written; a different digest updates to the registry's current digest, so an existing same-name tag is no longer blindly skipped; identical entries are skipped naturally — safe to re-run.
@@ -196,7 +199,7 @@ The **Build Mode** page has a **🔄 Enable image tag backfill** switch and a **
 
 ### 3.6 Build-log image keyword
 
-The **Build Mode** page has a **🔍 Build-log image keyword** input (default `digest|Writing manifest`).
+The **System Settings → Platform Management** page has a **🔍 Build-log image keyword** input (default `digest|Writing manifest`).
 
 - **What problem it solves**: the biggest risk of log-derived tags is "treating a failed build as a successful one" — a log line mentioning the image does not mean the push succeeded (it may be an echo right before a push error). The keyword is the **criterion for push success**: a candidate tag (`repo:tag` / `-t TAG`) is extracted only when the build log **first hits the keyword** (interpreted as "the push really succeeded") **and contains this project's repository path**. The default covers the `docker push` line (`digest: sha256:...`) and the Podman push line (`Writing manifest to image destination` / `Writing manifest list to image destination`).
 - **Configuration**: separate multiple keywords with `|` (any hit counts), case-insensitive; **empty = no filtering** (extract whenever the log contains the repository path — advisable only if your logs never echo failed pushes).
@@ -205,7 +208,7 @@ The **Build Mode** page has a **🔍 Build-log image keyword** input (default `d
 
 ### 3.7 Log settings (API access logs / operation logs)
 
-The **Build Mode** page has a **📋 Log Settings** card with three items: **write level**, **retention days**, and **scheduled cleanup**.
+The **System Settings → Platform Management** page has a **📋 Log Settings** card with three items: **write level**, **retention days**, and **scheduled cleanup**.
 
 - **What problem it solves**: API access logs are stored per request (one row per API call); under heavy traffic the table grows without bound and eventually slows queries and fills the disk. Log settings turn "what to record" and "how long to keep" into adjustable policies, so log volume matches your audit needs instead of unconditionally keeping everything forever.
 - **Write level** (governs only what **API access logs** are persisted; file logs are always complete):
@@ -235,7 +238,7 @@ Steps:
 3. In the permission list, check the permissions this role can access (see Ch. 5).
 4. Save.
 
-> **Key point**: the system ships a single built-in role `super_admin` (super administrator) that has **all** permissions and **cannot be deleted**. Other roles (such as admin / deployer / viewer) are created and configured by you.
+> **Key point**: the system ships two built-in system roles: `super_admin` (all permissions) and `viewer` (read-only seed permissions). Both are locked against deletion/renaming. Other roles (such as admin or deployer) are created and configured by you.
 
 ### 4.2 Creating a user
 
@@ -396,22 +399,22 @@ Use it to review the final results and artifacts (image tags and image digests) 
 
 This page centralizes "which external systems the CI platform integrates, and in which mode it runs". Each card's function and permission gate (matching the actual backend checks — don't guess from the UI):
 
-**① Build Mode (multi-select)** — `ci.mode.edit`
-- Choose which build providers are enabled: `Jenkins` / `GitLab CI` / `Gitea Actions` / `Custom_Push` (push-style CI where your pipeline reports the final build state once). Changes take effect immediately and are stored in `ci_app_settings.build_mode`; the `build_provider` field in mapping management follows this list.
-- **Problem it solves**: gradually migrating your CI system (e.g. Jenkins → GitLab CI) — old and new jobs coexist and can be switched one by one, with no downtime.
+**① Platform Connections and CI switches** — `ci.platform-config`
+- The table lists **address and credentials** for Jenkins / GitLab / GitHub / Gitee / Gitea / Harbor. Each CI-capable row also has **Enable CI** for Jenkins, GitLab CI, Gitea Actions, or GitHub Actions. Changes take effect immediately; the enabled source set is written to `ci_app_settings.build_mode` and the connection's `git_ci_enabled` flag, and mapping `build_provider` filtering follows it.
+- **Credentials are stored in the DB (`ci_platform_connections`) and encrypted with `DATA_ENC_KEY`**: changes take effect immediately — no env edit or restart needed. After upgrading from env-based configuration, re-enter the old values here; no dedicated migration script is shipped in this version.
+- **Problem it solves**: with several platforms in parallel, quickly add or change a connection and its CI participation; when a webhook / build trigger fails, look here first instead of digging through env files.
 
-**② Platform Connections (v2.10.0)** — `ci.platform-config`
-- A table listing the **address and credentials** of the six platforms — Jenkins / GitLab / GitHub / Gitee / Gitea / Harbor — one row each: URL, username, token / password. Token- and password-type fields show only "configured / not configured", never the plaintext; leave a field empty to keep its current value. A dot plus "✓ configured / ✗ not configured" in the top-right shows whether the row is complete; each row has a "Delete" button, with "Save" at the bottom.
-- **Credentials are stored in the DB (`ci_platform_connections`) and encrypted with `DATA_ENC_KEY`**: changes here write to the DB and take effect immediately — no env edit or restart needed. Older env connection values are migrated once with `php cli/migrate-platform-connections.php`.
-- **Problem it solves**: with several platforms in parallel, quickly add or change a connection; when a webhook / build trigger fails, look here first (is it configured, is the value right) instead of digging through env files.
+**② Build Mode summary and Custom_Push** — summary plus `ci.mode.edit` for Custom_Push
+- The Build Mode card read-only lists the enabled pull providers (`Jenkins` / `GitLab CI` / `Gitea Actions` / `GitHub Actions`). Use the platform-row **Enable CI** switches to change that set.
+- The independent **Custom_Push** switch controls push-style CI, where your pipeline reports the final build state. It uses the separate `custom_push_enabled` setting and is not part of the pull-provider multi-select.
 
 **③ OIDC / SSO Config Card (v2.10.0)** — `ci.platform-config`
 - Maintains the three SSO items: **issuer** (the externally reachable full URL — must be set explicitly behind a reverse proxy), **id_token TTL** (seconds), and the **client whitelist** (client_id + redirect_uri + secret + owning system + enable toggle; add/remove entries). The secret only shows "configured", never the plaintext; enabling a client requires both secret and redirect_uri, otherwise the save is rejected.
-- **Stored in the DB (`ci_app_settings` / `ci_oauth_clients`) and encrypted with `DATA_ENC_KEY`**; older env values are migrated once with `php cli/migrate-oidc.php`. The signing private key stays in env / files and is not maintained here.
+- **Stored in the DB (`ci_app_settings` / `ci_oauth_clients`) and encrypted with `DATA_ENC_KEY`**. On a fresh empty client table, non-empty env values seed it once; existing rows are not overwritten and there is no runtime env fallback. The signing private key stays in env / files and is not maintained here.
 - **To let Devops-CD sign in with a Glue account**: this card is only the first of four gates — see [9. Signing into Devops-CD with a Glue account](#9-signing-into-devops-cd-with-a-glue-account-fresh-db-to-working) for the full click-through (issuer, the `cd` client, a user's "Access Systems", the integrated service, CD's env) and the error cross-reference table.
 
 **④ Other settings cards** — each with its own permission
-- **Build-record push allowlist** (`ci.build_records.push`): which jobs may report final states via `POST /api/build/{path}/report` — without an allowlist any job can report (the security boundary of push-style CI).
+- `ci.build-records.push` controls access to the **push records** query page; it is not a job-reporting allowlist. Build-state reporting via `POST /api/build/{path}/report` requires `ci.trigger` for an interactive session or the `build.report` API-token scope.
 - Platform-level setting cards such as **stale tag cleanup / build-log backfill / log keyword / log settings** also live on this page (see sections 3.4–3.7).
 
 
@@ -419,18 +422,18 @@ This page centralizes "which external systems the CI platform integrates, and in
 
 ### 7.6 The Three Log Pages (Log Center group)
 
-> Path: sidebar **Log Center**: Operation Logs / Build Logs / API Access Logs. The three pages have different data sources and field semantics. When troubleshooting, read them in order: first the operation log to pin down "who did what and when", then the build log or API access log for the technical detail around that timestamp.
+> Path: sidebar **Log Center**: Operation Logs / Deploy Logs / API Access Logs. The three pages have different data sources and field semantics. When troubleshooting, start with the operation log for "who did what and when", then use deploy logs or API access logs for the corresponding technical details. CI build output itself is fetched live from the selected CI provider.
 
-**① Operation Logs** — `ci.operation_logs`
+**① Operation Logs** — `ci.operation-logs`
 - **Data source**: the `ci_operation_logs` table, written automatically by backend management actions (not forgeable — the writers live in code, never in user-controlled parameters).
 - **Fields**: time / operator (`root` and other admins, or `system` for system-level events such as version-transition audits and cron jobs) / action (`migrate_schema`, `schema_upgrade`, `schema_downgrade`, `rbac_seed_failed`, `backup_database`, …; rendered as localized labels in the UI) / target / detail (JSON: version transitions carry `previous→current`, `seed_mode`, `channel`; backups carry filename and byte size) / IP / result (success ✅ / failure ❌).
 - **Filters**: operator type (admin / system), action name, time range. **Typical usage**: suspect the schema was touched → filter by `schema_downgrade` or `migrate_schema`; suspect the permission seed is incomplete → filter by `rbac_seed_failed`.
 
-**② Build Logs** — `ci.build_logs` (a different table from the operation log!)
-- Raw CI build output, aggregated per job and paginated. The retention days configured under "Log Settings" (section 3.7) control how much data lives here.
-- Image-tag backfill and keyword extraction (sections 3.5 / 3.6) also read from this table.
+**② Deploy Logs** — `ci.deploy-logs`
+- A read-only view of CD deployment records fetched through the integration API; Glue does not store them in a local build-log table.
+- CI build output is not persisted as a Glue log table: open a pipeline/job or call `/api/build/{path}/logs/{id}` to fetch it live from the configured provider. Tag backfill and keyword extraction use the build-tag cache and provider data, not `ci.build_logs`.
 
-**③ API Access Logs** — `ci.api_access_logs`
+**③ API Access Logs** — `ci.api-logs`
 - A call ledger for the public REST API: time / client / path / status code / duration / caller IP. It answers "have my downstream systems or bots been calling, and how many failed"; combined with rate limiting (429) it helps locate abuse.
 - Retention is likewise controlled by "Log Settings"; `cli/cleanup-api-access-logs.php` (a worker cron job in the distributed variant) performs the offline cleanup.
 
@@ -442,13 +445,13 @@ The page has three blocks for three different kinds of operations — do not mix
 
 **① System info card (read-only, `ci.system` permission)** — app version / schema version / seed version / **Migration Mode** (the effective `DB_AUTO_MIGRATE` value: auto = the app creates tables itself; manual = amber hint "tables are provisioned via database/*.sql or cli/migrate.php; the app only seeds") / **Table Consistency** (`schema_list_drift`: green "consistent (with the table definitions in the code)" normally; if it names tables in red, this instance's AppConfig table constants and the table-list probe list are out of sync (an upgrade or hand-patched build bypassed CI), which shows up as **the list missing tables / failing to report a missing table** — upgrade to a build with the fix; table creation and normal operation are unaffected) / database driver / time of the last schema sync. **This card is the first stop when deciding whether a migration is needed.**
 
-**② Table list (read-only)** — each of the 18 business tables is probed for existence and row count, quickly revealing "which table is missing" (the diagnostic entry for empty or half-initialized databases).
+**② Table list (read-only)** — each of the 21 business tables is probed for existence and row count, quickly revealing "which table is missing" (the diagnostic entry for empty or half-initialized databases).
 
 **③ Backup & restore (`super_admin`, write operations)**
 - "Backup Database": a full export-style backup (zip), recorded in the operation log; `php cli/backup-db.php --force` is the equivalent CLI (use it for cron).
 - "Restore" is an **offline operation** — restore is not an online button; the zip artifact must be applied with `bin/restore.php` on the server (not shipped in the image, to prevent accidental clicks). The UI only lists and downloads backup artifacts.
 
-**④ Sync Schema (`super_admin`)** — where the "Sync Schema" button from section 3.4 lives: it creates missing tables, adds missing columns and indexes, and converges the RBAC seed to the current code definitions (prune). If the app's DB account lacks DDL privileges the click returns 409 with an actionable hint (use `php cli/migrate.php` instead). **Do not** treat "Sync Schema" as a routine maintenance button — after a normal upgrade it happens automatically (in auto mode, on the first request); manual clicks are only for explicitly converging permissions or aligning after a rollback.
+**④ Sync Schema (`super_admin`)** — creates missing tables, adds missing columns and indexes, and converges the RBAC seed to the current code definitions (prune). If the app's DB account lacks DDL privileges the click returns 409 with an actionable hint (use `php cli/migrate.php` instead). **Do not** treat "Sync Schema" as a routine maintenance button — after a normal upgrade it happens automatically (in auto mode, on the first request); manual clicks are only for explicitly converging permissions or aligning after a rollback.
 
 
 
@@ -572,7 +575,7 @@ DB_DRIVER / DB_HOST / DB_NAME / DB_USER / DB_PASS   # shared or separate databas
 - It is **not a CD-side setting**: CD reads only `OIDC_ISSUER / CD_OIDC_SECRET / CD_OIDC_REDIRECT_URI` (`client_id` is hard-wired to `cd`), so putting it in CD's `.env` does **nothing**;
 - It is an input to **Glue's** "env → DB" seeding: it sets the **"Owning system"** column of the `cd` row in `ci_oauth_clients`. Glue does not read it at runtime either;
 - **Login works without it** for two reasons:
-  1. since v2.11.2 both the auto-seeder and `cli/migrate-oidc.php` **default the `cd` client's owning system to `cd`** (the older migration script stored an empty value as `ci`);
+  1. since v2.11.2 the auto-seeder **defaults the `cd` client's owning system to `cd`** (older migrated rows may contain an empty value or `ci`);
   2. even if the row ended up as `ci`, any account whose **Access Systems contains `ci`** passes — the seeded admin is `ci,cd`, which is why logging in as admin always works.
 - **The case that actually bites**: a **CD-only account** (Access Systems = "CD Only") signing into a `cd` client whose **Owning system is `ci`** → Glue's login page returns 401 `auth.no_ci_access`. Fix: set that row's "Owning system" to `cd` and save — **no env change, no restart**.
 - Conclusion: a new deployment **can leave `CD_OIDC_SYSTEM` unset entirely**; it only matters when you seed from env and want to state the ownership explicitly. **The correct way to set ownership is the client's "Owning system" field in the console** (the DB wins) — see [Section 10](#10-migrating-from-env-vars-to-the-console-ui-first) for the env migration/cleanup order.
@@ -615,8 +618,8 @@ curl -s -H "Authorization: Bearer dg_xxx" http://glue.example.com/api/integratio
 
 | Setting | Single source of truth | Can it still live in env? |
 |---|---|---|
-| Jenkins / Git / Harbor connections (URL, account, token / password) | Console: "System Settings → Platform Management → **Platform Connections**" (`ci_platform_connections`) | ❌ Not read at runtime; only `cli/migrate-platform-connections.php` writes it once |
-| OIDC **issuer** / **id_token TTL** | Console: "**OIDC / SSO Config**" (`ci_app_settings`) | ⚠️ Don't: a non-empty DB value always wins; only an empty DB falls back to `OIDC_ISSUER` / `OIDC_ID_TOKEN_TTL` |
+| Jenkins / Git / Harbor connections (URL, account, token / password) | Console: "System Settings → Platform Management → **Platform Connections**" (`ci_platform_connections`) | ❌ Not read at runtime; re-enter existing env values in the console after upgrading |
+| OIDC **issuer** / **id_token TTL** | Console: "**OIDC / SSO Config**" (`ci_app_settings`) | ❌ Not used as a runtime fallback. Empty issuer is derived from the request; empty TTL uses the code default. Env only seeds a fresh OIDC client table |
 | OIDC **client whitelist** (`cd` / `jenkins` / `harbor`: Secret, Redirect URI, **owning system**, enabled) | Same page (`ci_oauth_clients`) | ❌ Not read at runtime; one-off migration / fresh-DB seeding only |
 | The `cd` client's **owning system** (formerly `CD_OIDC_SYSTEM`) | Same page, the client's "**Owning system**" field | ❌ **Don't**: CD never reads it, Glue does not read it at runtime either; the **DB wins** |
 | OIDC **signing key** | env / file (`OIDC_RSA_PRIVATE_KEY` or `OIDC_KEY_FILE`) | ✅ Must: never migrated to the DB, and all replicas need the same one |
@@ -625,31 +628,22 @@ curl -s -H "Authorization: Bearer dg_xxx" http://glue.example.com/api/integratio
 
 ### 10.2 The migration, step by step (finish one step before starting the next)
 
-The order below is for **upgrading from an earlier version**; on a **fresh database you can skip step 3** (the boot seeder handles it). The core habit: **confirm the values in the UI first, then remove the env keys**.
+The order below is for **upgrading from an earlier version**. This release does not ship the old `migrate-platform-connections.php` or `migrate-oidc.php` commands: existing installations must verify and re-enter values in the console, while a fresh empty OIDC client table can still be seeded from non-empty env values at boot. The core habit: **confirm the values in the UI first, then remove obsolete env keys**.
 
-1. **Back up the database** — console "Data Management → Backup", or `docker compose exec web php cli/backup-db.php --force`. The migration writes to the DB, so never skip this.
-2. **Upgrade the code** to v2.10.0+ (which ships `cli/migrate-*.php`). **Do not touch env yet** — the old env values are exactly the migration input.
-3. **Run the one-off migration (optional; idempotent, never overwrites existing values)**:
-
-   ```bash
-   docker compose exec web php cli/migrate-platform-connections.php   # Jenkins/Git/Harbor connections → ci_platform_connections
-   docker compose exec web php cli/migrate-oidc.php                   # issuer + client whitelist → ci_app_settings / ci_oauth_clients
-   ```
-   - On a fresh database (empty `ci_oauth_clients`) you **do not need it**: since v2.11.2 the boot seeder populates it from non-empty env values, and it stands down as soon as the table has any row (delete that row first if you want to force a rebuild).
-   - Run them anyway when you want a per-item "written / skipped" report, or when you later added env values that should be merged into the DB.
-
-4. **Verify every item in the console (the key step)** — the script only moves values into the DB; **the DB is authoritative from then on**, so confirm the real values through the UI:
+1. **Back up the database** — console "Data Management → Backup", or `docker compose exec web php cli/backup-db.php --force`.
+2. **Upgrade the code** to v2.10.0 or later. Keep the old env values available as a reference while checking the console; they are not imported automatically into existing platform-connection rows.
+3. **Verify and complete every item in the console (the key step)** — **the DB is authoritative**, so confirm the real values through the UI:
    - "System Settings → Platform Management → **Platform Connections**": all six platforms have a URL / credential (the `✓ configured` badge);
    - "System Settings → Platform Management → **OIDC / SSO Config**": the **Issuer** is Glue's external URL, and the **`cd` client**'s Redirect URI / Secret / **Owning system** / Enabled switch are all correct (the Secret only ever reads "configured" — it is never echoed back);
    - Click "Devops-CD → Sign in with Glue" once to prove the chain end to end (match errors against the [9.4 table](#94-symptom--cause--fix-one-page-cross-reference)).
    - If a UI value is wrong (say, the Issuer was saved as an internal address): **edit and save it right here** — do not go back to env.
 
-5. **Only after the console is correct, clean up env** — delete the migrated keys from `config/app.env` and the root `.env` (`JENKINS_*` / `GIT_*` / `HARBOR_*` / `OIDC_ISSUER` / `OIDC_ID_TOKEN_TTL`, …). **Remember the two exceptions**:
+4. **Only after the console is correct, clean up env** — delete the migrated keys from `config/app.env` and the root `.env` (`JENKINS_*` / `GIT_*` / `HARBOR_*` / `OIDC_ISSUER` / `OIDC_ID_TOKEN_TTL`, …). **Remember the two exceptions**:
    - `CD_OIDC_SECRET` / `CD_OIDC_REDIRECT_URI`: **keep** (the CD container reads them in a joint deployment);
    - `CD_OIDC_SYSTEM`: **delete** (it should never have been in a config file; set ownership in the console instead).
    - Keys still read at runtime and therefore mandatory: `DB_*`, `DATA_ENC_KEY`, `OIDC_RSA_PRIVATE_KEY` / `OIDC_KEY_FILE`, `SECRET_KEY`, `CI_API_TOKEN`, `CD_API_TOKEN`, `TZ`, `LOG_*`.
 
-6. **Re-create the containers and smoke-test once**:
+5. **Re-create the containers and smoke-test once**:
 
    ```bash
    # when deployed in the same Compose file, recreate cd as well; for a separate CD Compose file, run up -d in its directory
@@ -657,17 +651,17 @@ The order below is for **upgrading from an earlier version**; on a **fresh datab
    ```
    Then verify in order: console login → mapping / build pages show data → registry query works → CD login works.
 
-7. **Know how to roll back** (write this down before upgrading):
-   - **issuer / id_token TTL**: clear the Issuer in the console and save (= deleting that settings row) to fall back to the env value;
-   - **client whitelist**: since v2.10.0 there is **no env fallback** — roll back by re-entering it in the console, or re-run `cli/migrate-oidc.php` while env still holds values;
-   - **connections**: likewise, re-enter them in the console or re-run `cli/migrate-platform-connections.php`.
+6. **Know how to roll back** (write this down before upgrading):
+   - **issuer / id_token TTL**: edit or clear them in the console. Clearing the issuer makes Glue derive it from the request; clearing the TTL restores the code default, not an env value.
+   - **client whitelist**: there is **no runtime env fallback** — re-enter it in the console, or restore the database backup.
+   - **connections**: re-enter them in the console or restore the database backup.
 
 ### 10.3 Four common misreads
 
 | Symptom | Cause | What to do |
 |---|---|---|
 | "I changed `config/app.env` / the root `.env` and nothing happens" | That key moved into the DB and env is no longer read at runtime | Edit and save it on the corresponding console page; retry after at most one revalidation window (60 s by default) |
-| "`OIDC_ISSUER` is set in env, yet CD still reports an issuer mismatch / 400" | **A non-empty DB value overrides env**: as soon as the console has an Issuer, the code only uses that | Fix it on the "OIDC / SSO Config" page; env is only the fallback when the DB is empty |
+| "`OIDC_ISSUER` is set in env, yet CD still reports an issuer mismatch / 400" | Glue reads the issuer from DB/request, not as a runtime env fallback; CD separately reads `OIDC_ISSUER` for discovery | Fix Glue's issuer on the "OIDC / SSO Config" page and keep CD's `OIDC_ISSUER` aligned with that external URL |
 | "Filling in `CD_OIDC_SYSTEM` changes nothing" | Its only job is to seed the `cd` client's owning system on a fresh, empty table | Expected: change the client's "**Owning system**" field in the console instead |
 | "I changed the console but did not restart the container — does it matter?" | These settings are read from the DB on each request (with a short cache / revalidation window) | No restart needed; saves apply immediately. Only env keys still read at runtime (`OIDC_RSA_PRIVATE_KEY`, `DATA_ENC_KEY`, `DB_*`, …) require re-creating containers |
 

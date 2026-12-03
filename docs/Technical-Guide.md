@@ -1,6 +1,7 @@
 # Devops-Glue API Technical Guide v2.11.7
 
 > This document is intended for developers, operations engineers, and troubleshooting. It covers all business logic, data flows, database table structures, and common issues.
+
 > *Last updated: 2026-12-04*
 ---
 
@@ -166,12 +167,12 @@ Override rules:
 ### 3.3 Configuration Read Chain
 
 ```
-Controller → AppConfig::getXxxConfig()
+Controller / Service → Settings::getXxxConfig()
     → settings.php[$section]
         → $_ENV['XXX']  (injected by Dotenv)
 ```
 
-`AppConfig` is the sole facade — all controllers/services read config through it, never accessing `$_ENV` directly.
+`Settings` is the read-only facade for merged runtime configuration. `AppConfig` contains constants and directory data; DB-backed build modes are handled by `AppSettingRepository`, and job mappings by `MappingManager`.
 
 ### 3.4 Configuration DB-ization (v2.10.0) and its Pitfalls
 
@@ -202,14 +203,14 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 |---|---|---|
 | `job_name` | TEXT/VARCHAR(255) PK | Jenkins job name or GitLab CI project path |
 | `git_platform` | TEXT | gitlab/github/gitee/gitea or custom |
-| `build_provider` | TEXT DEFAULT 'jenkins' | jenkins / gitlab_ci |
+| `build_provider` | TEXT | jenkins / gitlab_ci / gitea_ci / github_actions / custom_push |
 | `git_remote` | TEXT | Git remote URL (http/ssh) |
 | `project_id` | INTEGER | Project ID on Git platform (auto-resolved for GitLab) |
 | `web_url` | TEXT | Project homepage URL |
 | `current_path` | TEXT | Git repository path (e.g., tools/registry) |
 | `registry_repository` | TEXT | Associated registry repository (at least two path segments, e.g. team/project/image) |
 | `api_version` | TEXT | API version (metadata, doesn't affect actual calls) |
-| `status` | TEXT DEFAULT 'active' | active / disabled |
+| `status` | TEXT DEFAULT 'active' | active / inactive / pending |
 
 **Index:** `idx_job_git_map_current_path` ON `(current_path)`
 
@@ -227,7 +228,7 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 | Field | Type | Description |
 |---|---|---|
 | `id` | INTEGER AUTO PK | Auto-increment ID |
-| `provider` | TEXT NOT NULL | Build provider (jenkins/gitlab_ci/custom_push) |
+| `provider` | TEXT NOT NULL | Build provider (jenkins / gitlab_ci / gitea_ci / github_actions / custom_push) |
 | `project_id` | TEXT NOT NULL | Canonical project id (per provider normalization) |
 | `pipeline_iid` | INTEGER NOT NULL | Pipeline internal ID |
 | `project_key` | TEXT NOT NULL | Project path / job_name (delivery key) |
@@ -290,13 +291,13 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 
 **Note:** the production path `resolveClients([])` reads only the DB; `client_secret` is stored encrypted and transparently decrypted on read.
 
-#### admin_users (Admin Accounts)
+#### ci_admin_users (Admin Accounts)
 
 | Field | Type | Description |
 |---|---|---|
-| `username` | TEXT PK | Username |
+| `username` | TEXT UNIQUE | Username |
 | `password_hash` | TEXT NOT NULL | bcrypt hash |
-| `role` | TEXT DEFAULT 'admin' | admin / super_admin |
+| `role` | TEXT DEFAULT 'super_admin' | Role name (`super_admin` / `viewer` are built in; custom roles allowed) |
 | `updated_at` | DATETIME/TEXT | Update time |
 
 **Initialization:** `seedAdmin()` creates initial user from `app.env` `ADMIN_USER`/`ADMIN_PASSWORD` when `ci_admin_users` table is empty.
@@ -323,12 +324,12 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 
 | Field | Type | Description |
 |---|---|---|
-| `job_name` | TEXT NOT NULL (PK) | Job name or project path |
-| `pipeline_iid` | INTEGER NOT NULL (PK) | Pipeline internal ID (integer, aligns with `ci_pipeline_artifacts` constraint) |
+| `job_name` | TEXT NOT NULL | Job name or project path |
+| `pipeline_iid` | INTEGER NOT NULL | Pipeline internal ID (integer, aligns with `ci_pipeline_artifacts` constraint) |
 | `status` | TEXT | Build status |
 | `sha` | TEXT | Commit SHA |
 | `exit_code` | INTEGER | Build exit code |
-| `log_url` | TEXT | Log URL (pointer only, log content not stored; 302 redirect on access) |
+| `log_url` | TEXT | Log URL (pointer only; the server fetches log content through the provider and returns `text/plain`) |
 | `web_url` | TEXT | Pipeline Web link |
 | `started_at` | DATETIME/TEXT | Build start time |
 | `finished_at` | DATETIME/TEXT | Build finish time |
@@ -515,7 +516,7 @@ Performs no external probing; returns the stats cards + system info + Custom_Pus
 2. Group by key extracted from `job_name` or `current_path` or `git_remote`
 3. Each group contains: `git_platform`, `git_remote`, `project_id`, `web_url`, `registry_repository`, `jobs`
 4. Write to `ci_cache` table (30s TTL) to reduce repeated query overhead
-5. Skip cache in `gitlab_ci` mode (to avoid stale Jenkins data contamination)
+5. Include the active `build_mode` combination in the cache key; every mode uses the same 30-second cache path
 
 #### 5.3.3 MappingManager's Role
 All business-layer queries must go through `MappingManager`:
@@ -534,7 +535,7 @@ When `git_platform` is not explicitly specified, the system auto-detects:
 ---
 
 ### 5.4 Dual-Channel Build System
-**Modes:** jenkins / gitlab_ci / gitea_ci (multi-select set)  
+**Modes:** jenkins / gitlab_ci / gitea_ci / github_actions (multi-select set)
 **Unified route entry:** `/api/build/{path}/...`
 
 #### 5.4.1 Project Resolution
@@ -543,14 +544,14 @@ First step of all Build operations is `resolve(path)`:
 ```
 MappingManager::resolveProject(path)
 ├─ Iterates ci_job_git_map, matching job_name or current_path
-├─ Returns build_provider (jenkins/gitlab_ci)
+├─ Returns the resolved build_provider
 └─ Returns projectId (jenkins=path, gitlab_ci=project_id or path)
 ```
 
 #### 5.4.2 BuildProvider Interface
 ```php
 interface BuildProviderInterface {
-    public function getName(): string;          // 'jenkins' or 'gitlab_ci'
+    public function getName(): string;          // Resolved provider name
     public function trigger(string $projectId, string $ref, array $variables): array;
     public function getPipelines(string $projectId, int $limit = 20): array;
     public function getJobs(string $projectId, int $pipelineId): array;
@@ -562,7 +563,7 @@ interface BuildProviderInterface {
 ```
 
 #### 5.4.3 Trigger Build
-**Route:** `POST /api/build/{path}/trigger`
+**Route:** `GET/POST /api/build/{path}/trigger`
 
 Parameter merge priority: POST body root-level > POST body `variables` nested > Query String  
 If only `ref` is present without other parameters, auto-convert to `{branches: ref}`.
@@ -768,12 +769,12 @@ Async write-back uses two tables with separate responsibilities. Understanding t
 **Method:** `ConfigController::getBuildMode()` / `updateBuildMode()`
 
 **Storage:** `ci_app_settings` table
-- key=`build_mode`, value = comma-separated set of {jenkins, gitlab_ci, gitea_ci} (controls pull-based CI)
+- key=`build_mode`, value = comma-separated set of {jenkins, gitlab_ci, gitea_ci, github_actions} (controls pull-based CI)
 - key=`custom_push_enabled`, value ∈ {0,1} (independent boolean switch, controls push-based CI)
 
-> **Orthogonal Design:** `build_mode` (the enabled pull-CI set, e.g. jenkins/gitlab_ci/gitea_ci) only controls the pull-based CI channel; `custom_push_enabled` is an independent boolean switch. The two are not mutually exclusive and can be enabled simultaneously. The `build_mode` UI renders checkboxes for configured CIs (plus a Select All); `custom_push_enabled` is a separate checkbox. See also [§5.10](#510-custom_push-ci-mode).
+> **Orthogonal Design:** `build_mode` (the enabled pull-CI set, e.g. jenkins/gitlab_ci/gitea_ci/github_actions) only controls the pull-based CI channel; `custom_push_enabled` is an independent boolean switch. The two are not mutually exclusive and can be enabled simultaneously. The `build_mode` UI renders checkboxes for configured CIs (plus a Select All); `custom_push_enabled` is a separate checkbox. See also [§5.10](#510-custom_push-ci-mode).
 
-**Read Logic (AppConfig::getBuildModes()):**
+**Read Logic (AppSettingRepository::getBuildModes()):**
 ```
 1. Read ci_app_settings WHERE setting_key='build_mode'
 2. Has value → parse comma-separated set (legacy `both` → jenkins,gitlab_ci), return, source='database'
@@ -782,14 +783,15 @@ Async write-back uses two tables with separate responsibilities. Understanding t
 ```
 
 **Write Validation (frontend & backend consistent):**
-- `modes` must be a subset of {jenkins, gitlab_ci, gitea_ci}
+- `modes` must be a subset of {jenkins, gitlab_ci, gitea_ci, github_actions}
 - Enabling `jenkins` → requires the Jenkins connection configured (`ci_platform_connections`, otherwise 400)
 - Enabling `gitlab_ci` → requires the gitlab platform connection configured — URL + token (`ci_platform_connections`, otherwise 400)
 - Enabling `gitea_ci` → requires the gitea platform connection configured — URL + token (`ci_platform_connections`, otherwise 400)
+- Enabling `github_actions` → requires the github platform connection configured — URL + token (`ci_platform_connections`, otherwise 400)
 
 **DI Container Behavior (container.php):**
 - No longer decides Provider registration based on `BUILD_MODE`
-- Jenkins / GitLab CI / Gitea Actions each check their own config non-empty to register
+- Jenkins / GitLab CI / Gitea Actions / GitHub Actions each check their own config non-empty to register
 - Actual routing dispatch uses `MappingManager::activeMaps()` filtered by the DB `build_mode` set
 
 **Impact scope:** Mode switching only affects mapping list filtering and Jenkins check in health check.
@@ -823,18 +825,18 @@ Async write-back uses two tables with separate responsibilities. Understanding t
       ├─ required scope missing → 403 (recorded in the API access audit log)
       └─ pass → the scope maps to the permission used for in-controller secondary checks
 3. Write currentUser, currentRole, userPermissions to request attribute
-4. If DB unavailable AND app.env ADMIN_PASSWORD empty → allow (first-start no-password scenario)
-5. If DB unavailable AND ci_admin_users table empty → allow
-6. Otherwise → 401
+4. Missing, invalid, expired, or unverifiable tokens are rejected (401); AuthMiddleware has no DB-unavailable bypass
+5. A valid API token with a missing or forbidden scope is rejected (403)
 ```
 
 **On password change:** `TokenService::revoke()` deletes all old tokens from ci_cache table, forces re-login.
 
 #### 5.10.3 Docs Page Authentication
 **Swagger UI (`/api/docs`) and OpenAPI JSON (`/api/openapi.json`):**
-- Uses routes.php closure `$checkAuth`, independent of `AuthMiddleware`
-- If `app.env` `ADMIN_PASSWORD` is empty → allow directly
-- Otherwise verify token (supports Bearer or Query String `?token=`)
+- `/api/docs` is a public HTML page; unauthenticated users see an embedded login form on the same page
+- `/api/openapi.json` calls `MainController::checkDocsAuth()` directly, outside `AuthMiddleware`
+- OpenAPI accepts only `Authorization: Bearer <token>`; query-string `?token=` is not supported
+- Without credentials, OpenAPI is allowed only during first initialization: empty `ADMIN_PASSWORD` **and** no admin user; otherwise it returns 401
 
 #### 5.10.4 Build/Git/Harbor Endpoint Authentication (new in v2.4.3)
 The `/api/build`, `/api/git`, and `/api/harbor` route groups are now protected by `AuthMiddleware`. All requests to these endpoints must include the `Authorization: Bearer <token>` header.
@@ -859,18 +861,18 @@ The system uses a role-based access control (RBAC) model with **all tables store
 | `ci_role_permissions` | Many-to-many join: `role_id`, `perm_key` |
 | `ci_implied_rules` | **Implied permission rules** (separate table): `source_key`, `target_key` — having `source_key` automatically grants `target_key` |
 
-**System role:**
-- `super_admin` is the only built-in system role (`is_system=1`) — cannot be edited or deleted from the UI
-- It uses `'*'` as a wildcard permission set (defined in `AppConfig::DEFAULT_ROLES`)
+**System roles:**
+- `super_admin` and `viewer` are the built-in system roles (`is_system=1`) — system roles cannot be edited or deleted from the UI
+- `super_admin` uses `'*'` as a wildcard permission set; `viewer` receives the read-only seed set (both defined in `AppConfig::DEFAULT_ROLES`)
 - The root user from `seedAdmin()` defaults to `super_admin`
 
 **Built-in permission catalog (seeded into DB on first boot):**
 
 | Category | Count | Keys |
 |---|---|---|
-| CI | 8 | `ci.manage`, `ci.users.manage`, `ci.users.manage_admin`, `ci.mapping.edit`, `ci.platform.edit`, `ci.mode.edit`, `ci.discover`, `ci.trigger` |
-| CD Level-1 menus | 8 | `cd.build-manage`, `cd.deploy-manage`, `cd.server-manage`, `cd.webshell`, `cd.deploy-record`, `cd.image-registry`, `cd.resource-monitor`, `cd.notification-manage` |
-| CD Level-2 submenus | 9 | `cd.deploy.single`/`docker`/`k8s`, `cd.monitor.app`/`system`/`custom`/`alert`, `cd.bot` (Bot Config), `cd.webhook` (WebHook Config) |
+| CI | 24 | `ci.manage`; users: `ci.users.manage`/`list`/`password`/`manage_admin`; permissions: `ci.permissions.manage`/`list`/`register`/`rules`; `ci.mapping.edit`, `ci.platform.edit`, `ci.mode.edit`, `ci.discover`, `ci.trigger`; build records: `ci.build-records`/`pull`/`push`; logs: `ci.logs`/`operation-logs`/`deploy-logs`/`api-logs`; settings: `ci.settings`/`platform-config`/`system` |
+| CD Level-1 menus | 9 | `cd.build-manage`, `cd.deploy-manage`, `cd.server-manage`, `cd.webshell`, `cd.deploy-record`, `cd.image-registry`, `cd.resource-monitor`, `cd.notification-manage`, `cd.approval-center` |
+| CD Level-2 submenus | 10 | `cd.deploy.single`/`docker`/`k8s`/`approve`, `cd.monitor.app`/`system`/`custom`/`alert`, `cd.bot` (Bot Config), `cd.webhook` (WebHook Config) |
 
 > **Permission key naming convention**
 > - Level-1 menus: `{module}.{menu-name}` (hyphens, e.g. `cd.build-manage`)
@@ -898,15 +900,15 @@ The system uses a role-based access control (RBAC) model with **all tables store
 | Method | Path | Description | Permission Required |
 |---|---|---|---|
 | GET | `/api/admin/permissions` | List all permissions (`perm_key` + `description` + `parent_key` + `created_at` + `is_builtin`) + `implied` relations dict + `builtin_implied` (built-in implied rules) | Bearer Token + `ci.permissions.list` |
-| POST | `/api/admin/permissions` | Register new permission (body: `{ perm_key, description, parent_key? }`) | super_admin |
-| DELETE | `/api/admin/permissions/{perm_key}` | Delete permission (cascades `ci_role_permissions` + `ci_implied_rules`; built-in keys are protected) | super_admin |
-| POST | `/api/admin/implied_rules` | Register implied rule (body: `{ source_key, target_key }`) | super_admin |
-| DELETE | `/api/admin/implied_rules` | Delete implied rule (query: `source_key=&target_key=`; built-in implied rules are protected, user-added ones can be deleted) | super_admin |
-| GET | `/api/admin/roles` | Role list — each role carries its `permissions` array | Bearer Token + admin login |
+| POST | `/api/admin/permissions` | Register new permission (body: `{ perm_key, description, parent_key? }`) | `ci.permissions.register` |
+| DELETE | `/api/admin/permissions/{perm_key}` | Delete permission (cascades `ci_role_permissions` + `ci_implied_rules`; built-in keys are protected) | `ci.permissions.register` |
+| POST | `/api/admin/implied_rules` | Register implied rule (body: `{ source_key, target_key }`) | `ci.permissions.rules` |
+| DELETE | `/api/admin/implied_rules` | Delete implied rule (query: `source_key=&target_key=`; built-in implied rules are protected, user-added ones can be deleted) | `ci.permissions.rules` |
+| GET | `/api/admin/roles` | Role list — each role carries its `permissions` array | `ci.users.manage_admin` |
 | POST | `/api/admin/roles` | Create custom role (body: `{ name, description, permissions }`; backend auto-expands implied keys) | `ci.users.manage_admin` |
 | PUT | `/api/admin/roles/{id}` | Update custom role (name/description/permissions; `is_system=1` is locked) | `ci.users.manage_admin` |
 | DELETE | `/api/admin/roles/{id}` | Delete custom role (400 `role.in_use` when any user still binds it) | `ci.users.manage_admin` |
-| PUT | `/api/admin/users/{username}` | Update user (body: `password` and/or `role`) | `ci.users.manage` |
+| PUT | `/api/admin/users/{username}` | Update user (body: `password` and/or `role`) | `ci.users.manage_admin` |
 | GET | `/api/admin/me/permissions` | Current user's role + permission list (super_admin → `permissions: "*"` wildcard; others → implied-expanded array) | Valid Bearer Token only |
 
 **API Token endpoints (v2.5.0, independent of RBAC, super_admin only):**
@@ -950,7 +952,7 @@ Custom_Push is a **push-based CI** mode that complements the **pull-based CI** (
 |---|---|---|
 | Type | Pull-based CI | Push-based CI |
 | Direction | Devops-Glue → CI system | User CI → Devops-Glue |
-| Control | jenkins / gitlab_ci / gitea_ci (multi-select) | Independent boolean switch |
+| Control | jenkins / gitlab_ci / gitea_ci / github_actions (multi-select) | Independent boolean switch |
 | Relationship | Independent, can be enabled simultaneously | Independent, can be enabled simultaneously |
 
 For example: `build_mode=jenkins,gitea_ci` + `custom_push_enabled=true` means Jenkins + Gitea Actions pull-based CI and Custom_Push push-based CI are active simultaneously.
@@ -1005,12 +1007,12 @@ The DI container (`container.php`) automatically registers all custom providers 
 > All JSON keys use lowercase snake_case.
 
 #### 5.11.5 Log Proxy
-Devops-Glue does not store log content, only `log_url` pointers. When accessing build logs, the system proxies log content via 302 redirect, ensuring the evidence chain is held by the executor (user CI).
+Devops-Glue does not store log content, only `log_url` pointers. When accessing build logs, the server fetches content through the resolved provider and returns it directly as `text/plain`; it does not issue a 302 redirect.
 
 #### 5.11.6 Admin Panel
 - **Status card**: System monitoring page shows Custom_Push status ✅ (configured) or ⚪ (not configured)
 - **Auto-discovery**: `AutoDiscover` scans Git platforms and automatically identifies projects with `build_provider=custom_push` when `custom_push_enabled=true`
-- **Multi-select checkboxes**: `build_mode` checkboxes (jenkins/gitlab_ci/gitea_ci + Select All) show only configured CIs
+- **Multi-select checkboxes**: `build_mode` checkboxes (jenkins/gitlab_ci/gitea_ci/github_actions + Select All) show only configured CIs
 - **Refresh requirements**: **Config / controller changes require a backend restart.** Front-end assets no longer need a manual hard refresh as of v2.8.9: nginx serves `/assets/*.js|css` with `Cache-Control: no-cache` (revalidated with `ETag`/`Last-Modified` on every request, 304 when unchanged), and every asset URL in the templates carries `?v={{APP_VERSION}}` (substituted with the current version by the `/`, `/admin` and `/api/docs` renderers), so an upgrade changes the URLs and fetches the new files. A manual hard refresh is only needed if the browser cached the old JS during an older release (the `expires 30d` + `immutable` era) and it has not expired yet.
 
 #### 5.11.7 Permissions & Scope
@@ -1063,12 +1065,12 @@ CI Pipeline Triggered
 Admin panel edits mapping
     │
     └── MappingController CRUD
-        └── AppConfig::saveJobGitMap()
-            └── ci_job_git_map table full write
+        └── MappingManager::saveMap() / deleteMap()
+            └── ci_job_git_map table write
 
 API call (e.g., /api/build/project/tag)
     │
-    └── BuildController → resolve(project)
+    └── Build controller → resolve(project)
         └── MappingManager::resolveProject(project)
             └── Iterate ci_job_git_map matching job_name/current_path
                 ├─ Returns build_provider → BuildProviderRegistry::create()
@@ -1078,18 +1080,18 @@ API call (e.g., /api/build/project/tag)
 ### 6.3 Build Mode Switch Effect Chain
 
 ```
-Admin panel: PUT /api/admin/build_mode {mode: "jenkins"}
+Admin panel: PUT /api/admin/build_mode {modes: ["jenkins"]}
     │
     └── ConfigController::updateBuildMode()
         ├─ Validate Provider availability
-        └── AppConfig::setBuildMode("jenkins")
-            └── ci_app_settings UPSERT {key:"build_mode", value:"jenkins"}
+        └── AppSettingRepository::setBuildModes(["jenkins"])
+            └── ci_app_settings UPSERT build_mode / git_ci_enabled
 
 Next API call:
     │
     └── MappingManager::activeMaps()
-        └── AppConfig::getBuildMode() → "jenkins"
-            └── Returns only mappings where build_provider != 'gitlab_ci'
+        └── AppSettingRepository::getBuildModes() → ["jenkins"]
+            └── Returns active mappings whose build_provider is enabled
 ```
 
 ---
@@ -1131,7 +1133,7 @@ Next API call:
 |---|---|---|
 | Project mapping not found | `job_name` or `current_path` doesn't match | `GET /api/admin/job_git_map` view all mappings |
 | `git_platform` auto-detection failed | URL doesn't contain platform keyword | Manually specify `git_platform` in mapping |
-| Mapping changes not taking effect | Cache (30s TTL) not expired yet | Wait 30s or restart service, or switch to gitlab_ci mode (skip cache) |
+| Mapping changes not taking effect | Cache (30s TTL) not expired yet | Wait 30s or restart the service; mapping writes also invalidate the topology cache |
 
 ### 7.5 Authentication
 
@@ -1139,7 +1141,7 @@ Next API call:
 |---|---|---|
 | Login always 401 | Password mismatch between `ci_admin_users` and `app.env` | Reset via offline patch — contact the author to obtain it |
 | Token suddenly invalid | Service restart, password changed, or 24h expired | Re-login |
-| Swagger UI inaccessible | Not logged in | Access `/api/docs` will auto-redirect to login page |
+| Swagger UI shows only a login form | Not logged in | Sign in on the same `/api/docs` page; no separate-login-page redirect occurs |
 
 ### 7.6 Performance
 
@@ -1201,7 +1203,9 @@ LOG_PATH=/applogs/                 # Log directory
 LOG_RETAIN_DAYS=30                 # App log retention days; Logger self-cleans old app-*.log (0=keep forever)
 ```
 
-### 8.2 Complete Route Table
+### 8.2 Primary Route Table
+
+This table lists the primary routes, not the exhaustive registry; see `config/routes.php` for every registered endpoint.
 
 | Method | Route | Auth | Description |
 |---|---|---|---|
@@ -1210,7 +1214,7 @@ LOG_RETAIN_DAYS=30                 # App log retention days; Logger self-cleans 
 | GET | `/healthz` | No | Liveness/readiness probe (DB + schema version only) |
 | GET | `/api/health` | Token | Health check (detailed probing; any valid token) |
 | GET | `/api/health/static` | Token | Quick health info (no external probing; admin login tokens only, API tokens get 403) |
-| GET | `/api/docs` | Yes | Swagger UI |
+| GET | `/api/docs` | No | Swagger UI HTML (embedded login form when unauthenticated) |
 | GET | `/api/openapi.json` | Yes | OpenAPI 3.0 spec |
 | GET | `/api/i18n/{locale}` | No | i18n language pack |
 | **Main** | | | |
@@ -1272,10 +1276,10 @@ LOG_RETAIN_DAYS=30                 # App log retention days; Logger self-cleans 
 | GET/POST | `/api/build/projects` | Token | Build provider project list |
 | GET/POST | `/api/build/{path}/pipelines` | Token | Pipeline list |
 | GET/POST | `/api/build/{path}/pipelines/{id}` | Token | Pipeline details + jobs |
-| GET/POST | `/api/build/{path}/pipelines/{id}/logs` | Token | Pipeline logs (Gitea CI only; `id`=run id) |
+| GET/POST | `/api/build/{path}/pipelines/{id}/logs` | Token | Pipeline logs through the resolved provider (`id`=run id) |
 | POST | `/api/build/{path}/pipelines/{id}/resolve-tag` | Token | Lazy fallback resolution of image tag from logs (sha cache + force re-resolve) |
-| POST | `/api/build/{path}/pipelines/{id}/retry` | Token | Retry pipeline (GitLab CI only) |
-| POST | `/api/build/{path}/pipelines/{id}/cancel` | Token | Cancel pipeline (GitLab CI only) |
+| POST | `/api/build/{path}/pipelines/{id}/retry` | Token | Retry pipeline (GitLab CI / Gitea Actions / GitHub Actions) |
+| POST | `/api/build/{path}/pipelines/{id}/cancel` | Token | Cancel pipeline (GitLab CI / Gitea Actions / GitHub Actions) |
 | GET/POST | `/api/build/{path}/logs/{id}` | Token | Build logs (`id`=job id, not run id) |
 | GET/POST | `/api/build/{path}/trigger` | Token | Trigger build |
 | GET/POST | `/api/build/{path}/variables` | Token | Build parameters |

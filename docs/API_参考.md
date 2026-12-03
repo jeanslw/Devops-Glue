@@ -62,7 +62,6 @@
 | `/healthz` | GET | 存活/就绪探针（无需认证，只探数据库） |
 | `/api/i18n/{locale}` | GET | 获取语言包（`zh_CN` 或 `en`） |
 | `/api/docs` | GET | Swagger UI 文档页面（未登录时同页显示登录框） |
-| `/api/openapi.json` | GET | OpenAPI 规范（需登录凭证） |
 | `/api/admin/login` | POST | 登录，返回 Bearer Token |
 | `/api/admin/logout` | POST | 登出，撤销 Token |
 | `/admin` | GET | 管理后台页面（HTML，非 JSON API） |
@@ -72,6 +71,8 @@
 | `/oauth/userinfo/emails` | GET | GitHub 风格邮箱子端点（兼容按 GitHub emails 流程取邮箱的客户端） |
 | `/.well-known/openid-configuration` | GET | OIDC 发现文档（公开；详见[单点登录](单点登录.md)） |
 | `/.well-known/jwks.json` | GET | OIDC 签名公钥（公开） |
+
+`GET /api/openapi.json` **不是公开接口**：仅接受 `Authorization: Bearer <token>`，无有效凭证时返回 401。仅首次初始化状态（`ADMIN_PASSWORD` 为空且没有管理员用户）允许无凭证访问。
 
 > **注意：** `GET /api/health` 与 `GET /api/health/static` **需要 Bearer Token**（详见下文「健康检查」章节），不属于公开接口。
 
@@ -138,8 +139,8 @@ GET /api/health
     "harbor_components": {"core": true, "jobservice": true, "registry": true}
   },
   "stats": {"total_maps": 15, "active_maps": 12, "git_platforms": 2, "harbor_repos": 8},
-  "build_mode": "jenkins,gitlab_ci,gitea_ci",
-  "build_modes": ["jenkins", "gitlab_ci", "gitea_ci"],
+  "build_mode": "jenkins,gitlab_ci,gitea_ci,github_actions",
+  "build_modes": ["jenkins", "gitlab_ci", "gitea_ci", "github_actions"],
   "build_mode_source": "database",
   "db_driver": "mysql",
   "app_version": "2.11.2",
@@ -168,8 +169,8 @@ GET /api/health/static
 {
   "status": "ok",
   "stats": {"total_maps": 15, "active_maps": 12, "git_platforms": 2, "harbor_repos": 8},
-  "build_mode": "jenkins,gitlab_ci,gitea_ci",
-  "build_modes": ["jenkins", "gitlab_ci", "gitea_ci"],
+  "build_mode": "jenkins,gitlab_ci,gitea_ci,github_actions",
+  "build_modes": ["jenkins", "gitlab_ci", "gitea_ci", "github_actions"],
   "build_mode_source": "database",
   "custom_push_enabled": true,
   "custom_push_providers": ["custom_push"],
@@ -255,12 +256,12 @@ GET /api/main/git/discovery
 | `/api/build/{path}/variables` | GET/POST | 构建参数 / CI 变量（raw: 参数名数组；json: 完整元数据） |
 | `/api/build/{path}/branches` | GET/POST | Git 分支列表（纯字符串数组） |
 | `/api/build/{path}/pipelines` | GET/POST | 流水线列表（`?list=id\|build\|time\|success`） |
-| `/api/build/{path}/pipelines/{id}` | GET/POST | 流水线详情 + Jobs（每项含 `id` + `log_url`）—— 仅 Gitea CI |
-| `/api/build/{path}/pipelines/{id}/logs` | GET/POST | 流水线日志（text/plain；`id`=run id，返回该 run 下全部 job 日志拼接）—— 仅 Gitea CI |
+| `/api/build/{path}/pipelines/{id}` | GET/POST | 流水线详情 + Jobs（每项含 `id` + `log_url`） |
+| `/api/build/{path}/pipelines/{id}/logs` | GET/POST | 流水线日志（text/plain；`id`=run id，通过解析出的 Provider 获取并拼接该 run 下的 Job 日志） |
 | `/api/build/{path}/pipelines/{id}/resolve-tag` | POST | 镜像 Tag 日志兜底懒解析：对 success 且未命中 harbor-scan 回写的流水线，遍历 job 日志提取 tag 并写入缓存（body 可带 `sha` 命中缓存、`force=1` 强制重解析覆盖旧值） |
 | `/api/build/{path}/logs/{id}` | GET/POST | 构建日志（text/plain；`id`=job id，取自 `/pipelines/{runId}` 返回的 `jobs[].id`，非 run id） |
-| `/api/build/{path}/pipelines/{id}/retry` | POST | 重试流水线（仅 GitLab CI） |
-| `/api/build/{path}/pipelines/{id}/cancel` | POST | 取消流水线（仅 GitLab CI） |
+| `/api/build/{path}/pipelines/{id}/retry` | POST | 重试流水线（GitLab CI / Gitea Actions / GitHub Actions；Jenkins 与 custom_push 返回不支持） |
+| `/api/build/{path}/pipelines/{id}/cancel` | POST | 取消流水线（GitLab CI / Gitea Actions / GitHub Actions；Jenkins 与 custom_push 返回不支持） |
 | `/api/build/{path}/scan-sync` | POST | Harbor 扫描同步（Harbor 存量入口；与 registry-sync 共用同一套回写实现，额外读取 Harbor 扫描报告。**ci_status 必填**：`success` / `failed` / `running`。`tag` 可选（省略取仓库 tag 列表首个；`registry:2` 顺序由仓库决定，建议显式传）；`pipeline_iid` 与 `sha` 须成对提供，都不提供时回退到最新流水线。artifact 写入闸门：仅 `ci_status=success` 且流水线身份完整；commit status 回写独立于 CI 成败） |
 | `/api/build/{path}/registry-sync` | POST | 任意已配置镜像仓库的基础回写；不读取扫描结果（**ci_status 必填**：`success` / `failed` / `running`。`tag` 可选（省略取仓库 tag 列表首个；Harbor 为最近推送，`registry:2` 顺序由仓库决定，建议显式传）；`pipeline_iid` 与 `sha` 须成对提供，都不提供时回退到最新流水线。Harbor 与 `registry:2` 均可用；artifact 写入闸门：仅 `ci_status=success` 且流水线身份完整。响应字段：`build_provider`、`sha`（未知时为 `N/A`）、`tag`、`registry_repository`、`vulnerability_count`、`scan_state`（`unknown`）、`commit_status` `{success, message}`） |
 | `/api/build/{path}/tag` | GET/POST | 流水线 → 标签映射（`?pipeline=10`） |
@@ -508,7 +509,7 @@ Token 有效期 24 小时。`super_admin` 角色的 permissions 返回 `"*"` 通
 | `/api/admin/security_checks` | GET | 安全扫描审计记录（支持 `?project=&check_type=&state=&writeback=&exclude=&page=&per_page=` 筛选） |
 | `/api/admin/platform_versions` | GET/PUT | 平台 API 版本配置 |
 | `/api/admin/platform_versions/probe` | GET | 实际探测 Harbor / Jenkins 版本（慢速探测独立端点，与毫秒级返回配置态的列表分离，避免平台不可达时整页卡住；需 `ci.platform-edit`） |
-| `/api/admin/build_mode` | GET/PUT | 构建模式（启用的 CI 源集合，如 jenkins,gitlab_ci,gitea_ci） |
+| `/api/admin/build_mode` | GET/PUT | 构建模式（启用的 CI 源集合，如 jenkins,gitlab_ci,gitea_ci,github_actions） |
 | `/api/admin/platform_config` | GET/PUT | 平台接入状态（脱敏，仅返回各平台 `configured` 布尔，不返回 URL/账号/凭证）+ 平台级 tag 设置（清理/回填开关、日志关键字）与 API 调用日志设置；PUT 仅更新请求体显式携带的键，避免互相覆盖（需 `ci.platform-config`） |
 | `/api/admin/system_info` | GET | 数据库 schema 状态（驱动 / schema 版本 / 是否当前 / 迁移模式 `auto_migrate`（`DB_AUTO_MIGRATE` 生效值）/ PHP 版本 / 核心表存在性 / 探测清单自检 `schema_list_drift`（`AppConfig` 表常量与探测清单是否一致，即后台「数据表一致性」行的数据源）；需 `ci.system`） |
 | `/api/admin/migrate` | POST | 手动同步库结构（补建缺失表 + 补齐字段/索引 + 种子权限 + 标记 schema 当前；账号无 DDL 权限时返回 409 并提示改用 `php cli/migrate.php`；仅 super_admin） |
@@ -601,7 +602,7 @@ Token 有效期 24 小时。`super_admin` 角色的 permissions 返回 `"*"` 通
 | `registry.read` | 镜像仓库 查询 | `/api/harbor/*`（除扫描触发外）、`/api/registry/*`（两种仓库类型通用） |
 | `harbor.scan` | Harbor 扫描触发 | `POST /api/harbor/{project}/repositories/{repo}/tags/{tag}/scan` |
 | `build.read` | 构建查询 + 集成服务契约 | `/api/build/*`（除下方写/回写接口外）、`/api/integration/*` |
-| `build.write` | 构建执行 | `trigger` / `retry` / `cancel` |
+| `build.write` | 构建执行 | `trigger` / `retry` / `cancel` / `resolve-tag` |
 | `build.report` | 构建回写 | `scan-sync` / `registry-sync` / `commit-status` / `report`（CI 脚本回调） |
 | `rbac.user.write` | CD 服务账号管理 | `/api/rbac/*` 用户与角色的建/读/改/删 |
 
@@ -678,7 +679,7 @@ Token 有效期 24 小时。`super_admin` 角色的 permissions 返回 `"*"` 通
 # ① super_admin 登录（管理接口用）
 ADMIN_TOKEN=$(curl -s -X POST "http://URL/api/admin/login" \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"your_password"}' | jq -r '.data.token')
+  -d '{"username":"admin","password":"your_password"}' | jq -r '.token')
 
 # ② 创建 API Token（返回一次性明文）
 NEW_TOKEN=$(curl -s -X POST "http://URL/api/admin/api_tokens" \
@@ -749,7 +750,7 @@ curl -X DELETE "http://URL/api/admin/api_tokens/1" \
 # 登录获取 Token
 TOKEN=$(curl -s -X POST "http://URL/api/admin/login" \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"your_password"}' | jq -r '.data.token')
+  -d '{"username":"admin","password":"your_password"}' | jq -r '.token')
 
 # 健康检查（需要认证；登录 Token 或任意有效 API Token 均可）
 curl "http://URL/api/health" \
@@ -824,6 +825,7 @@ curl --max-time 60 --connect-timeout 10 -X POST "http://URL/api/build/static/com
   -H "Authorization: Bearer $TOKEN" \
   -d '{"sha":"abc123","state":"success","context":"security-scan","description":"No vulnerabilities"}'
 
-# CORS 预检测试（无需认证）
+# CORS 预检测试（无需认证；CorsMiddleware 在路由/认证前直接返回 204）
 curl -X OPTIONS "http://URL/api/main/jobs/list" -H "Origin: http://example.com" -v
+# 后续正式 GET/POST 请求仍需携带 Authorization: Bearer $TOKEN
 ```
