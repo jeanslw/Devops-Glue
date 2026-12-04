@@ -137,4 +137,4 @@ MIT
 ## 联系方式
 
 - 问题与 PR：[Issues](https://gitee.com/jeanslw/Devops_Glue/issues)
-- 邮箱：jeanslw@gmail.com
+- 邮箱：jeanslw@qq.com

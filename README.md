@@ -137,4 +137,4 @@ MIT
 ## Contact
 
 - Issues & PRs: [Issues](https://github.com/jeanslw/Devops-Glue/issues)
-- Email: jeanslw@qq.com
+- Email: jeanslw@gmail.com
