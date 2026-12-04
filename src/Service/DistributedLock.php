@@ -33,6 +33,7 @@ class DistributedLock
         Database::buildTable($pdo, \App\Config\AppConfig::TABLE_CACHE, $ddl);
     }
 
+    /** 获取迁移锁后执行临界区；锁表缺失时先补建 ci_cache 再抢锁，仍不可用才退化为直跑 */
     public function runExclusively(string $waitKey, \Closure $critical): void
     {
         $token = $this->tryAcquireLock(Database::MIGRATION_LOCK_KEY, Database::MIGRATION_LOCK_TTL);
@@ -45,6 +46,22 @@ class DistributedLock
             return;
         }
         if (!$this->lockTableAvailable()) {
+            // 旧表名收口（cache → ci_cache）尚未迁移时不得抢先建表，否则挡住 RENAME；此一次性场景仍直跑
+            $legacy = array_search(\App\Config\AppConfig::TABLE_CACHE, \App\Config\AppConfig::LEGACY_TABLE_NAMES, true);
+            if ($legacy !== false && Database::tableExists($this->pdo, $legacy)) {
+                $critical();
+                return;
+            }
+            $this->ensureCacheTable();
+            $token = $this->tryAcquireLock(Database::MIGRATION_LOCK_KEY, Database::MIGRATION_LOCK_TTL);
+            if ($token !== null) {
+                try {
+                    $critical();
+                } finally {
+                    $this->releaseLock(Database::MIGRATION_LOCK_KEY, $token);
+                }
+                return;
+            }
             $critical();
             return;
         }

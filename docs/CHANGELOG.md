@@ -6,8 +6,12 @@
   - Podman deployment support alongside Docker, including rootless setup and compose provider guidance.
   - Support for OCI images produced by Podman in build-tag extraction and registry metadata handling.
   - Startup and backup write checks with explicit errors when data directories are not writable.
+  - The web and worker containers now run with a read-only root filesystem (runtime directories on tmpfs); the worker gains a container-level healthcheck and its own build declaration.
+  - The one-shot OIDC / platform-connection migration scripts are provided again, referenced by docs and startup guidance for upgrading legacy installations.
 - **Fixed**
   - Enabling custom push no longer validates or rewrites unrelated pull-mode CI providers.
+  - Concurrent first-boot initialization no longer bypasses the migration mutex when the lock table is missing; the lock table is created before entering the critical section.
+  - The shared GitLab ID cache file is replaced atomically, so concurrent readers can no longer parse a torn file.
   - Deployment documentation now uses the correct unauthenticated health probe and current nginx image version.
   - Registry tag listing now fails explicitly on pagination overflow, later-page failures, or malformed responses instead of returning partial results.
   - Image digests are extracted only from the line containing the selected tag; conflicting digests for repeated pushes are left for registry resolution.

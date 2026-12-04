@@ -41,7 +41,7 @@ class BootstrapOrchestrator
                     return;
                 }
                 if ($autoMigrate) {
-                    // 避免“新旧表并存”导致旧表回收被跳过；ci_cache 缺失时首启退化为无锁直跑、建表后后续有锁
+                    // 避免“新旧表并存”导致旧表回收被跳过；ci_cache 已由 runExclusively 预建，此处幂等兜底
                     $this->migrator->ensureTables($seedMode);
                     $this->lock->ensureCacheTable();
                 } else {
