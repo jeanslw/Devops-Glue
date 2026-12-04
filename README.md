@@ -1,9 +1,7 @@
 # Devops-Glue API
-DevOps-Glue API is a Slim 4–based integration platform designed to enhance DevOps toolchains for small teams. It provides a unified view, RBAC, and RESTful APIs, with support for multiple mainstream Git platforms and CI-agnostic integration.
+Devops-Glue is an integration and traceability API for existing toolchains. Based on Slim4, it is a lightweight CI management service built for small teams, a continuous integration/continuous delivery data aggregation platform designed specifically for small teams.
 
-<p align="center">
-  <strong>🔧 Lightweight CI Management Service |  A CI & CD data aggregation platform designed for small teams</strong><br/>
-</p>
+> **[Chinese](README_ZH-CN.md) | [English](README.md)**
 
 [![Releases](https://img.shields.io/github/v/release/jeanslw/Devops-Glue?style=flat-square&label=Release)](https://github.com/jeanslw/Devops-Glue/releases/latest)
 [![CI Pipeline](https://github.com/jeanslw/Devops-Glue/actions/workflows/ci.yml/badge.svg)](https://github.com/jeanslw/Devops-Glue/actions/workflows/ci.yml)
@@ -13,42 +11,50 @@ DevOps-Glue API is a Slim 4–based integration platform designed to enhance Dev
 [![Docker Pulls](https://img.shields.io/docker/pulls/jeanslw/devops-glue)](https://hub.docker.com/r/jeanslw/devops-glue)
 [![Paired](https://img.shields.io/badge/Paired-Devops__CD-green?logo=python)](https://github.com/jeanslw/Devops_CD)
 
-> 🔗 **This is a CI enhancement component** | Full system requires the CD deployment service → [Devops_CD](https://github.com/jeanslw/Devops_CD)
+## Why Choose Devops-Glue + CD?
 
+> 🔗 **Artifact traceability comes first**: associate build artifacts with CI workflows and Git source code, then extend the same chain to image registries and deployments.  
+> 🔧 **Unified traceability for Jenkins / GitLab CI / Gitea Actions / GitHub Actions / Custom CI**  
+> ✅ It does more than display pipeline status—it answers how a build artifact was produced and which source commit it came from.  
 
-##  Why Devops-Glue + CD?
+- **Artifact-to-CI traceability**: record which CI workflow and build execution produced an artifact.
+- **Artifact-to-Git traceability**: associate a build with its Git repository and source commit.
+- **Artifact-to-registry association**: connect build results with OCI/Harbor repositories and image tags or digests.
+- **Continuous artifact-to-deployment traceability**: use Devops-CD to follow the same chain through deployment.
+- **Support for one or multiple CI systems**: integrate Jenkins, GitLab CI, Gitea Actions, GitHub Actions, or custom CI independently. Multiple-CI support primarily expands compatibility and coverage.
+- **Support for multiple Git platforms**: integrate GitLab, GitHub, Gitee, Gitea, and custom Git platforms.
+- **Non-invasive integration**: connect through APIs and mappings without rewriting existing CI configurations.
+- **Unified audit view**: aggregate build records, logs, permissions, artifact information, and deployment information.
+- **Small-team friendly**: Docker Compose deployment, a lightweight architecture, and optional OIDC/SSO and LDAP integration.
 
-> 🔧 **A Unified Management Console for Jenkins / GitLab CI / Gitea CI / Custom CI**
-> ✅ Make your distributed Jenkins instances, GitLab CI projects, Gitea CI projects and custom CI manageable, visualizable, and auditable
+### Core Traceability Chain
 
-- 🔍 **Unified Build View**: Cross-engine search and aggregation of all build history — no more platform switching
-- 📝 **Unified Log Center**: Operation logs, API access logs, and deploy logs
-- 🔧 **Support LDAP/SSO Login**: Easily integrate into the company's internal management system, say goodbye to information silos, and achieve account connectivity
-- 📝 **Custom_Push**: Orthogonal push-based CI — pull and push coexist simultaneously. [\[**Use case**\]](docs/ADMIN_MANUAL.md#12-configure-build-mode)
-- 🚀 **Supports Horizontal Scaling**: nginx/web/mysql are in separate containers, with an architecture designed to support horizontal scaling by default
-- 🔐 **Fine-grained RBAC**: More flexible access control than native plugins, tailored for team-scale organizations
-- 🚀 **Non-invasive Integration**: API-only connection with zero changes to existing CI configs — onboard in about 10 minutes
+```mermaid
+flowchart LR
+    classDef blue fill:#4A72FA,stroke:none,color:#fff,rx:15,ry:15,font-weight:bold;
+    classDef orange fill:#FF7A00,stroke:none,color:#fff,rx:15,ry:15,font-weight:bold;
+    classDef green fill:#12B76A,stroke:none,color:#fff,rx:15,ry:15,font-weight:bold;
+    classDef purple fill:#7857F7,stroke:none,color:#fff,rx:15,ry:15,font-weight:bold;
+    classDef red fill:#F94B52,stroke:none,color:#fff,rx:15,ry:15,font-weight:bold;
+    classDef cyan fill:#00BDB5,stroke:none,color:#fff,rx:15,ry:15,font-weight:bold;
+    classDef gray fill:#475467,stroke:none,color:#fff,rx:15,ry:15,font-weight:bold;
 
-> **[Chinese](README_ZH-CN.md)**
+    A["Git Commit"]:::blue
+    B["3rd Party Scan<br><span style='font-size:10px; font-weight:normal;'>Commit Status Write-back</span>"]:::orange
+    C["Builder"]:::green
+    D["Image<br>Registry"]:::purple
+    E["Trimy Scan<br><span style='font-size:10px; font-weight:normal;'>Ayc Scan Write-back</span>"]:::red
+    F["Deploy"]:::cyan
+    G["Notification<br><span style='font-size:10px; font-weight:normal;'>Webhook / Bot</span>"]:::gray
+
+    A --> B --> C --> D --> E --> F --> G
+```
+ 
+## System Screenshots
 
 ![System Overview](docs/Image/system_info.png)
+
 ![System Status](docs/Image/system_running.png)
-
-## Features
-
-- **Custom Push CI (Custom_Push)** — Your CI pushes → Devops-Glue stores metadata only; orthogonal to pull-based CI, can be enabled simultaneously
-- **Multi-Build Channels** — Jenkins + GitLab CI + Gitea CI + Custom_Push, switch or coexist freely
-- **Unified Logs** — The Log Center includes operation logs, API access logs, and CD deployment logs — for security and log auditing
-- **Build Records** — Pull-based and push-based build records unified into one build log view; see everything at a glance instead of hunting across systems
-- **Multi-Platform Git** — GitLab · GitHub · Gitee · Gitea, built in-house or SaaS
-- **Full-Chain Mapping** — Job/Pipeline/Actions ID ↔ Git repo ↔ Harbor image tag ↔ CD deployment; code→build→artifact auto-association, forming a complete chain together with the CD service
-- **Security Scan Audit** — SAST, secret scanning, dependency vulnerability detection, written back via Commit Status
-- **Role-Based Access (RBAC)** — Multi-level custom roles with per-role permissions. Built-in system roles; every other role and its permissions are created by admins in the console, with permission keys and implied rules stored in the database
-- **Unified API** — Secure tokens with revocation & deletion and fine-grained scope control, for secure third-party calls such as the CD service
-- **Admin Dashboard** — Service monitoring / mapping config / security scan / user management / build modes / build records / log center / API management / system settings
-- **Authoritative Build Artifacts** — Obtained via scan-sync write-back in the normal build flow; stale records are safely auto-cleaned; on write-back failures they can be back-filled via log derivation; every build artifact must be verified through the image registry
-- **Zero-Config Startup** — SQLite by default, one-click switch to MySQL / MariaDB (recommended)
-- **i18n** — Chinese / English bilingual interface, `?lang=` instant switching via `symfony/translation` 
 
 ##  Architecture Overview
 
@@ -105,10 +111,6 @@ Visit `http://localhost:8080/api/docs` for interactive API docs (Swagger UI).
 | Harbor | v1.10.1 / v2.x | Self-hosted |
 | Registry (OCI Distribution) | registry:2 | Self-hosted|
 
-> **Harbor robot account:** calling the REST API via a robot account requires Harbor **v2.2.0+** (secret-based). On v1.x / v2.0.x / v2.1.x the robot token is a JWT (Docker/Helm CLI only) — use a normal account instead. See [docs/ADMIN_MANUAL.md](docs/ADMIN_MANUAL.md#11-connect-harbor).
-
-See [docs/ADMIN_MANUAL.md](docs/ADMIN_MANUAL.md) for full environment variable reference and CORS configuration.
-
 ## Documentation
 
 | Document | Language | Description |
@@ -126,8 +128,7 @@ See [docs/ADMIN_MANUAL.md](docs/ADMIN_MANUAL.md) for full environment variable r
 
 ## Related Projects
 
-- **Devops-CD** — Continuous Deployment system that can be used alongside this system:  
-  https://github.com/jeanslw/Devops_CD
+> 🔗 **This is a CI enhancement component** | The full system requires the CD deployment service → [Devops_CD](https://github.com/jeanslw/Devops_CD)
 
 ## License
 
@@ -135,5 +136,5 @@ MIT
 
 ## Contact
 
-- Issues & PRs: [GitHub Issues](https://github.com/jeanslw/Devops-Glue/issues)
+- Issues & PRs: [Issues](https://github.com/jeanslw/Devops-Glue/issues)
 - Email: jeanslw@qq.com
