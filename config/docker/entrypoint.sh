@@ -10,9 +10,13 @@ requireWritable() {
 }
 
 if [ -n "${TZ}" ] && [ -f "/usr/share/zoneinfo/${TZ}" ]; then
-    ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime
-    echo "${TZ}" > /etc/timezone
-    printf 'date.timezone=%s\n' "${TZ}" > /usr/local/etc/php/conf.d/zz-timezone.ini
+    if ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime 2>/dev/null \
+        && echo "${TZ}" > /etc/timezone 2>/dev/null \
+        && printf 'date.timezone=%s\n' "${TZ}" > /usr/local/etc/php/conf.d/zz-timezone.ini 2>/dev/null; then
+        :
+    else
+        echo "⚠️ 根文件系统只读，无法写入时区文件；PHP 进程改用 TZ 环境变量生效（date.timezone 未设置时自动读取 TZ）" >&2
+    fi
 fi
 
 for d in /data/db /data/cache /data/logs /data/backups /data/logs/ci-platform; do

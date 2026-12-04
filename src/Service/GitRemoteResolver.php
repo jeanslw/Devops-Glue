@@ -221,12 +221,17 @@ class GitRemoteResolver
         }
     }
 
+    /** 原子写缓存：临时文件 + 独占锁 + rename，避免并发读撕裂 */
     private function saveAutoCache(): void
     {
         if (!$this->cacheFile) {
             return;
         }
         $content = "<?php\nreturn " . var_export($this->autoCache, true) . ";\n";
-        file_put_contents($this->cacheFile, $content);
+        $tmp = $this->cacheFile . '.tmp.' . (string) getmypid();
+        if (file_put_contents($tmp, $content, LOCK_EX) === false) {
+            return;
+        }
+        rename($tmp, $this->cacheFile);
     }
 }

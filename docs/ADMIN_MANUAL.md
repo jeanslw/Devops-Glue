@@ -120,7 +120,7 @@ See [Appendix A](#appendix-a-environment-variables-reference) for the full list 
 Two databases are supported, selected by `DB_DRIVER`:
 
 - `DB_DRIVER=mysql`: Docker Compose auto-starts MySQL 8.4 and creates the database. MariaDB 10.4+ is also fully supported. Fill in `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASS` / `DB_ROOT_PASS` in the root `app.env`. `DB_PASS` and `DB_ROOT_PASS` **have no defaults — when either is empty the `env-check` preflight container prints bilingual (Chinese/English) guidance and aborts startup (the mysql container never runs)**: the root account is separated from the application account (`MYSQL_USER`, `devops` by default), and the application connects as the application account. These passwords take effect only on first initialization of the mysql volume; an **existing volume never re-runs the init scripts**, so if `DB_USER` / `DB_PASS` changed, sync the account inside MySQL as shown below (replace the placeholders with the values from the root `.env`) or rebuild the volume after a backup.
-- `DB_DRIVER=sqlite`: Data file at `config/data/data.db`, no extra database service required. MySQL/MariaDB is recommended for production.
+- `DB_DRIVER=sqlite`: Data file at `config/data/data.db`, no extra database service required. **Suitable only for single-node demos / low-concurrency use**: concurrent writes from multiple php-fpm workers and the worker container's task loops serialize on file locks, and heavy write load hits `database is locked`; the database file must not be placed on NFS or other network filesystems with unreliable `fcntl` locks. **Production must use MySQL/MariaDB**; multiple web replicas are supported on MySQL only and are not viable on SQLite.
 
 **Creating / updating the account by hand on an existing volume** (run inside the `mysql` container; replace `<DB_USER>` / `<DB_PASS>` / `<DB_NAME>` with the values from the root `.env`):
 
@@ -162,11 +162,23 @@ docker compose up -d --build
 podman compose up -d --build
 ```
 
+> **The `./public` mount must be kept**: the nginx container has no application code, and the `SCRIPT_FILENAME` passed via `fastcgi_pass` is built from `$realpath_root` on nginx's own filesystem — removing this mount breaks all PHP routes with 404/502. For pure-image deployments (no source tree on the host), export `public/` from the image first (e.g. `docker run --rm --entrypoint tar devops-glue:latest -cC /app public > public.tar`) and mount that.
+
 > **Podman version and provider**: `podman compose` requires **[Podman 4.7.0+](https://podman-desktop.io/docs/compose/running-compose)** and an external Compose provider. Use **Docker Compose v2.2.0+** as the provider and verify both with `podman --version` and `podman compose version`; this baseline supports the Compose file's `service_healthy` and `service_completed_successfully` startup gates.
 >
 > **Do not use stable `podman-compose` v1.6.0 for this startup path**: it maps `service_completed_successfully` to `stopped`, so a failed `env-check` is not guaranteed to block startup. The [exit-code fix](https://github.com/containers/podman-compose/commit/19bd95e9a1f220fafeb873e489691c75942e9e89) is currently only on the development branch; no released `podman-compose` minimum is declared for this fail-closed path.
 >
 > On WSL, configure `PODMAN_COMPOSE_PROVIDER` to the Linux-installed Docker Compose binary path, not a Windows executable that generates `D:\...` bind-mount paths.
+>
+> **Data volume ownership under rootless mode**: `./data/db`, `./data/cache`, `./data/backups`, `./logs/ci-platform` are bind mounts. Under rootless Podman the host UID must map to `www-data` inside the container, otherwise the entrypoint's `www-data` writability probe fails and startup aborts (with an explicit error). Two options:
+>
+> 1. **Prefer named volumes** (no ownership mapping involved): replace the bind mounts with named volumes (e.g. `devops-glue-db:/data/db`, declared under the top-level `volumes:`).
+> 2. To keep bind mounts, map the directory owner to `www-data` (UID 33) inside the container first:
+>
+> ```bash
+> podman unshare chown -R 33:33 ./data ./logs
+> # Verify the actual UID/GID against the image's www-data and your subuid/subgid mapping, e.g. via podman unshare id
+> ```
 
 **Option 2: PHP built-in server**
 

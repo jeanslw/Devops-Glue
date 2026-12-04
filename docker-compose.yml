@@ -27,6 +27,11 @@ x-web-common: &web-common
     - DAC_OVERRIDE
     - FOWNER
     - KILL
+  # 只读根文件系统：数据均落 /data 挂载卷；/run /tmp 由 tmpfs 提供
+  read_only: true
+  tmpfs:
+    - /run
+    - /tmp:mode=1777
   logging: *default-logging
   # php-fpm 端口存活
   healthcheck:
@@ -48,6 +53,8 @@ services:
     volumes:
       - ./config/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./config/docker/nginx-entrypoint.sh:/nginx-entrypoint.sh:ro
+      # 必须保留：nginx 以自身文件系统的 $realpath_root 拼 SCRIPT_FILENAME，
+      # 纯镜像部署宿主机无源码树时，请先从镜像导出 public/ 再挂载，不可直接删除本行
       - ./public:/app/public:ro
       #- ./config/certs:/etc/nginx/certs:ro
       #- /etc/localtime:/etc/localtime:ro
@@ -84,6 +91,9 @@ services:
 
   worker:
     image: devops-glue:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: devops-glue-worker
     env_file:
       - .env
@@ -107,15 +117,28 @@ services:
       - DAC_OVERRIDE
       - FOWNER
       - KILL
+    # 只读根文件系统：数据均落 /data 挂载卷；/run 供 supervisord pid/sock，/tmp 供 PHP 临时文件
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp:mode=1777
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
+    # 进程存活 + 数据库连通：supervisord 任一 program 非 RUNNING 即不健康
+    healthcheck:
+      test: ["CMD-SHELL", "supervisorctl status | awk 'NF && $$2 != \"RUNNING\" {exit 1}' && php /app/cli/healthcheck.php"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
     depends_on:
       mysql:
         condition: service_healthy
 
+  # 预检刻意复用 mysql:8.4 镜像：不再额外下载轻量镜像，仅用其 shell 做预检
   env-check:
     image: mysql:8.4
     entrypoint: ["sh", "-c"]
