@@ -1,4 +1,5 @@
 <?php
+
 /**
  * 离线迁移：把旧版 env 里的 OIDC 登录配置，迁入DB。
  *
@@ -7,6 +8,7 @@
  *
  * 退出码：0 = 完成（含无可迁移项）；1 = 致命错误（库连不上、表缺失）。
  */
+
 require __DIR__ . '/bootstrap.php';
 
 use App\Service\Database;

@@ -48,7 +48,7 @@ class DistributedLock
         if (!$this->lockTableAvailable()) {
             // 旧表名收口（cache → ci_cache）尚未迁移时不得抢先建表，否则挡住 RENAME；此一次性场景仍直跑
             $legacy = array_search(\App\Config\AppConfig::TABLE_CACHE, \App\Config\AppConfig::LEGACY_TABLE_NAMES, true);
-            if ($legacy !== false && Database::tableExists($this->pdo, $legacy)) {
+            if (Database::tableExists($this->pdo, (string) $legacy)) {
                 $critical();
                 return;
             }
