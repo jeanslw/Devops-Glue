@@ -8,13 +8,14 @@ x-web-common: &web-common
   image: devops-glue:latest
   env_file:
     - .env
+  # bind mount 使用共享 SELinux 标签；无 SELinux 的主机忽略该选项
   volumes:
-    - ./config/app.env:/app/config/app.env:ro
-    - ./config/docker/php-fpm.conf:/usr/local/etc/php-fpm.d/zz-custom.conf:ro
-    - ./logs/ci-platform:/data/logs/ci-platform
-    - ./data/db:/data/db
-    - ./data/cache:/data/cache
-    - ./data/backups:/data/backups
+    - ./config/app.env:/app/config/app.env:ro,z
+    - ./config/docker/php-fpm.conf:/usr/local/etc/php-fpm.d/zz-custom.conf:ro,z
+    - ./logs/ci-platform:/data/logs/ci-platform:z
+    - ./data/db:/data/db:z
+    - ./data/cache:/data/cache:z
+    - ./data/backups:/data/backups:z
   restart: unless-stopped
   security_opt:
     - no-new-privileges:true
@@ -51,11 +52,11 @@ services:
     entrypoint: ["/bin/sh", "/nginx-entrypoint.sh"]
     command: ["nginx", "-g", "daemon off;"]
     volumes:
-      - ./config/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./config/docker/nginx-entrypoint.sh:/nginx-entrypoint.sh:ro
+      - ./config/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro,z
+      - ./config/docker/nginx-entrypoint.sh:/nginx-entrypoint.sh:ro,z
       # 必须保留：nginx 以自身文件系统的 $realpath_root 拼 SCRIPT_FILENAME，
       # 纯镜像部署宿主机无源码树时，请先从镜像导出 public/ 再挂载，不可直接删除本行
-      - ./public:/app/public:ro
+      - ./public:/app/public:ro,z
       #- ./config/certs:/etc/nginx/certs:ro
       #- /etc/localtime:/etc/localtime:ro
     ports:
@@ -88,22 +89,26 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        COMPOSER_MIRROR: ${COMPOSER_MIRROR:-}
 
   worker:
     image: devops-glue:latest
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        COMPOSER_MIRROR: ${COMPOSER_MIRROR:-}
     container_name: devops-glue-worker
     env_file:
       - .env
     volumes:
-      - ./config/app.env:/app/config/app.env:ro
-      - ./config/docker/supervisord-worker.conf:/etc/supervisor/conf.d/supervisord.conf:ro
-      - ./logs/ci-platform:/data/logs/ci-platform
-      - ./data/db:/data/db
-      - ./data/cache:/data/cache
-      - ./data/backups:/data/backups
+      - ./config/app.env:/app/config/app.env:ro,z
+      - ./config/docker/supervisord-worker.conf:/etc/supervisor/conf.d/supervisord.conf:ro,z
+      - ./logs/ci-platform:/data/logs/ci-platform:z
+      - ./data/db:/data/db:z
+      - ./data/cache:/data/cache:z
+      - ./data/backups:/data/backups:z
     command: ["supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
     restart: unless-stopped
     security_opt:
@@ -144,13 +149,14 @@ services:
     entrypoint: ["sh", "-c"]
     restart: "no"
     volumes:
-      - ./config:/check:ro
+      - ./config:/check:ro,z
     environment:
       DB_USER: ${DB_USER:-}
       DB_PASS: ${DB_PASS:-}
       DB_ROOT_PASS: ${DB_ROOT_PASS:-}
       DATA_ENC_KEY: ${DATA_ENC_KEY:-}
       OIDC_RSA_PRIVATE_KEY: ${OIDC_RSA_PRIVATE_KEY:-}
+      APP_ENV: ${APP_ENV:-}
     command:
       - |
         fail=0
@@ -174,19 +180,46 @@ services:
           echo "[ABORT] Missing MySQL administrator password: set DB_ROOT_PASS in the root .env (used only on first-time volume initialization)"
           fail=1
         fi
-        key_ok=0
-        if [ -n "$$DATA_ENC_KEY" ]; then key_ok=1; fi
-        for f in /check/app.env /check/app.env.*; do
-          [ -f "$$f" ] || continue
-          grep -qE '^DATA_ENC_KEY=[[:space:]]*[^[:space:]]' "$$f" && key_ok=1
-        done
-        if [ "$$key_ok" != "1" ]; then
+        app_env="$${APP_ENV:-}"
+        if [ -z "$$app_env" ]; then
+          app_env="$$(grep -E '^[[:space:]]*APP_ENV=' /check/app.env 2>/dev/null | tail -n 1 | sed 's/^[[:space:]]*APP_ENV=[[:space:]]*//; s/[[:space:]]*$$//')"
+          [ -n "$$app_env" ] || app_env=production
+        fi
+        key_source=''
+        effective_key=''
+        if [ -f /check/app.env.local ] && grep -qE '^[[:space:]]*DATA_ENC_KEY=' /check/app.env.local; then
+          key_source=/check/app.env.local
+        elif [ -n "$$DATA_ENC_KEY" ]; then
+          effective_key="$$DATA_ENC_KEY"
+        elif [ -f "/check/app.env.$$app_env" ] && grep -qE '^[[:space:]]*DATA_ENC_KEY=' "/check/app.env.$$app_env"; then
+          key_source="/check/app.env.$$app_env"
+        elif [ -f /check/app.env ] && grep -qE '^[[:space:]]*DATA_ENC_KEY=' /check/app.env; then
+          key_source=/check/app.env
+        fi
+        if [ -n "$$key_source" ]; then
+          effective_key="$$(grep -E '^[[:space:]]*DATA_ENC_KEY=' "$$key_source" | tail -n 1 | sed 's/^[[:space:]]*DATA_ENC_KEY=[[:space:]]*//; s/[[:space:]]*$$//')"
+        fi
+        if [ -z "$$effective_key" ]; then
           echo '[启动中止] 缺少敏感字段加密密钥 DATA_ENC_KEY：请在 config/app.env 或根 .env 设置'
           echo '[ABORT] Missing sensitive-field encryption key DATA_ENC_KEY: set it in config/app.env or the root .env'
           fail=1
         fi
-        if [ -n "$$OIDC_RSA_PRIVATE_KEY" ]; then
-          case "$$OIDC_RSA_PRIVATE_KEY" in
+        oidc_source=''
+        oidc_value=''
+        if [ -f /check/app.env.local ] && grep -qE '^[[:space:]]*OIDC_RSA_PRIVATE_KEY=' /check/app.env.local; then
+          oidc_source=/check/app.env.local
+        elif [ -n "$$OIDC_RSA_PRIVATE_KEY" ]; then
+          oidc_value="$$OIDC_RSA_PRIVATE_KEY"
+        elif [ -f "/check/app.env.$$app_env" ] && grep -qE '^[[:space:]]*OIDC_RSA_PRIVATE_KEY=' "/check/app.env.$$app_env"; then
+          oidc_source="/check/app.env.$$app_env"
+        elif [ -f /check/app.env ] && grep -qE '^[[:space:]]*OIDC_RSA_PRIVATE_KEY=' /check/app.env; then
+          oidc_source=/check/app.env
+        fi
+        if [ -n "$$oidc_source" ]; then
+          oidc_value="$$(grep -E '^[[:space:]]*OIDC_RSA_PRIVATE_KEY=' "$$oidc_source" | tail -n 1 | sed 's/^[[:space:]]*OIDC_RSA_PRIVATE_KEY=[[:space:]]*//; s/[[:space:]]*$$//')"
+        fi
+        if [ -n "$$oidc_value" ]; then
+          case "$$oidc_value" in
             *-----BEGIN*) : ;;
             *)
               echo '[启动中止] OIDC_RSA_PRIVATE_KEY 不是有效的 PEM 私钥（应以 -----BEGIN 开头）；留空则自动生成到 OIDC_KEY_FILE。'
@@ -195,15 +228,6 @@ services:
               ;;
           esac
         fi
-        for f in /check/app.env /check/app.env.*; do
-          [ -f "$$f" ] || continue
-          if grep -qE '^[[:space:]]*OIDC_RSA_PRIVATE_KEY=[[:space:]]*[^[:space:]]' "$$f" \
-             && ! grep -qE '^[[:space:]]*OIDC_RSA_PRIVATE_KEY=.*-----BEGIN' "$$f"; then
-            echo "[启动中止] $${f} 中的 OIDC_RSA_PRIVATE_KEY 不是有效的 PEM 私钥（应以 -----BEGIN 开头）；留空则自动生成。"
-            echo "[ABORT] OIDC_RSA_PRIVATE_KEY in $${f} is not a valid PEM private key (must start with -----BEGIN); leave it empty to auto-generate."
-            fail=1
-          fi
-        done
         if [ "$$fail" = "1" ]; then
           echo "------------------------------------------------------------------------"
           echo "Fill in the root .env, then run again: docker compose up -d --build / podman compose up -d --build"

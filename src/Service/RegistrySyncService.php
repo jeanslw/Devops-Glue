@@ -350,6 +350,12 @@ class RegistrySyncService
             return '';
         }
         try {
+            if ($this->registry instanceof \App\Service\Registry\DockerRegistryProvider) {
+                $digest = $this->registry->getTagDigest($repository, $tag);
+                if ($digest !== '') {
+                    return $digest;
+                }
+            }
             $details = $this->registry->getTagDetails($repository);
             if (isset($details['error'])) {
                 return '';

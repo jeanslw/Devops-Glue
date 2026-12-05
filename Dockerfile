@@ -4,6 +4,8 @@ FROM php:8.3-fpm-bookworm AS vendor
 
 WORKDIR /app
 
+ARG COMPOSER_MIRROR=""
+
 RUN apt-get update && apt-get install -y \
         unzip \
         libzip-dev \
@@ -11,7 +13,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
-    && composer config -g repo.packagist composer https://mirrors.aliyun.com/composer/
+    && if [ -n "$COMPOSER_MIRROR" ]; then composer config -g repo.packagist composer "$COMPOSER_MIRROR"; fi
 
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --optimize-autoloader --no-scripts \
