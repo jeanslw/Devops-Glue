@@ -19,7 +19,8 @@ if [ -n "${TZ}" ] && [ -f "/usr/share/zoneinfo/${TZ}" ]; then
     fi
 fi
 
-for d in /data/db /data/cache /data/logs /data/backups /data/logs/ci-platform; do
+# /data/logs 位于只读根文件系统且非挂载点，应用只写其子目录 ci-platform，不做可写探测
+for d in /data/db /data/cache /data/backups /data/logs/ci-platform; do
     mkdir -p "$d" || {
         echo "[启动中止] 无法创建数据目录 ${d}" >&2
         exit 1
