@@ -123,6 +123,16 @@ class DockerRegistryProvider implements RegistryProviderInterface
         return $details;
     }
 
+    /** 指定 tag 的 digest；失败返回空串。 */
+    public function getTagDigest(string $repository, string $tag): string
+    {
+        if ($tag === '') {
+            return '';
+        }
+        $detail = $this->describeTag($repository, $tag);
+        return trim((string) ($detail['digest'] ?? ''));
+    }
+
     /**
      * 单个 tag 的 manifest 详情：digest + size_bytes（registry:2 无 push_time / 扫描）。
      *

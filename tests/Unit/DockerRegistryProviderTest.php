@@ -433,4 +433,55 @@ class DockerRegistryProviderTest extends TestCase
         $this->assertSame('', $this->history[1]['request']->getUri()->getQuery(), '退化为不传 n 重试（由仓库用自己的页大小）');
         $this->assertSame('/v2/_catalog', $this->history[1]['request']->getUri()->getPath());
     }
+
+    public function testGetTagDigestUsesSingleManifestRequest(): void
+    {
+        $manifest = [
+            'schemaVersion' => 2,
+            'mediaType'     => 'application/vnd.docker.distribution.manifest.v2+json',
+            'config'        => ['size' => 10, 'digest' => 'sha256:c'],
+            'layers'        => [],
+        ];
+        $mock = new MockHandler([
+            new Response(200, ['Docker-Content-Digest' => 'sha256:single'], (string) json_encode($manifest)),
+        ]);
+        $digest = $this->provider($mock)->getTagDigest('team/app', 'v1');
+
+        $this->assertSame('sha256:single', $digest);
+        $this->assertCount(1, $this->history, '单 tag 查询不列举仓库 tag 列表');
+        $this->assertSame('/v2/team/app/manifests/v1', $this->history[0]['request']->getUri()->getPath());
+    }
+
+    public function testGetTagDigestResolvesManifestListToPlatformDigest(): void
+    {
+        $list = [
+            'schemaVersion' => 2,
+            'mediaType'     => 'application/vnd.docker.distribution.manifest.list.v2+json',
+            'manifests'     => [
+                ['digest' => 'sha256:amd64', 'platform' => ['architecture' => 'amd64', 'os' => 'linux']],
+            ],
+        ];
+        $amd64 = [
+            'schemaVersion' => 2,
+            'mediaType'     => 'application/vnd.docker.distribution.manifest.v2+json',
+            'config'        => ['size' => 1, 'digest' => 'sha256:c'],
+            'layers'        => [],
+        ];
+        $mock = new MockHandler([
+            new Response(200, ['Docker-Content-Digest' => 'sha256:listdigest'], (string) json_encode($list)),
+            new Response(200, ['Docker-Content-Digest' => 'sha256:amd64resolved'], (string) json_encode($amd64)),
+        ]);
+        $digest = $this->provider($mock)->getTagDigest('team/app', 'v1');
+
+        $this->assertSame('sha256:amd64resolved', $digest);
+        $this->assertCount(2, $this->history);
+    }
+
+    public function testGetTagDigestReturnsEmptyWhenTagIsMissing(): void
+    {
+        $mock = new MockHandler([new Response(404, [], '{}')]);
+
+        $this->assertSame('', $this->provider($mock)->getTagDigest('team/app', 'v1'));
+        $this->assertSame('', $this->provider(new MockHandler([]))->getTagDigest('team/app', ''));
+    }
 }

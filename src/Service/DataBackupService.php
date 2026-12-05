@@ -262,25 +262,49 @@ class DataBackupService
         $cdTables = array_values(array_filter($live, fn($t) => $this->isCdTable($t)));
 
         $stamp = date('Ymd_His') . '_' . substr(md5((string) microtime(true) . mt_rand()), 0, 8);
-        $files = [];
+        $dir = $this->backupDir();
+        $pending   = [];
+        $published = [];
+        try {
+            $pending[] = $this->exportZip('app', $appTables, 'devops-glue_' . $this->driver . '_' . $stamp);
+            if (!empty($cdTables)) {
+                $pending[] = $this->exportZip('cd', $cdTables, 'devops-cd_' . $this->driver . '_' . $stamp);
+            }
+            foreach ($pending as $item) {
+                if (!rename($item['tmp'], $dir . '/' . $item['name'])) {
+                    throw new \RuntimeException('备份文件发布失败：' . $item['name']);
+                }
+                @chmod($dir . '/' . $item['name'], 0600);
+                $published[] = $dir . '/' . $item['name'];
+            }
+        } catch (\Throwable $e) {
+            foreach ($pending as $item) {
+                @unlink($item['tmp']);
+            }
+            foreach ($published as $file) {
+                @unlink($file);
+            }
+            throw $e;
+        }
 
-        $files[] = $this->exportZip('app', $appTables, 'devops-glue_' . $this->driver . '_' . $stamp);
         $this->rotatePrefix('devops-glue_' . $this->driver, $keep);
-
         if (!empty($cdTables)) {
-            $files[] = $this->exportZip('cd', $cdTables, 'devops-cd_' . $this->driver . '_' . $stamp);
             $this->rotatePrefix('devops-cd_' . $this->driver, $keep);
         }
 
+        $files = [];
+        foreach ($pending as $item) {
+            $files[] = ['name' => $item['name'], 'mode' => $item['mode'], 'counts' => $item['counts']];
+        }
         return $files;
     }
 
     /**
-     * 导出指定表集为一份 zip（纯数据 .sql 打入 zip），返回文件信息与各表行数。
+     * 导出指定表集为临时 zip（纯数据 .sql 打入 zip），返回文件信息与各表行数。
      *
      * @param list<string> $tables
      * @param string $mode app|cd，写入 META，恢复时按模式校验（防止两种备份互相误用）
-     * @return array{name:string, mode:string, counts:array<string,int>}
+     * @return array{name:string, mode:string, counts:array<string,int>, tmp:string}
      */
     private function exportZip(string $mode, array $tables, string $base): array
     {
@@ -338,15 +362,15 @@ class DataBackupService
             . "/*!40014 SET FOREIGN_KEY_CHECKS=0 */;\n\n";
 
 
-        $tmpSql  = $dir . '/' . $base . '.sql';
-        $zipFile = $dir . '/' . $base . '.zip';
+        $tmpSql  = $dir . '/.tmp-' . $base . '.sql';
+        $tmpZip  = $dir . '/.tmp-' . $base . '.zip';
         $sqlData = $header . $body;
-        if (file_put_contents($tmpSql, $sqlData) !== strlen($sqlData)) {
-            throw new \RuntimeException('写入备份临时 SQL 失败（磁盘满或权限不足）');
-        }
         try {
+            if (file_put_contents($tmpSql, $sqlData) !== strlen($sqlData)) {
+                throw new \RuntimeException('写入备份临时 SQL 失败（磁盘满或权限不足）');
+            }
             $zip = new \ZipArchive();
-            $res = $zip->open($zipFile, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+            $res = $zip->open($tmpZip, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
             if ($res !== true) {
                 throw new \RuntimeException('创建 zip 失败（ZipArchive::open=' . $res . '）');
             }
@@ -356,14 +380,15 @@ class DataBackupService
             if (!$zip->close()) {
                 throw new \RuntimeException('写入 zip 归档失败（磁盘满或权限不足）');
             }
+        } catch (\Throwable $e) {
+            @unlink($tmpSql);
+            @unlink($tmpZip);
+            throw $e;
         } finally {
-            if (is_file($tmpSql)) {
-                @unlink($tmpSql);
-            }
+            @unlink($tmpSql);
         }
-        @chmod($zipFile, 0600);
 
-        return ['name' => basename($zipFile), 'mode' => $mode, 'counts' => $counts];
+        return ['name' => $base . '.zip', 'mode' => $mode, 'counts' => $counts, 'tmp' => $tmpZip];
     }
 
     /**
