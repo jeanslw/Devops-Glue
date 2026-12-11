@@ -34,7 +34,7 @@ class LoggerRotationTest extends TestCase
     public function testPurgeOldLogsDeletesOnlyExpiredFiles(): void
     {
         $old    = $this->dir . '/app-2020-01-01.log';
-        $recent = $this->dir . '/app-' . date('Y-m-d') . '.log';
+        $recent = $this->dir . '/app-' . gmdate('Y-m-d') . '.log';
         file_put_contents($old, "{\"level\":\"INFO\"}\n");
         file_put_contents($recent, "{\"level\":\"INFO\"}\n");
         touch($old, time() - 40 * 86400); 

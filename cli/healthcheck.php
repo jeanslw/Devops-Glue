@@ -13,7 +13,7 @@ try {
     $pdo = Database::createPdo();
     $pdo->query('SELECT 1')->fetchColumn();
 } catch (\Throwable $e) {
-    fwrite(STDERR, 'healthcheck: 数据库不可达: ' . $e->getMessage() . "\n");
+    fwrite(STDERR, 'healthcheck: database unreachable: ' . $e->getMessage() . "\n");
     exit(1);
 }
 

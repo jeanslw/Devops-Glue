@@ -8,7 +8,7 @@ x-web-common: &web-common
   image: devops-glue:latest
   env_file:
     - .env
-  # bind mount 使用共享 SELinux 标签；无 SELinux 的主机忽略该选项
+  # Bind mounts use a shared SELinux label; hosts without SELinux ignore this option
   volumes:
     - ./config/app.env:/app/config/app.env:ro,z
     - ./config/docker/php-fpm.conf:/usr/local/etc/php-fpm.d/zz-custom.conf:ro,z
@@ -28,13 +28,13 @@ x-web-common: &web-common
     - DAC_OVERRIDE
     - FOWNER
     - KILL
-  # 只读根文件系统：数据均落 /data 挂载卷；/run /tmp 由 tmpfs 提供
+  # Read-only root filesystem: data lives on /data mounts; /run and /tmp are tmpfs
   read_only: true
   tmpfs:
     - /run
     - /tmp:mode=1777
   logging: *default-logging
-  # php-fpm 端口存活
+  # php-fpm port liveness
   healthcheck:
     test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);' && php /app/cli/healthcheck.php"]
     interval: 15s
@@ -54,8 +54,8 @@ services:
     volumes:
       - ./config/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro,z
       - ./config/docker/nginx-entrypoint.sh:/nginx-entrypoint.sh:ro,z
-      # 必须保留：nginx 以自身文件系统的 $realpath_root 拼 SCRIPT_FILENAME，
-      # 纯镜像部署宿主机无源码树时，请先从镜像导出 public/ 再挂载，不可直接删除本行
+      # Keep this mount: nginx builds SCRIPT_FILENAME from its own $realpath_root,
+      # for image-only deployments without a source tree, export public/ from the image before mounting; do not remove this line
       - ./public:/app/public:ro,z
       #- ./config/certs:/etc/nginx/certs:ro
       #- /etc/localtime:/etc/localtime:ro
@@ -122,7 +122,7 @@ services:
       - DAC_OVERRIDE
       - FOWNER
       - KILL
-    # 只读根文件系统：数据均落 /data 挂载卷；/run 供 supervisord pid/sock，/tmp 供 PHP 临时文件
+    # Read-only root filesystem: data lives on /data mounts; /run holds supervisord pid/socket, /tmp holds PHP temp files
     read_only: true
     tmpfs:
       - /run
@@ -132,7 +132,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    # 进程存活 + 数据库连通：supervisord 任一 program 非 RUNNING 即不健康
+    # Process liveness + database connectivity: unhealthy when any supervisord program is not RUNNING
     healthcheck:
       test: ["CMD-SHELL", "supervisorctl status | awk 'NF && $$2 != \"RUNNING\" {exit 1}' && php /app/cli/healthcheck.php"]
       interval: 30s
@@ -143,7 +143,7 @@ services:
       mysql:
         condition: service_healthy
 
-  # 预检刻意复用 mysql:8.4 镜像：不再额外下载轻量镜像，仅用其 shell 做预检
+  # Precheck reuses the mysql:8.4 image: no extra lightweight image is pulled, only its shell is used
   env-check:
     image: mysql:8.4
     entrypoint: ["sh", "-c"]
@@ -161,22 +161,22 @@ services:
       - |
         fail=0
         if [ ! -f /check/app.env ]; then
-          echo "[启动中止] 缺少 config/app.env：请先执行 cp config/app.env.example config/app.env 并填写配置。"
+          echo "[STARTUP ABORTED] config/app.env is missing: run cp config/app.env.example config/app.env and fill in the settings."
           echo "[ABORT] Missing config/app.env: Please first run cp config/app.env.example config/app.env and fill in the configuration."
           fail=1
         fi
         if [ -z "$$DB_USER" ]; then
-          echo "[启动中止] 缺少数据库业务账号名：请在根目录 .env 设置 DB_USER"
+          echo "[STARTUP ABORTED] database account name is missing: set DB_USER in the root .env"
           echo "[ABORT] Missing database application username: set DB_USER in the root .env"
           fail=1
         fi
         if [ -z "$$DB_PASS" ]; then
-          echo "[启动中止] 缺少数据库业务账号口令：请在根目录 .env 设置 DB_PASS"
+          echo "[STARTUP ABORTED] database account password is missing: set DB_PASS in the root .env"
           echo "[ABORT] Missing database application password: set DB_PASS in the root .env"
           fail=1
         fi
         if [ -z "$$DB_ROOT_PASS" ]; then
-          echo "[启动中止] 缺少 MySQL 管理员口令：请在根目录 .env 设置 DB_ROOT_PASS（仅数据卷首次初始化时使用）"
+          echo "[STARTUP ABORTED] MySQL root password is missing: set DB_ROOT_PASS in the root .env (used only on first volume initialization)"
           echo "[ABORT] Missing MySQL administrator password: set DB_ROOT_PASS in the root .env (used only on first-time volume initialization)"
           fail=1
         fi
@@ -200,7 +200,7 @@ services:
           effective_key="$$(grep -E '^[[:space:]]*DATA_ENC_KEY=' "$$key_source" | tail -n 1 | sed 's/^[[:space:]]*DATA_ENC_KEY=[[:space:]]*//; s/[[:space:]]*$$//')"
         fi
         if [ -z "$$effective_key" ]; then
-          echo '[启动中止] 缺少敏感字段加密密钥 DATA_ENC_KEY：请在 config/app.env 或根 .env 设置'
+          echo '[STARTUP ABORTED] DATA_ENC_KEY is missing: set it in config/app.env or the root .env'
           echo '[ABORT] Missing sensitive-field encryption key DATA_ENC_KEY: set it in config/app.env or the root .env'
           fail=1
         fi
@@ -222,7 +222,7 @@ services:
           case "$$oidc_value" in
             *-----BEGIN*) : ;;
             *)
-              echo '[启动中止] OIDC_RSA_PRIVATE_KEY 不是有效的 PEM 私钥（应以 -----BEGIN 开头）；留空则自动生成到 OIDC_KEY_FILE。'
+              echo '[STARTUP ABORTED] OIDC_RSA_PRIVATE_KEY is not a valid PEM private key (must start with -----BEGIN); leave it empty to generate one at OIDC_KEY_FILE.'
               echo '[ABORT] OIDC_RSA_PRIVATE_KEY is not a valid PEM private key (must start with -----BEGIN); leave it empty to auto-generate into OIDC_KEY_FILE.'
               fail=1
               ;;
@@ -231,11 +231,11 @@ services:
         if [ "$$fail" = "1" ]; then
           echo "------------------------------------------------------------------------"
           echo "Fill in the root .env, then run again: docker compose up -d --build / podman compose up -d --build"
-          echo "提示 / Note: 升级存量 mysql-data 数据卷无需重建卷，手动迁移模式请启用mysql服务的SQL创建脚本"
+          echo "NOTE: upgrading an existing mysql-data volume does not require recreating it; for manual migration mode, enable the SQL creation script on the mysql service"
           echo "Existing mysql-data volumes do not need rebuilding; For manual migration mode, please enable the SQL creation script of the MySQL service"
           exit 1
         fi
-        echo "[预检通过 / PASS] 数据库环境变量已配置 / Database environment variables have been configured"
+        echo "[PRECHECK PASSED] Database environment variables are configured"
 
   mysql:
     image: mysql:8.4

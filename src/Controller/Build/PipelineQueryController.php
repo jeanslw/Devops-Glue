@@ -198,7 +198,7 @@ final class PipelineQueryController extends BaseBuildController
             $chunks[] = "===== Job #{$jobId} {$name} =====\n" . $trace;
         }
 
-        $text = $chunks ? implode("\n\n", $chunks) : '日志不可用';
+        $text = $chunks ? implode("\n\n", $chunks) : $this->i18n->translateApiMessage('日志不可用', $this->requestLocale !== '' ? $this->requestLocale : null);
         return $this->output($response, $text, $request, true);
     }
 

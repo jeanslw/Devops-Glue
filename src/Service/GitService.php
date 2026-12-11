@@ -110,7 +110,7 @@ class GitService
                 );
             }
 
-            $this->logger?->warning("Git 平台未注册或无法识别", [
+            $this->logger?->warning("Git platform is not registered or cannot be identified", [
                 'job'      => $jobPath,
                 'platform' => $platform,
             ]);
@@ -141,7 +141,7 @@ class GitService
         } catch (GuzzleException $e) {
             $failure = $this->failureText($platform, $kind);
 
-            $this->logger?->error($failure, [
+            $this->logger?->error($kind === 'tags' ? "{$platform} tag query failed" : "{$platform} branch query failed", [
                 'job'              => $jobPath,
                 'repository'       => $repo,
                 'detection_method' => $detectionMethod,
@@ -165,7 +165,7 @@ class GitService
     /**
      * 查询失败文案。
      *
-     * 分支沿用既有措辞「GitLab 分支查询失败」不变（日志与排障文档按它检索）；
+     * 分支沿用既有措辞「GitLab 分支查询失败」不变（异常文案按它检索）；
      * tag 是英文词，与平台名之间留一个空格。
      *
      * @param 'branches'|'tags' $kind 列表类型

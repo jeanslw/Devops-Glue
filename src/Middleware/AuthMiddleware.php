@@ -179,10 +179,10 @@ class AuthMiddleware implements MiddlewareInterface
             if (ApiAccessLogRepository::shouldRecord($result, $level)) {
                 $this->apiLogs?->record($entry);
 
-                $this->logger?->info('[API调用]', $entry);
+                $this->logger?->info('[API call]', $entry);
             }
         } catch (\Throwable $e) {
-            $this->logger?->error('[API调用日志] 记录失败', ['error' => $e->getMessage()]);
+            $this->logger?->error('[API call log] write failed', ['error' => $e->getMessage()]);
         }
     }
 

@@ -20,6 +20,11 @@
   - Partial build-mode updates preserve `custom_push_enabled` when omitted and reject malformed mode lists.
   - Custom-push reports retain their initially resolved pipeline identity for artifacts and audits, so disabling a mapping during a report no longer rejects an already-persisted result.
 - **Improved**
+  - Runtime log messages, CLI output, startup checks, smoke-test reports and container/config comments now use English.
+  - API error messages are translated to English when the request locale is `en`; Chinese responses remain unchanged.
+  - The UI now selects its initial language from the browser or URL, falling back to English for unsupported locales.
+  - The standalone 404 page, page titles, metadata, timezone labels and architecture-diagram tooltips support English.
+  - The OpenAPI specification defaults to the English edition; explicit Chinese language hints still return the Chinese edition.
   - Frontend resolver configuration is generated at container start from the active DNS server.
   - Deployment documentation defines the Podman 4.7.0+ / Docker Compose v2.2.0+ baseline and the stable `podman-compose` v1.6.0 startup-gate limitation.
 

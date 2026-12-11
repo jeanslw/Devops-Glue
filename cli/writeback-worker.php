@@ -34,7 +34,7 @@ try {
     // 避免长批次跑到锁过期后第二个 worker 并发进入（见审查 H3）。
     $lockToken = Database::tryAcquireLock($lockName, 300);
     if ($lockToken === null) {
-        echo "跳过：已有另一实例正在处理回写队列\n";
+        echo "Skipped: another instance is already processing the writeback queue\n";
         exit(0);
     }
 
@@ -52,7 +52,7 @@ try {
     // 恢复上次 worker 崩溃遗留的 processing 任务
     $requeued = $queue->requeueStale(600);
     if ($requeued > 0) {
-        echo "重置僵死任务: {$requeued}\n";
+        echo "Requeued stale tasks: {$requeued}\n";
     }
 
     $processed = 0;
@@ -117,13 +117,13 @@ try {
                 $queue->markFailed($id, $message !== '' ? $message : 'write-back failed');
             }
             $processed++;
-            echo "任务 #{$id} {$job['git_platform']} {$job['state']} → {$writebackStatus}\n";
+            echo "Job #{$id} {$job['git_platform']} {$job['state']} → {$writebackStatus}\n";
         }
     } while ($loop);
 
-    echo "处理完成: {$processed} 条\n";
+    echo "Processed: {$processed} jobs\n";
 } catch (\Throwable $e) {
-    fwrite(STDERR, '回写 worker 致命错误: ' . $e->getMessage() . "\n");
+    fwrite(STDERR, 'FATAL: writeback worker: ' . $e->getMessage() . "\n");
     \App\Helper\Log::exception($e);
     $failed = true;
 } finally {

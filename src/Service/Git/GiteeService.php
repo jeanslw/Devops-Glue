@@ -65,12 +65,12 @@ class GiteeService extends AbstractGitProvider
                 'message' => $response->getStatusCode() < 400 ? $this->i18n->trans('git.status_written') : $this->i18n->trans('git.writeback_failed'),
             ];
         } catch (ConnectException | ServerException $e) {
-            $this->logger?->warning('Gitee commit status 回写失败（服务不可达）', [
+            $this->logger?->warning('Gitee commit status writeback failed (service unreachable)', [
                 'repository' => $repository, 'sha' => $sha, 'error' => $e->getMessage(),
             ]);
             return ['success' => false, 'message' => $this->i18n->trans('git.writeback_unreachable', ['name' => 'Gitee'])];
         } catch (GuzzleException $e) {
-            $this->logger?->warning('Gitee commit status 回写失败', [
+            $this->logger?->warning('Gitee commit status writeback failed', [
                 'repository' => $repository, 'sha' => $sha, 'error' => $e->getMessage(),
             ]);
             $hint = $this->i18n->trans('git.gitee_no_commit_status_api');

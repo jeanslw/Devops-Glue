@@ -50,7 +50,7 @@ class ConcurrencyRegressionTest extends TestCase
 
         $pdo = new \PDO('sqlite:' . $this->dbFile);
         $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
-        $pdo->exec('PRAGMA journal_mode=WAL');
+        $pdo->exec('PRAGMA journal_mode=DELETE');
         $pdo->exec(
             'CREATE TABLE IF NOT EXISTS ' . AppConfig::TABLE_CACHE
             . ' (cache_key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER)'
@@ -458,6 +458,7 @@ class ConcurrencyRegressionTest extends TestCase
         $keyDir  = $this->workDir . '/oidc';
         mkdir($keyDir, 0777, true);
         $keyFile = $keyDir . '/oidc.key';
+        file_put_contents($keyFile . '.lock', '');
 
         $tasks = [];
         for ($w = 1; $w <= self::WORKERS_OIDC; $w++) {

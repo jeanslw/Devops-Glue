@@ -27,14 +27,14 @@ const ENV_MAP = [
 try {
     $pdo = Database::getPdo();
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：数据库初始化失败: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: database initialization failed: {$e->getMessage()}\n");
     exit(1);
 }
 
 try {
     (new \App\Service\Encryptor())->rawKey();
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：{$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: {$e->getMessage()}\n");
     exit(1);
 }
 
@@ -82,13 +82,13 @@ try {
         ['token', 'username', 'password']
     );
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：{$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: {$e->getMessage()}\n");
     exit(1);
 }
 
-echo "迁移完成：写入 " . ($migrated ? implode(', ', $migrated) : '（无）') . "，加密存量字段 {$encrypted} 个\n";
+echo "Migration complete: wrote " . ($migrated ? implode(', ', $migrated) : '(none)') . ", encrypted {$encrypted} existing fields\n";
 if ($skipped) {
-    echo "跳过：" . implode('；', $skipped) . "\n";
+    echo "Skipped: " . implode('; ', $skipped) . "\n";
 }
-echo "提示：确认无误后可从 config/app.env 删除这些连接键（应用此后只读 DB）。\n";
+echo "NOTE: after verification, remove these connection keys from config/app.env (the app reads only the DB afterwards).\n";
 exit(0);

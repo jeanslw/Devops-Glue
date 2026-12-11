@@ -21,7 +21,21 @@
     const STORAGE_KEY = 'dg_lang';
     const LANGS = { 'zh-CN': 'zh_CN', 'en': 'en' };
 
-    let currentLang = 'zh-CN';
+    function queryLang() {
+        var lang = new URLSearchParams(location.search).get('lang');
+        if (lang === 'zh-CN' || lang === 'zh_CN' || lang === 'zh') return 'zh-CN';
+        if (lang === 'en') return 'en';
+        return '';
+    }
+
+    function detectLang() {
+        var browser = (navigator.language || '').toLowerCase();
+        if (browser.indexOf('zh') === 0) return 'zh-CN';
+        if (browser.indexOf('en') === 0) return 'en';
+        return 'en';
+    }
+
+    let currentLang = queryLang() || detectLang();
     let messages = {};
     // 语言包就绪 Promise：_load 的 XHR 完成（成功或失败）后 resolve，
     // 供依赖 __.t() 的动态渲染（如监测页静态卡片）先 await，避免首次加载时显示翻译 key。
@@ -52,7 +66,7 @@
         },
 
         init: function (lang) {
-            lang = lang || localStorage.getItem(STORAGE_KEY) || 'zh-CN';
+            lang = lang || queryLang() || localStorage.getItem(STORAGE_KEY) || detectLang();
             if (!LANGS[lang]) lang = 'zh-CN';
             currentLang = lang;
             localStorage.setItem(STORAGE_KEY, lang);
@@ -118,6 +132,12 @@
                 var key = el.getAttribute('data-i18n-title');
                 var translated = self.t(key);
                 if (translated !== key) el.setAttribute('title', translated);
+            });
+            // data-i18n-content: 设置 meta content
+            document.querySelectorAll('[data-i18n-content]').forEach(function (el) {
+                var key = el.getAttribute('data-i18n-content');
+                var translated = self.t(key);
+                if (translated !== key) el.setAttribute('content', translated);
             });
             // 更新 <html lang>
             document.documentElement.lang = currentLang;

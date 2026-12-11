@@ -45,11 +45,11 @@ class ProviderRegistry
         foreach ($this->providers as $name => $def) {
             try {
                 if (($def['matcher'])($url)) {
-                    $this->logger?->debug("Git 平台检测: " . GitRemote::maskCredentials($url) . " → {$name}");
+                    $this->logger?->debug("Git platform detected: " . GitRemote::maskCredentials($url) . " → {$name}");
                     return $name;
                 }
             } catch (\Throwable $e) {
-                $this->logger?->warning("平台 {$name} 的匹配器抛出异常", [
+                $this->logger?->warning("matcher for platform {$name} threw an exception", [
                     'url'   => GitRemote::maskCredentials($url),
                     'error' => $e->getMessage(),
                 ]);
@@ -83,7 +83,7 @@ class ProviderRegistry
         try {
             return ($this->providers[$name]['factory'])();
         } catch (\Throwable $e) {
-            $this->logger?->error("创建 Git Provider 失败: {$name}", ['error' => $e->getMessage()]);
+            $this->logger?->error("Failed to create Git provider: {$name}", ['error' => $e->getMessage()]);
             throw new ApiException("Git 平台 {$name} 初始化失败: " . $e->getMessage(), 500);
         }
     }

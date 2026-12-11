@@ -27,14 +27,14 @@ use App\Service\OperationLogRepository;
 try {
     $pdo = Database::getPdo();
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：数据库初始化失败: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: database initialization failed: {$e->getMessage()}\n");
     exit(1);
 }
 
 $settings = new AppSettingRepository($pdo);
 
 if (!$settings->getApiAccessLogCleanupEnabled()) {
-    echo gmdate('Y-m-d H:i:s') . " - 审计日志清理：开关已关闭（后台「日志设置」），跳过\n";
+    echo gmdate('Y-m-d H:i:s') . " - audit log cleanup: disabled in admin log settings, skipped\n";
     exit(0);
 }
 
@@ -45,14 +45,14 @@ if ($retainDays < 1) {
         : (int) envVal('API_ACCESS_LOG_RETAIN_DAYS', (string) AppConfig::DEFAULT_API_ACCESS_LOG_RETAIN_DAYS);
 }
 if ($retainDays < 1) {
-    fwrite(STDERR, "错误：保留天数必须是 >= 1 的整数（收到：{$retainDays}）\n");
+    fwrite(STDERR, "ERROR: retention days must be an integer >= 1 (received: {$retainDays})\n");
     exit(1);
 }
 
 $lockName  = 'api-log-cleanup';
 $lockToken = Database::tryAcquireLock($lockName, 600);
 if ($lockToken === null) {
-    echo "跳过：已有另一实例在执行清理（分布式锁未获取）。\n";
+    echo "Skipped: another cleanup instance is running (distributed lock not acquired).\n";
     exit(0);
 }
 
@@ -65,7 +65,7 @@ try {
         . " ✓ 审计日志清理完成：保留 {$retainDays} 天，"
         . "删除 API 调用日志 {$deletedApi} 条、操作日志 {$deletedOps} 条\n";
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：审计日志清理失败: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: audit log cleanup failed: {$e->getMessage()}\n");
     $failed = true;
 } finally {
     Database::releaseLock($lockName, $lockToken);

@@ -46,7 +46,7 @@ class OperationLogRepository
                 $result,
             ]);
         } catch (\Throwable $e) {
-            \App\Helper\Log::error('[操作日志] 写入失败', ['action' => $action, 'error' => $e->getMessage()]);
+            \App\Helper\Log::error('operation-log: write failed', ['action' => $action, 'error' => $e->getMessage()]);
         }
     }
 
@@ -131,7 +131,7 @@ class OperationLogRepository
             $stmt->execute([gmdate('Y-m-d H:i:s', time() - $retainDays * 86400)]);
             return $stmt->rowCount();
         } catch (\Throwable $e) {
-            \App\Helper\Log::error('[操作日志] 清理失败', ['error' => $e->getMessage()]);
+            \App\Helper\Log::error('operation-log: cleanup failed', ['error' => $e->getMessage()]);
             return 0;
         }
     }

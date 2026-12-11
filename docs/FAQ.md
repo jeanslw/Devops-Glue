@@ -780,7 +780,7 @@ It means the application's own database account has no `CREATE` / `ALTER` privil
 
 ### Q: After upgrading, "Log Center → Deploy Logs" shows "not available / no data" — what now?
 
-- **Read the file log first**: `[部署日志] CD 端点不可用，部署日志审计降级为占位提示` ("CD endpoint unavailable, deploy-log audit degraded to a placeholder", written once per process); its context carries `reason` (the HTTP status, the exception message, or `CD_BASE_URL/CD_API_TOKEN 未配置`) and `url` (the endpoint CI expects, `/api/integration/deploy-logs`).
+- **Read the file log first**: `deploy-log: CD endpoint unavailable, deploy log audit degraded to a placeholder` (written once per process); its context carries `reason` (the HTTP status, the exception message, or `CD_BASE_URL/CD_API_TOKEN 未配置`) and `url` (the endpoint CI expects, `/api/integration/deploy-logs`).
 - **Most likely causes**: (1) `CD_BASE_URL` / `CD_API_TOKEN` are unset on the CI side — set them to CD's base URL and the matching inbound token (same value on both sides); (2) the endpoint returns non-200 — e.g. 401 when the token does not match, or 503 with an `error_key` (`errors.cd_not_enabled` / `errors.cd_not_deployed` / `errors.db_unavailable` / `errors.ci_contract_unreachable`) when CD itself cannot serve; (3) CD is unreachable or its response is not JSON. Check CD's own health before concluding there are no deploy records.
 - **It may also mean CD was never deployed**: the endpoint simply does not answer, and the page shows the same placeholder — expected behaviour (there are no deploy records to audit), nothing to do beyond configuring `CD_BASE_URL` / `CD_API_TOKEN`.
 - **Why it degrades instead of erroring**: deploy-log auditing is a side path, and an unreachable CD must not turn the admin UI into a 500; but so that "endpoint unreachable" is never misread as "CD has no data", the repository writes one warning log on the first failure so operators can locate it at a glance.
@@ -798,7 +798,7 @@ It means **at least one row failed while seeding RBAC** (permission definitions 
 
 How to diagnose:
 
-1. Search the file log for `seedRbac 部分失败：种子未播全` — `sample` carries the first 5 failures (step, key, real error);
+1. Search the file log for `seedRbac: partially failed, seed data incomplete` — `sample` carries the first 5 failures (step, key, real error);
 2. In "Log Center → Operation Log", filter by action `rbac_seed_failed` (`detail.sample` has the same content; deduplicated for 10 minutes so retries do not spam it).
 
 Typical causes: the table was changed by hand to disagree with the code (a dropped column, an added `NOT NULL`), insufficient database privileges, or a lock timeout. Fix the root cause and restart (or run `php cli/migrate.php`); a successful retry advances the marker normally and leaves a `schema_upgrade` / `schema_init` row in the operation log.

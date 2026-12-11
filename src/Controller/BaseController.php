@@ -212,6 +212,7 @@ class BaseController
             }
             break;
         }
+        $message = $this->i18n->translateApiMessage($message, $this->requestLocale !== '' ? $this->requestLocale : null);
         $response->getBody()->write((string) json_encode(array_merge(['code' => $code, 'message' => $message], $extra)));
         return $response->withStatus($code)->withHeader('Content-Type', 'application/json');
     }

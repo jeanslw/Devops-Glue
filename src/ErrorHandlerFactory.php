@@ -21,6 +21,7 @@ class ErrorHandlerFactory
      * @param callable $isApiRequest 判断是否 API 请求
      * @param array<string,array<int,string>> $errorMessages 友好错误文案（语言 => 状态码 => 文案）
      * @param callable $resolveErrorLocale 错误页面语言检测
+     * @param callable $translateApiMessage API 文案翻译
      * @param ResponseFactoryInterface $responseFactory
      */
     public static function register(
@@ -29,10 +30,11 @@ class ErrorHandlerFactory
         callable $isApiRequest,
         array $errorMessages,
         callable $resolveErrorLocale,
+        callable $translateApiMessage,
         ResponseFactoryInterface $responseFactory
     ): void {
 
-        $errorMiddleware->setDefaultErrorHandler(function ($request, $exception, $displayErrorDetails) use ($isApiRequest, $errorMessages, $resolveErrorLocale, $responseFactory) {
+        $errorMiddleware->setDefaultErrorHandler(function ($request, $exception, $displayErrorDetails) use ($isApiRequest, $errorMessages, $resolveErrorLocale, $translateApiMessage, $responseFactory) {
             $response = $responseFactory->createResponse();
             $code = 500;
             $message = null;
@@ -51,6 +53,7 @@ class ErrorHandlerFactory
             $lang = $resolveErrorLocale($request);
 
             $finalMessage = $message ?? ($errorMessages[$lang][$code] ?? $errorMessages[$lang][500]);
+            $finalMessage = $translateApiMessage($finalMessage, $lang);
 
             if ($isApiRequest($request)) {
                 $payload = ['code' => $code, 'message' => $finalMessage];
@@ -84,11 +87,12 @@ class ErrorHandlerFactory
         ];
 
         foreach ($httpExceptions as $exceptionClass => $statusCode) {
-            $errorMiddleware->setErrorHandler($exceptionClass, function ($request, $exception, $displayErrorDetails) use ($isApiRequest, $errorMessages, $resolveErrorLocale, $statusCode, $responseFactory) {
+            $errorMiddleware->setErrorHandler($exceptionClass, function ($request, $exception, $displayErrorDetails) use ($isApiRequest, $errorMessages, $resolveErrorLocale, $translateApiMessage, $statusCode, $responseFactory) {
                 $response = $responseFactory->createResponse();
                 self::logServerError($request, $exception instanceof \Throwable ? $exception : null, $statusCode);
                 $lang = $resolveErrorLocale($request);
                 $message = $errorMessages[$lang][$statusCode] ?? $errorMessages[$lang][500];
+                $message = $translateApiMessage($message, $lang);
 
                 if ($isApiRequest($request)) {
                     $payload = ['code' => $statusCode, 'message' => $message];

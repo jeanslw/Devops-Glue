@@ -43,9 +43,9 @@ final class HealthzController
             }
         } catch (\Throwable $e) {
             if ($connected) {
-                Log::error('healthz: 数据库已连接但版本状态不可读（库未初始化？）', ['error' => $e->getMessage()]);
+                Log::error('healthz: database connected but version status is unreadable (schema not initialized?)', ['error' => $e->getMessage()]);
             } else {
-                Log::error('healthz: 数据库连接失败', ['error' => $e->getMessage()]);
+                Log::error('healthz: database connection failed', ['error' => $e->getMessage()]);
             }
         }
 

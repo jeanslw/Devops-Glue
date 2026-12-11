@@ -28,7 +28,7 @@ use GuzzleHttp\Client;
 try {
     $pdo = Database::getPdo();
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：数据库初始化失败: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: database initialization failed: {$e->getMessage()}\n");
     exit(1);
 }
 
@@ -39,7 +39,7 @@ try {
     $cleanupEnabled = false;
 }
 if (!$cleanupEnabled) {
-    echo "跳过：后台「清理过期 tag」开关未开启（stale_tag_cleanup_enabled=0）。\n";
+    echo "Skipped: stale tag cleanup is disabled in admin settings (stale_tag_cleanup_enabled=0).\n";
     exit(0);
 }
 
@@ -79,14 +79,14 @@ if ($registryUrl !== '') {
 }
 
 if ($registry === null) {
-    echo "跳过：镜像仓库未配置（平台连接 URL 为空），ci_pipeline_artifacts 未做清理。\n";
+    echo "Skipped: registry is not configured (empty platform connection URL); ci_pipeline_artifacts was not cleaned.\n";
     exit(0);
 }
 
 $lockName  = 'tag-cleanup';
 $lockToken = Database::tryAcquireLock($lockName, 600);
 if ($lockToken === null) {
-    echo "跳过：已有另一实例在执行清理（分布式锁未获取）。\n";
+    echo "Skipped: another cleanup instance is running (distributed lock not acquired).\n";
     exit(0);
 }
 
@@ -94,10 +94,10 @@ $failed = false;
 try {
     $svc  = new PipelineTagService($pdo, $registry);
     $stat = $svc->cleanupStaleTags();
-    echo "✓ 清理完成：删除 {$stat['deleted']} 条"
+    echo "OK: cleanup complete, deleted {$stat['deleted']} rows"
         . "（核对 {$stat['checked']} / 镜像仓库不可达跳过 {$stat['unreachable']} / 空 registry_repository 或 tag 跳过 {$stat['unverifiable']}）\n";
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：清理失败: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: cleanup failed: {$e->getMessage()}\n");
     $failed = true;
 } finally {
     Database::releaseLock($lockName, $lockToken);

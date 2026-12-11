@@ -80,12 +80,12 @@ class GitCodeService extends AbstractGitProvider
                 'message' => $response->getStatusCode() < 400 ? $this->i18n->trans('git.status_written') : $this->i18n->trans('git.writeback_failed'),
             ];
         } catch (ConnectException | ServerException $e) {
-            $this->logger?->warning('GitCode commit status 回写失败（服务不可达）', [
+            $this->logger?->warning('GitCode commit status writeback failed (service unreachable)', [
                 'repository' => $repository, 'sha' => $sha, 'error' => $e->getMessage(),
             ]);
             return ['success' => false, 'message' => $this->i18n->trans('git.writeback_unreachable', ['name' => 'GitCode'])];
         } catch (GuzzleException $e) {
-            $this->logger?->warning('GitCode commit status 回写失败', [
+            $this->logger?->warning('GitCode commit status writeback failed', [
                 'repository' => $repository, 'sha' => $sha, 'error' => $e->getMessage(),
             ]);
             return ['success' => false, 'message' => $this->i18n->trans('git.writeback_failed') . ': ' . $e->getMessage()];

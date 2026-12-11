@@ -50,7 +50,7 @@ class JenkinsBuildProvider implements BuildProviderInterface
             }
             return $result;
         } catch (\Exception $e) {
-            $this->logger?->error('Jenkins build 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Jenkins build query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             $this->throwJenkinsError($projectId, $e);
         }
     }
@@ -61,7 +61,7 @@ class JenkinsBuildProvider implements BuildProviderInterface
         try {
             $status = $this->jenkins->getBuildStatus($projectId, $pipelineId);
         } catch (\Exception $e) {
-            $this->logger?->error('Jenkins build 状态查询失败', ['project' => $projectId, 'build' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Jenkins build status query failed', ['project' => $projectId, 'build' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Jenkins');
         }
         return [[
@@ -80,7 +80,7 @@ class JenkinsBuildProvider implements BuildProviderInterface
         try {
             return $this->jenkins->getConsoleOutput($projectId, $jobId);
         } catch (\Exception $e) {
-            $this->logger?->error('Jenkins console 查询失败', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Jenkins console query failed', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Jenkins');
         }
     }
@@ -156,7 +156,7 @@ class JenkinsBuildProvider implements BuildProviderInterface
                 'message'   => $result['message'] ?? $this->i18n->trans('build.jenkins_triggered'),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('Jenkins trigger 失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Jenkins trigger failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Jenkins');
         }
     }
@@ -223,7 +223,7 @@ class JenkinsBuildProvider implements BuildProviderInterface
             }
             return $result;
         } catch (\Exception $e) {
-            $this->logger?->error('Jenkins parameters 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Jenkins parameters query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             $this->throwJenkinsError($projectId, $e);
         }
     }
@@ -237,7 +237,7 @@ class JenkinsBuildProvider implements BuildProviderInterface
         try {
             return $this->git->getBranchesForJob($projectId);
         } catch (\Exception $e) {
-            $this->logger?->warning('Git 分支查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->warning('Git branch query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Jenkins');
         }
     }

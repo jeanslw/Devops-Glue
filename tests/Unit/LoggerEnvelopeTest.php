@@ -77,4 +77,12 @@ class LoggerEnvelopeTest extends TestCase
         $entry = $this->lastEntry();
         $this->assertSame('explicit', $entry['request_id']);
     }
+
+    public function testTimestampUsesUtcIso8601(): void
+    {
+        (new Logger($this->dir, 'debug', 0))->error('boom');
+
+        $entry = $this->lastEntry();
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $entry['timestamp']);
+    }
 }

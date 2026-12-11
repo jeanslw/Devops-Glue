@@ -21,7 +21,7 @@ use App\Service\OperationLogRepository;
 $force = in_array('--force', $_SERVER['argv'] ?? [], true);
 
 if (!$force && !in_array(envVal('DB_BACKUP_ENABLED', '0'), ['1', 'true', 'on', 'yes'], true)) {
-    echo gmdate('Y-m-d H:i:s') . " - 备份：未启用（DB_BACKUP_ENABLED 未设为 1），跳过\n";
+    echo gmdate('Y-m-d H:i:s') . " - backup: disabled (DB_BACKUP_ENABLED is not 1), skipped\n";
     exit(0);
 }
 
@@ -35,7 +35,7 @@ try {
         : '';
 
     if ($warning !== '') {
-        echo gmdate('Y-m-d H:i:s') . " ⚠ 备份权限告警: {$warning}\n";
+        echo gmdate('Y-m-d H:i:s') . " WARNING: backup permission warning: {$warning}\n";
         (new OperationLogRepository($pdo))->record(
             'system',
             'backup_database',
@@ -47,20 +47,20 @@ try {
         );
     }
 
-    echo gmdate('Y-m-d H:i:s') . " ✓ 备份完成（CI / CD 分离）\n";
+    echo gmdate('Y-m-d H:i:s') . " OK: backup complete (CI / CD separated)\n";
     foreach ($files as $f) {
         $total = array_sum($f['counts']);
         $label = $f['mode'] === 'cd' ? 'CD' : 'CI';
-        echo "  [{$label}] {$f['name']} (mode={$f['mode']} | 表数: " . count($f['counts']) . " | 总行数: {$total})\n";
+        echo "  [{$label}] {$f['name']} (mode={$f['mode']} | tables: " . count($f['counts']) . " | rows: {$total})\n";
         foreach ($f['counts'] as $t => $c) {
-            echo "      {$t}: {$c} 行\n";
+            echo "      {$t}: {$c} rows\n";
         }
     }
     if (count($files) === 1) {
-        echo "  [CD] 库中无 cd_* 表，跳过（未启用 CD 共享库）\n";
+        echo "  [CD] no cd_* tables found, skipped (CD shared database not enabled)\n";
     }
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：备份失败: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: backup failed: {$e->getMessage()}\n");
     exit(1);
 }
 exit(0);

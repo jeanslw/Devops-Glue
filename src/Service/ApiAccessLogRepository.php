@@ -52,7 +52,7 @@ class ApiAccessLogRepository
                 (int)($entry['duration_ms'] ?? 0),
             ]);
         } catch (\Throwable $e) {
-            Log::error('[API调用日志] 写入失败', ['error' => $e->getMessage()]);
+            Log::error('api-access-log: write failed', ['error' => $e->getMessage()]);
         }
     }
 
@@ -141,7 +141,7 @@ class ApiAccessLogRepository
                 'items'       => array_values($items),
             ];
         } catch (\Throwable $e) {
-            Log::error('[API调用日志] 查询失败', ['error' => $e->getMessage()]);
+            Log::error('api-access-log: query failed', ['error' => $e->getMessage()]);
             return ['total' => 0, 'page' => $page, 'per_page' => $perPage, 'total_pages' => 1, 'items' => []];
         }
     }
@@ -180,7 +180,7 @@ class ApiAccessLogRepository
             $stmt->execute([gmdate('Y-m-d H:i:s', time() - $retainDays * 86400)]);
             return $stmt->rowCount();
         } catch (\Throwable $e) {
-            Log::error('[API调用日志] 清理失败', ['error' => $e->getMessage()]);
+            Log::error('api-access-log: cleanup failed', ['error' => $e->getMessage()]);
             return 0;
         }
     }

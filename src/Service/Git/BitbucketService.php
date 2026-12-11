@@ -65,7 +65,7 @@ class BitbucketService extends AbstractGitProvider
     {
         [$workspace, $slug] = $this->splitOwnerRepo($repository);
         if ($workspace === '' || $slug === '') {
-            $this->logger?->warning('Bitbucket 仓库路径解析失败', ['repository' => $repository]);
+            $this->logger?->warning('Bitbucket repository path parsing failed', ['repository' => $repository]);
             return [];
         }
         return $this->paginatedList(

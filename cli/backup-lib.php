@@ -84,7 +84,7 @@ function backupConnect(): array
     try {
         $pdo = Database::createPdo();
     } catch (\Throwable $e) {
-        fwrite(STDERR, "错误：数据库连接失败（driver=" . Database::driver() . "）: {$e->getMessage()}\n");
+        fwrite(STDERR, "ERROR: database connection failed (driver=" . Database::driver() . "): {$e->getMessage()}\n");
         exit(1);
     }
     return [Database::driver(), $pdo];

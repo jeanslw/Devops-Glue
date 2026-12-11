@@ -167,7 +167,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
         try {
             $res = $this->request('GET', $path, [], ['Accept' => $accept]);
         } catch (\Throwable $e) {
-            $this->logger?->warning('registry 获取 manifest 失败', ['repository' => $repository, 'tag' => $tag, 'error' => $e->getMessage()]);
+            $this->logger?->warning('registry manifest fetch failed', ['repository' => $repository, 'tag' => $tag, 'error' => $e->getMessage()]);
             return $base;
         }
 
@@ -207,7 +207,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
                         }
                     }
                 } catch (\Throwable $e) {
-                    $this->logger?->warning('registry 获取子 manifest 失败', ['digest' => $target, 'error' => $e->getMessage()]);
+                    $this->logger?->warning('registry child manifest fetch failed', ['digest' => $target, 'error' => $e->getMessage()]);
                 }
             }
         }
@@ -342,7 +342,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
                 'http_errors' => false,
             ]);
         } catch (\Throwable $e) {
-            $this->logger?->warning('镜像仓库请求失败', ['uri' => $uri, 'error' => $e->getMessage()]);
+            $this->logger?->warning('registry request failed', ['uri' => $uri, 'error' => $e->getMessage()]);
             throw new \RuntimeException('镜像仓库不可用：' . $e->getMessage(), 0, $e);
         }
 
@@ -358,14 +358,14 @@ class DockerRegistryProvider implements RegistryProviderInterface
                         'http_errors' => false,
                     ]);
                 } catch (\Throwable $e) {
-                    $this->logger?->warning('镜像仓库鉴权后重试失败', ['uri' => $uri, 'error' => $e->getMessage()]);
+                    $this->logger?->warning('registry retry after authentication failed', ['uri' => $uri, 'error' => $e->getMessage()]);
                     throw new \RuntimeException('镜像仓库不可用：' . $e->getMessage(), 0, $e);
                 }
             }
         }
 
         if ($res->getStatusCode() >= 500) {
-            $this->logger?->warning('镜像仓库服务端异常', ['uri' => $uri, 'http_code' => $res->getStatusCode()]);
+            $this->logger?->warning('registry server error', ['uri' => $uri, 'http_code' => $res->getStatusCode()]);
             throw new \RuntimeException('镜像仓库服务端异常（HTTP ' . $res->getStatusCode() . '）');
         }
 
@@ -403,7 +403,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
         // P2 #7：Bearer realm 主机必须与 registry 主机同源，避免恶意 registry 把 Basic 凭据诱导转发到任意主机
         $realmHost = (string) parse_url($realm, PHP_URL_HOST);
         if ($registryHost === '' || $realmHost === '' || $realmHost !== $registryHost) {
-            $this->logger?->warning('Bearer realm 主机与 registry 主机不一致，拒绝转发凭据', ['realm' => $realm, 'registry_host' => $registryHost]);
+            $this->logger?->warning('Bearer realm host does not match registry host; credentials not forwarded', ['realm' => $realm, 'registry_host' => $registryHost]);
             return false;
         }
 
@@ -412,7 +412,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
 
         $realmScheme = strtolower((string) parse_url($realm, PHP_URL_SCHEME));
         if ($this->registryScheme() === 'https' && $realmScheme !== 'https') {
-            $this->logger?->warning('镜像仓库 token realm 协议校验失败，拒绝转发凭据', ['realm' => $realm]);
+            $this->logger?->warning('registry token realm scheme validation failed; credentials not forwarded', ['realm' => $realm]);
             return false;
         }
 
@@ -432,11 +432,11 @@ class DockerRegistryProvider implements RegistryProviderInterface
         try {
             $res = $this->client->request('GET', $realm, $options);
         } catch (\Throwable $e) {
-            $this->logger?->warning('镜像仓库 token 获取失败', ['realm' => $realm, 'error' => $e->getMessage()]);
+            $this->logger?->warning('registry token fetch failed', ['realm' => $realm, 'error' => $e->getMessage()]);
             return false;
         }
         if ($res->getStatusCode() !== 200) {
-            $this->logger?->warning('镜像仓库 token 端点返回非 200', ['realm' => $realm, 'http_code' => $res->getStatusCode()]);
+            $this->logger?->warning('registry token endpoint returned non-200', ['realm' => $realm, 'http_code' => $res->getStatusCode()]);
             return false;
         }
 
@@ -561,7 +561,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
         }
 
         if ($last !== null) {
-            $this->logger?->warning('镜像仓库仓库目录分页达到上限，存在未获取的仓库', [
+            $this->logger?->warning('registry catalog pagination reached the limit; some repositories were not fetched', [
                 'max_pages' => self::MAX_PAGES,
                 'total'     => count($all),
             ]);
