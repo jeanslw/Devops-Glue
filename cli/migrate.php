@@ -97,7 +97,7 @@ function ciBuildTagCacheMigrateKey(\PDO $pdo, string $driver): void
         $oldName = $old->fetchColumn();
         if ($oldName !== false) {
             $pdo->exec("ALTER TABLE `{$table}` DROP INDEX `{$oldName}`");
-            echo "  [✓] 已删除 ci_build_tag_cache 旧唯一索引 `{$oldName}`（单列 sha）\n";
+            echo "  [OK] dropped legacy unique index `{$oldName}` on ci_build_tag_cache (single-column sha)\n";
         }
         $has = $pdo->prepare(
             "SELECT 1 FROM information_schema.STATISTICS
@@ -108,9 +108,9 @@ function ciBuildTagCacheMigrateKey(\PDO $pdo, string $driver): void
         $has->execute([$table]);
         if ($has->fetchColumn() === false) {
             $pdo->exec("ALTER TABLE `{$table}` ADD UNIQUE KEY `uq_build_tag_cache` (`provider`, `project_id`, `pipeline_id`)");
-            echo "  [✓] 已添加 ci_build_tag_cache 复合唯一键 uq_build_tag_cache (provider, project_id, pipeline_id)\n";
+            echo "  [OK] added composite unique key uq_build_tag_cache (provider, project_id, pipeline_id) on ci_build_tag_cache\n";
         } else {
-            echo "  [-] ci_build_tag_cache 复合唯一键已存在，跳过\n";
+            echo "  [--] ci_build_tag_cache composite unique key already exists, skipped\n";
         }
         return;
     }
@@ -139,7 +139,7 @@ function ciBuildTagCacheMigrateKey(\PDO $pdo, string $driver): void
         WHERE t.id = (SELECT MAX(id) FROM `{$table}` WHERE provider = t.provider AND project_id = t.project_id AND pipeline_id = t.pipeline_id)");
     $pdo->exec("DROP TABLE `{$table}`");
     $pdo->exec("ALTER TABLE `{$table}_new` RENAME TO `{$table}`");
-    echo "  [✓] 已重建 ci_build_tag_cache，唯一键改为 (provider, project_id, pipeline_id)（重复行按最新保留）\n";
+    echo "  [OK] rebuilt ci_build_tag_cache with unique key (provider, project_id, pipeline_id) (newest duplicate kept)\n";
 }
 
 /**
@@ -166,10 +166,10 @@ function ciPipelineArtifactsEnsureDigestColumn(\PDO $pdo, string $driver, string
     }
     if ($driver === 'mysql') {
         $pdo->exec("ALTER TABLE `{$table}` ADD COLUMN digest VARCHAR(255) DEFAULT NULL");
-        echo "  [✓] 已添加 ci_pipeline_artifacts.digest 列 (MySQL)\n";
+        echo "  [OK] added ci_pipeline_artifacts.digest column (MySQL)\n";
     } else {
         $pdo->exec("ALTER TABLE `{$table}` ADD COLUMN digest TEXT DEFAULT NULL");
-        echo "  [✓] 已添加 ci_pipeline_artifacts.digest 列 (SQLite)\n";
+        echo "  [OK] added ci_pipeline_artifacts.digest column (SQLite)\n";
     }
 }
 
@@ -182,7 +182,7 @@ function ciPipelineArtifactsBackfillDigests(\PDO $pdo, bool $dryRun, int $limit)
 {
     $table = \App\Config\AppConfig::TABLE_PIPELINE_ARTIFACTS;
     if (!\App\Service\Database::tableExists($pdo, $table)) {
-        echo "  [-] ci_pipeline_artifacts 表不存在，跳过 digest 回填\n";
+        echo "  [--] ci_pipeline_artifacts table not found, skipped digest backfill\n";
         return;
     }
     $driver = \App\Service\Database::driver();
@@ -230,7 +230,7 @@ function ciPipelineArtifactsBackfillDigests(\PDO $pdo, bool $dryRun, int $limit)
     }
 
     if ($registry === null) {
-        echo "  [-] 镜像仓库未配置（平台连接 URL 为空），跳过 digest 回填\n";
+        echo "  [--] registry not configured (empty platform connection URL), skipped digest backfill\n";
         return;
     }
 
@@ -244,14 +244,14 @@ function ciPipelineArtifactsBackfillDigests(\PDO $pdo, bool $dryRun, int $limit)
     $rows = $pdo->query($sql)->fetchAll();
     $total = count($rows);
     if ($dryRun) {
-        echo "  [-] ci_pipeline_artifacts 待回填 digest 行数: {$total}（dry-run 不发起仓库解析）\n";
+        echo "  [--] ci_pipeline_artifacts rows pending digest backfill: {$total} (dry-run does not query the registry)\n";
         return;
     }
 
     $updated = 0;
     $skipped = 0;
     $failed  = 0;
-    echo "待回填 digest 行数: {$total}\n";
+    echo "Rows pending digest backfill: {$total}\n";
     $updateStmt = $pdo->prepare(
         'UPDATE ' . $table . ' SET digest = ?, updated_at = ' . \App\Service\Database::sqlNow() . ' WHERE id = ?'
     );
@@ -276,21 +276,21 @@ function ciPipelineArtifactsBackfillDigests(\PDO $pdo, bool $dryRun, int $limit)
             }
         } catch (\Throwable $e) {
             $failed++;
-            fwrite(STDERR, "失败 id={$id} {$repo}:{$tag} — {$e->getMessage()}\n");
+            fwrite(STDERR, "FAILED id={$id} {$repo}:{$tag} - {$e->getMessage()}\n");
             continue;
         }
 
         if ($digest === '') {
             $skipped++;
-            echo "跳过 id={$id} {$repo}:{$tag}（仓库无此 tag 或无 digest）\n";
+            echo "Skipped id={$id} {$repo}:{$tag} (tag absent or digest missing in registry)\n";
             continue;
         }
 
         $updateStmt->execute([$digest, $id]);
         $updated++;
-        echo "已更新 id={$id} {$repo}:{$tag} → {$digest}\n";
+        echo "Updated id={$id} {$repo}:{$tag} -> {$digest}\n";
     }
-    echo "digest 回填完成：updated={$updated} skipped={$skipped} failed={$failed} total={$total}\n";
+    echo "digest backfill complete: updated={$updated} skipped={$skipped} failed={$failed} total={$total}\n";
 }
 
 // ── 参数解析 ──
@@ -302,15 +302,15 @@ foreach (array_slice($_SERVER['argv'] ?? [], 1) as $arg) {
     } elseif (str_starts_with($arg, '--limit=')) {
         $limit = max(0, (int) substr($arg, 8));
     } elseif ($arg === '--help' || $arg === '-h') {
-        echo "用法：php cli/migrate.php [--dry-run|-n] [--limit=N] [-h|--help]\n"
-            . "  （无参数）   执行迁移：建缺失表 + 补列 + 索引 + 种子 + 自检 + 标记 schema 当前\n"
-            . "  --dry-run    只读预检：打印将补的表/列与版本状态，不写库\n"
-            . "  --limit=N    仅回填前 N 条缺失镜像摘要（digest）的行，0=不限制\n"
-            . "  -h,--help    显示本帮助\n"
-            . "退出码：0=完成/无需迁移；2=dry-run 判定需要迁移；1=致命错误\n";
+        echo "Usage: php cli/migrate.php [--dry-run|-n] [--limit=N] [-h|--help]\n"
+            . "  (no args)    run migration: create missing tables + add columns + indexes + seed + self-check + mark schema current\n"
+            . "  --dry-run    read-only precheck: print pending tables/columns and version status, no writes\n"
+            . "  --limit=N    backfill only the first N rows missing an image digest, 0=unlimited\n"
+            . "  -h,--help    show this help\n"
+            . "Exit codes: 0=complete/no migration needed; 2=dry-run found pending migration; 1=fatal error\n";
         exit(0);
     } else {
-        fwrite(STDERR, "错误：无法识别的参数 {$arg}\n用法：php cli/migrate.php [--dry-run|-n] [--limit=N] [-h|--help]\n");
+        fwrite(STDERR, "ERROR: unknown argument {$arg}\nUsage: php cli/migrate.php [--dry-run|-n] [--limit=N] [-h|--help]\n");
         exit(1);
     }
 }
@@ -319,9 +319,9 @@ $drift = Database::schemaListDrift();
 if (!$drift['ok']) {
     fwrite(
         STDERR,
-        '⚠️ 警告：Schema 探测清单与 AppConfig 表常量不一致：' . implode(', ', $drift['tables']) . "\n"
-        . "         影响：后台「数据管理 → 数据表清单」与 /healthz 的 tables_missing 会漏报这些表。\n"
-        . "         处置：在 Database::schemaTables() 补上缺失的应用表（或核对手写/被排除项），并同步 AppConfig。\n"
+        'WARNING: schema probe list does not match AppConfig table constants: ' . implode(', ', $drift['tables']) . "\n"
+        . "         Impact: admin table list and /healthz tables_missing will omit these tables.\n"
+        . "         Action: add the missing tables to Database::schemaTables() (or verify manual/excluded entries) and sync AppConfig.\n"
     );
 }
 
@@ -331,7 +331,7 @@ if ($dryRun) {
         $status  = Database::schemaStatus();
         $pending = Database::pendingChanges($pdo);
     } catch (\Throwable $e) {
-        fwrite(STDERR, "错误：预检失败（无法连接或读取库结构）: {$e->getMessage()}\n");
+        fwrite(STDERR, "ERROR: precheck failed (cannot connect or read schema): {$e->getMessage()}\n");
         exit(1);
     }
 
@@ -348,25 +348,25 @@ if ($dryRun) {
     $pendingCount   = count($missingTables) + $columnCount + count($safeMismatch) + ($btcNeeded ? 1 : 0);
     $needsMigration = $pendingCount > 0 || !$status['is_current'];
 
-    echo "（dry-run 只读预检：不建表、不写数据）\n";
+    echo "(dry-run read-only precheck: no table creation, no writes)\n";
     echo 'driver=' . $status['driver']
         . ', app_version=' . $status['app_version']
-        . ', schema_version=' . ($status['schema_version'] ?? '(未标记)')
-        . ', schema_current=' . ($status['is_current'] ? '是' : '否') . "\n";
-    echo '将补的表（' . count($missingTables) . '）：'
-        . ($missingTables === [] ? "无\n" : "\n  - " . implode("\n  - ", $missingTables) . "\n");
+        . ', schema_version=' . ($status['schema_version'] ?? '(unmarked)')
+        . ', schema_current=' . ($status['is_current'] ? 'yes' : 'no') . "\n";
+    echo 'Tables to add (' . count($missingTables) . '): '
+        . ($missingTables === [] ? "none\n" : "\n  - " . implode("\n  - ", $missingTables) . "\n");
     if ($columnCount === 0) {
-        echo "将补的列（0）：无\n";
+        echo "Columns to add (0): none\n";
     } else {
-        echo "将补的列（{$columnCount}）：\n";
+        echo "Columns to add ({$columnCount}):\n";
         foreach ($missingColumns as $table => $columns) {
             echo "  - {$table}: " . implode(', ', $columns) . "\n";
         }
     }
-    echo "ci_build_tag_cache 唯一键："
+    echo "ci_build_tag_cache unique key: "
         . ($btcNeeded
-            ? "需由「单列 sha」迁移为「(provider, project_id, pipeline_id)」\n"
-            : "已是最新（(provider, project_id, pipeline_id)），无需迁移\n");
+            ? "needs migration from single-column sha to (provider, project_id, pipeline_id)\n"
+            : "already current ((provider, project_id, pipeline_id)), no migration needed\n");
     // ci_pipeline_artifacts.digest 回填预检
     $digestTable = \App\Config\AppConfig::TABLE_PIPELINE_ARTIFACTS;
     if (\App\Service\Database::tableExists($pdo, $digestTable)) {
@@ -374,35 +374,35 @@ if ($dryRun) {
             $digestTodo = (int) $pdo->query(
                 "SELECT COUNT(*) FROM `{$digestTable}` WHERE (digest IS NULL OR digest = '') AND tag != '' AND repository != ''"
             )->fetchColumn();
-            echo "ci_pipeline_artifacts 镜像摘要(digest)：列已存在，待回填行数 {$digestTodo}\n";
+            echo "ci_pipeline_artifacts digest: column exists, {$digestTodo} rows pending backfill\n";
         } else {
-            echo "ci_pipeline_artifacts 镜像摘要(digest)：列缺失，迁移将补列并回填\n";
+            echo "ci_pipeline_artifacts digest: column missing, migration will add it and backfill\n";
         }
     } else {
-        echo "ci_pipeline_artifacts：表不存在，跳过 digest 回填\n";
+        echo "ci_pipeline_artifacts: table not found, skipped digest backfill\n";
     }
-    echo "（注：索引与一次性数据搬迁随迁移幂等执行，不在此报告中）\n";
+    echo "(Note: indexes and one-time data moves run idempotently during migration and are not listed here)\n";
     if ($safeMismatch === []) {
-        echo "将对齐的列类型（0）：无\n";
+        echo "Column types to align (0): none\n";
     } else {
-        echo "将对齐的列类型（" . count($safeMismatch) . "，仅安全扩容 MODIFY）：\n";
+        echo "Column types to align (" . count($safeMismatch) . ", safe widening MODIFY only):\n";
         foreach ($safeMismatch as $d) {
             echo "  - {$d['table']}.{$d['column']}: {$d['actual']} → {$d['expected']}\n";
         }
     }
     foreach ($unsafeMismatch as $d) {
-        fwrite(STDERR, "⚠️ 不可自动修复的列漂移（需人工评估，迁移不会改动）："
+        fwrite(STDERR, "WARNING: column drift cannot be auto-repaired (manual review required, migration leaves it unchanged):"
             . "{$d['table']}.{$d['column']} {$d['actual']} → {$d['expected']}\n");
     }
 
     if (!$needsMigration) {
-        echo "结论：库结构与版本标记均与当前代码一致，无需迁移。\n";
+        echo "Conclusion: schema and version marker match the current code, no migration needed.\n";
         exit(0);
     }
-    echo '结论：需要迁移（结构待补 ' . $pendingCount . ' 项；版本标记'
-        . ($status['is_current'] ? '已对齐' : '未对齐（' . ($status['schema_version'] ?? '无记录') . ' → ' . AppConfig::APP_VERSION . '）')
-        . "）。\n";
-    echo "      确认后执行：php cli/migrate.php（去掉 --dry-run）\n";
+    echo 'Conclusion: migration needed (' . $pendingCount . ' pending schema items; version marker'
+        . ($status['is_current'] ? 'aligned' : 'not aligned (' . ($status['schema_version'] ?? 'no record') . ' -> ' . AppConfig::APP_VERSION . '）')
+        . ").\n";
+    echo "      To apply, run: php cli/migrate.php (without --dry-run)\n";
     exit(2);
 }
 
@@ -410,7 +410,7 @@ try {
     $pdo    = Database::connect();
     $before = Database::schemaStatus()['schema_version'];
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：数据库不可用: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: database unavailable: {$e->getMessage()}\n");
     exit(1);
 }
 
@@ -428,11 +428,11 @@ $recordMigration = static function (string $result, array $detail) use ($pdo, $b
 
 $printTableLog = static function (array $log): void {
     if ($log === []) {
-        echo "建表过程：无（表均已存在，无需 CREATE）\n";
+        echo "Table creation: none (all tables already exist, no CREATE needed)\n";
         return;
     }
     foreach ($log as $row) {
-        $line = '  [' . (!empty($row['ok']) ? '✓ 成功' : '✗ 失败') . '] ' . $row['table'];
+        $line = '  [' . (!empty($row['ok']) ? 'OK' : 'FAIL') . '] ' . $row['table'];
         if (!empty($row['error'])) {
             $line .= ' — ' . $row['error'];
         }
@@ -447,16 +447,16 @@ try {
     if (ciBuildTagCacheNeedsKeyMigration($pdo, $driver)) {
         ciBuildTagCacheMigrateKey($pdo, $driver);
     } else {
-        echo "  [-] ci_build_tag_cache 唯一键已是 (provider, project_id, pipeline_id)，无需迁移\n";
+        echo "  [--] ci_build_tag_cache unique key is already (provider, project_id, pipeline_id), no migration needed\n";
     }
     // 本次发布额外数据回填：ci_pipeline_artifacts.digest 从镜像仓库按 repository+tag 解析（幂等）
     try {
         ciPipelineArtifactsBackfillDigests($pdo, false, $limit);
     } catch (\Throwable $e) {
-        fwrite(STDERR, "警告：digest 回填失败（不影响已完成的表结构迁移）: {$e->getMessage()}\n");
+        fwrite(STDERR, "WARNING: digest backfill failed (completed schema migration is unaffected): {$e->getMessage()}\n");
     }
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：数据库迁移失败: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: database migration failed: {$e->getMessage()}\n");
     $printTableLog(Database::lastTableBuildLog());
     $recordMigration('failure', ['error' => $e->getMessage()]);
     exit(1);
@@ -469,15 +469,15 @@ foreach ($status['tables'] as $table => $exists) {
     }
 }
 if ($missing !== []) {
-    fwrite(STDERR, '错误：迁移后仍缺失数据表: ' . implode(', ', $missing) . "\n");
-    $recordMigration('failure', ['error' => '迁移后仍缺失数据表', 'missing_tables' => $missing]);
+    fwrite(STDERR, 'ERROR: tables still missing after migration: ' . implode(', ', $missing) . "\n");
+    $recordMigration('failure', ['error' => 'tables still missing after migration', 'missing_tables' => $missing]);
     exit(1);
 }
 
 $recordMigration('success', ['driver' => $status['driver'], 'schema_version' => $status['schema_version']]);
 
-echo '✓ 数据库迁移完成（driver=' . $status['driver']
-    . ', schema_version=' . ($status['schema_version'] ?? '(未标记)')
-    . ', app_version=' . AppConfig::APP_VERSION . "）\n";
+echo 'OK: Database migration complete (driver=' . $status['driver']
+    . ', schema_version=' . ($status['schema_version'] ?? '(unmarked)')
+    . ', app_version=' . AppConfig::APP_VERSION . ")\n";
 $printTableLog(Database::lastTableBuildLog());
 exit(0);

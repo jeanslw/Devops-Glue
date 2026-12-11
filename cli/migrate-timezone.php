@@ -60,14 +60,14 @@ $TABLES = [
 try {
     $pdo = Database::getPdo();
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：数据库初始化失败: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: database initialization failed: {$e->getMessage()}\n");
     exit(1);
 }
 
 $markerKey = 'timezone_data_migrated';
 $marker = Database::readAppSetting($pdo, $markerKey);
 if ($marker !== null && !$force) {
-    echo gmdate('Y-m-d H:i:s') . " - 已迁移过（marker={$marker}），跳过。如需重跑请加 --force\n";
+    echo gmdate('Y-m-d H:i:s') . " - already migrated (marker={$marker}), skipped. Use --force to rerun\n";
     exit(0);
 }
 
@@ -75,11 +75,11 @@ try {
     new \DateTimeZone($fromTz);
     new \DateTimeZone($toTz);
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：非法时区定义: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: invalid timezone definition: {$e->getMessage()}\n");
     exit(1);
 }
 
-echo gmdate('Y-m-d H:i:s') . " - 模式: " . ($apply ? 'APPLY（将写入）' : 'DRY-RUN（仅统计）')
+echo gmdate('Y-m-d H:i:s') . " - mode: " . ($apply ? 'APPLY (write)' : 'DRY-RUN (count only)')
     . "  from={$fromTz} -> to={$toTz}\n";
 
 $total = 0;
@@ -88,7 +88,7 @@ try {
     foreach ($TABLES as $table => [$pk, $cols]) {
         $existing = array_values(array_intersect($cols, tableColumns($pdo, $table)));
         if ($existing === []) {
-            echo "  [跳过] {$table}: 无时间列（可能旧库尚未补列）\n";
+            echo "  [SKIP] {$table}: no time columns (legacy schema may lack them)\n";
             continue;
         }
         $colList = implode(', ', array_merge([$pk], $existing));
@@ -112,7 +112,7 @@ try {
                 // 数据损坏；也避免带毫秒的值被 createFromFormat 判为不可解析而直接跳过（漏迁移）。
                 $matched = preg_match('/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(\.\d+)?$/', $v, $m) === 1;
                 if (!$matched) {
-                    fwrite(STDERR, "  警告：{$table}.{$col}={$v} 时间格式异常，跳过该行此列\n");
+                    fwrite(STDERR, "  WARNING: {$table}.{$col}={$v} has an invalid time format, skipped for this row/column\n");
                     continue;
                 }
                 $clean = "{$m[1]}-{$m[2]}-{$m[3]} {$m[4]}:{$m[5]}:{$m[6]}";
@@ -128,7 +128,7 @@ try {
                     $dtErrors = ['error_count' => 0, 'warning_count' => 0];
                 }
                 if ($dt === false || $dtErrors['warning_count'] > 0 || $dtErrors['error_count'] > 0) {
-                    fwrite(STDERR, "  警告：{$table}.{$col}={$v} 无法按 {$fromTz} 安全解析，跳过该行此列\n");
+                    fwrite(STDERR, "  WARNING: {$table}.{$col}={$v} cannot be parsed safely as {$fromTz}, skipped for this row/column\n");
                     continue;
                 }
                 $dt->setTimezone(new \DateTimeZone($toTz));
@@ -145,23 +145,23 @@ try {
             }
             $count++;
         }
-        echo "  {$table}: " . ($apply ? '已更新' : '将更新') . " {$count} 行（检查 " . count($rows) . " 行）\n";
+        echo "  {$table}: " . ($apply ? 'updated' : 'to update') . " {$count} rows (checked " . count($rows) . " rows)\n";
         $total += $count;
     }
 
     if ($apply) {
         Database::writeAppSetting($pdo, $markerKey, "{$fromTz}->{$toTz}");
         $pdo->commit();
-        echo gmdate('Y-m-d H:i:s') . " - 完成：共 {$total} 行时间字段已换算为 {$toTz}（已写入幂等标记）\n";
+        echo gmdate('Y-m-d H:i:s') . " - complete: {$total} time fields converted to {$toTz} (idempotency marker written)\n";
     } else {
         $pdo->rollBack();
-        echo gmdate('Y-m-d H:i:s') . " - DRY-RUN 完成：预计 {$total} 行将被换算。确认无误后加 --apply 写入。\n";
+        echo gmdate('Y-m-d H:i:s') . " - DRY-RUN complete: {$total} rows would be converted. Re-run with --apply to write.\n";
     }
 } catch (\Throwable $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    fwrite(STDERR, "错误：迁移失败: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: migration failed: {$e->getMessage()}\n");
     exit(1);
 }
 

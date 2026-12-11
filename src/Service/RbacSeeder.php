@@ -31,7 +31,7 @@ class RbacSeeder
             try {
                 $permStmt->execute([$key, $desc, $parent]);
             } catch (\Exception $e) {
-                \App\Helper\Log::error('seedRbac 权限写入失败', ['perm_key' => $key, 'error' => $e->getMessage()]);
+                \App\Helper\Log::error('seedRbac: permission write failed', ['perm_key' => $key, 'error' => $e->getMessage()]);
                 $failures[] = ['step' => 'permission', 'key' => (string)$key, 'error' => $e->getMessage()];
             }
         }
@@ -43,7 +43,7 @@ class RbacSeeder
                 try {
                     $ruleStmt->execute([$src, $tgt]);
                 } catch (\Exception $e) {
-                    \App\Helper\Log::error('seedRbac 隐含规则写入失败', ['source' => $src, 'target' => $tgt, 'error' => $e->getMessage()]);
+                    \App\Helper\Log::error('seedRbac: implied rule write failed', ['source' => $src, 'target' => $tgt, 'error' => $e->getMessage()]);
                     $failures[] = ['step' => 'implied_rule', 'key' => $src . '→' . $tgt, 'error' => $e->getMessage()];
                 }
             }
@@ -73,7 +73,7 @@ class RbacSeeder
                     $updateRoleStmt->execute([$roleDesc, $isSystem, (int)$roleId]);
                 }
             } catch (\Exception $e) {
-                \App\Helper\Log::error('seedRbac 角色写入失败', ['role' => $roleName, 'error' => $e->getMessage()]);
+                \App\Helper\Log::error('seedRbac: role write failed', ['role' => $roleName, 'error' => $e->getMessage()]);
                 $failures[] = ['step' => 'role', 'key' => $roleName, 'error' => $e->getMessage()];
             }
         }
@@ -93,7 +93,7 @@ class RbacSeeder
                 try {
                     $delRpStmt->execute([$roleName]);
                 } catch (\Exception $e) {
-                    \App\Helper\Log::error('seedRbac 角色权限清理失败', ['role' => $roleName, 'error' => $e->getMessage()]);
+                    \App\Helper\Log::error('seedRbac: role permission cleanup failed', ['role' => $roleName, 'error' => $e->getMessage()]);
                     $failures[] = ['step' => 'role_permissions_prune', 'key' => $roleName, 'error' => $e->getMessage()];
                 }
             }
@@ -102,7 +102,7 @@ class RbacSeeder
                 try {
                     $rpStmt->execute([$roleName, $permKey]);
                 } catch (\Exception $e) {
-                    \App\Helper\Log::error('seedRbac 角色权限写入失败', ['role' => $roleName, 'perm_key' => $permKey, 'error' => $e->getMessage()]);
+                    \App\Helper\Log::error('seedRbac: role permission write failed', ['role' => $roleName, 'perm_key' => $permKey, 'error' => $e->getMessage()]);
                     $failures[] = ['step' => 'role_permission', 'key' => $roleName . ':' . $permKey, 'error' => $e->getMessage()];
                 }
             }
@@ -110,7 +110,7 @@ class RbacSeeder
 
         if ($failures !== []) {
             $sample = array_slice($failures, 0, 5);
-            \App\Helper\Log::error('seedRbac 部分失败：种子未播全', ['count' => count($failures), 'sample' => $sample]);
+            \App\Helper\Log::error('seedRbac: partially failed, seed data incomplete', ['count' => count($failures), 'sample' => $sample]);
             Database::recordSystemAudit(
                 Database::ACTION_RBAC_SEED_FAILED,
                 '',

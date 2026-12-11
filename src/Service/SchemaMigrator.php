@@ -444,7 +444,7 @@ class SchemaMigrator
             try {
                 $pdo->exec('ALTER TABLE ' . \App\Config\AppConfig::TABLE_JOB_GIT_MAP . ' DROP COLUMN harbor_repository');
             } catch (\Throwable $e) {
-                \App\Helper\Log::warning('旧列 harbor_repository 删除失败，已保留（不影响功能，可忽略）', [
+                \App\Helper\Log::warning('legacy column harbor_repository could not be dropped, kept (no functional impact, safe to ignore)', [
                     'table'      => \App\Config\AppConfig::TABLE_JOB_GIT_MAP,
                     'sqlite_ver' => $pdo->getAttribute(\PDO::ATTR_SERVER_VERSION),
                     'error'      => $e->getMessage(),
@@ -677,7 +677,7 @@ class SchemaMigrator
         $fixed = [];
         foreach ($this->columnDrift($pdo) as $d) {
             if (!$d['safe']) {
-                \App\Helper\Log::warning('列结构存在不可自动修复的漂移（需人工评估，未执行任何 DDL）', [
+                \App\Helper\Log::warning('column schema drift cannot be repaired automatically (manual review required, no DDL executed)', [
                     'table' => $d['table'],
                     'column' => $d['column'],
                     'actual' => $d['actual'],
@@ -697,7 +697,7 @@ class SchemaMigrator
                 if ($strict) {
                     throw $e;
                 }
-                \App\Helper\Log::error('列结构自动对齐失败，不阻断启动（可在后台手动同步库结构重试）', [
+                \App\Helper\Log::error('automatic column alignment failed, startup not blocked (retry from admin schema sync)', [
                     'table' => $d['table'],
                     'column' => $d['column'],
                     'error' => $e->getMessage(),
@@ -705,7 +705,7 @@ class SchemaMigrator
             }
         }
         if ($fixed !== []) {
-            \App\Helper\Log::warning('列结构自动对齐完成（安全扩容 MODIFY）', ['fixed' => $fixed]);
+            \App\Helper\Log::warning('automatic column alignment completed (safe widening MODIFY)', ['fixed' => $fixed]);
         }
         return $fixed;
     }

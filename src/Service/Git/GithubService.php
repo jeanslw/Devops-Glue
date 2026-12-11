@@ -56,7 +56,7 @@ class GithubService implements GitProviderInterface
         $owner = $parts[0];
         $repo  = $parts[1] ?? '';
         if (empty($owner) || empty($repo)) {
-            $this->logger?->warning('GitHub 仓库路径解析失败', ['repository' => $repository]);
+            $this->logger?->warning('GitHub repository path parsing failed', ['repository' => $repository]);
             return [];
         }
         return $this->paginatedList("/repos/{$owner}/{$repo}/branches", 'name');
@@ -68,7 +68,7 @@ class GithubService implements GitProviderInterface
         $owner = $parts[0];
         $repo  = $parts[1] ?? '';
         if (empty($owner) || empty($repo)) {
-            $this->logger?->warning('GitHub 仓库路径解析失败', ['repository' => $repository]);
+            $this->logger?->warning('GitHub repository path parsing failed', ['repository' => $repository]);
             return [];
         }
         return $this->paginatedList("/repos/{$owner}/{$repo}/tags", 'name');
@@ -118,7 +118,7 @@ class GithubService implements GitProviderInterface
         } while (count($data) === self::PER_PAGE && $page <= self::MAX_PAGES);
 
         if ($page > self::MAX_PAGES) {
-            $this->logger?->warning('GitHub 列表达到最大分页上限', [
+            $this->logger?->warning('GitHub list reached the maximum page limit', [
                 'path' => $path, 'max_pages' => self::MAX_PAGES, 'total' => count($all),
             ]);
         }
@@ -186,14 +186,14 @@ class GithubService implements GitProviderInterface
             $body = (string) $response->getBody();
             return json_decode($body, true) ?? [];
         } catch (ConnectException | ServerException $e) {
-            $this->logger?->warning('GitHub 平台不可达', [
+            $this->logger?->warning('GitHub platform unreachable', [
                 'method' => $method,
                 'uri'    => $uri,
                 'error'  => $e->getMessage(),
             ]);
             throw new \RuntimeException('GitHub 服务不可达: ' . $e->getMessage(), 0, $e);
         } catch (GuzzleException $e) {
-            $this->logger?->warning('GitHub API 请求失败', [
+            $this->logger?->warning('GitHub API request failed', [
                 'method' => $method,
                 'uri'    => $uri,
                 'error'  => $e->getMessage(),

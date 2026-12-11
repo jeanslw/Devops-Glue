@@ -30,7 +30,7 @@ class BuildProviderRegistry
         try {
             return ($this->factories[$name])();
         } catch (\Throwable $e) {
-            $this->logger?->error("创建 Build provider [{$name}] 失败", ['error' => $e->getMessage()]);
+            $this->logger?->error("Failed to create build provider [{$name}]", ['error' => $e->getMessage()]);
             throw new ApiException("Build 系统 [{$name}] 初始化失败: " . $e->getMessage(), 500);
         }
     }

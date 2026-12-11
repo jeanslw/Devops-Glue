@@ -135,11 +135,11 @@ class BootstrapOrchestrator
                 sha1(\App\Config\AppConfig::APP_VERSION . '|' . $pem),
                 function (): void {
                     \App\Helper\Log::error(
-                        'OIDC_RSA_PRIVATE_KEY 不是 PEM 私钥（缺少 -----BEGIN ... PRIVATE KEY----- 头）：'
-                        . 'id_token 签发与 JWKS 都会失败（/oauth/token 500）。'
-                        . '请把它留空（自动生成并持久化到 OIDC_KEY_FILE），或填入完整 RSA PEM。'
-                        . '本提示按值去重（见 ci_app_settings.' . Database::BOOT_WARN_KEY_PREFIX
-                        . 'oidc_private_key_not_pem），不会按请求重复刷屏。'
+                        'OIDC_RSA_PRIVATE_KEY is not a PEM private key (missing the -----BEGIN ... PRIVATE KEY----- header): '
+                        . 'id_token issuance and JWKS will both fail (/oauth/token returns 500). '
+                        . 'Leave it empty to generate and persist the key in OIDC_KEY_FILE automatically, '
+                        . 'or provide a complete RSA PEM. This warning is deduplicated by value (see ci_app_settings.'
+                        . Database::BOOT_WARN_KEY_PREFIX . 'oidc_private_key_not_pem) and is not repeated on every request.'
                     );
                 }
             );
@@ -152,9 +152,10 @@ class BootstrapOrchestrator
                 sha1($file),
                 function () use ($file): void {
                     \App\Helper\Log::error(
-                        "OIDC 私钥文件当前不可读：{$file}。PHP 运行用户读不到时无法复用该密钥，"
-                        . '下游按 kid 取 JWKS 会验签失败（症状酷似密码错）。'
-                        . "修正：chown www-data:www-data {$file}（并确保其所在目录可进入）。"
+                        "OIDC private key file is currently unreadable: {$file}. If the PHP runtime user cannot read it, "
+                        . 'the key cannot be reused, and downstream JWKS lookups by kid will fail signature verification '
+                        . "(symptoms resemble a wrong password). Fix it with chown www-data:www-data {$file} "
+                        . 'and ensure the parent directory is traversable.'
                     );
                 }
             );
@@ -204,10 +205,10 @@ class BootstrapOrchestrator
                 . '|' . implode(',', $drift['probe_unknown'])
             ),
             function () use ($drift): void {
-                \App\Helper\Log::error('schema 探测清单与 AppConfig 表常量不一致（后台「数据表清单」可能少表）', [
+                \App\Helper\Log::error('schema probe list does not match AppConfig table constants (admin table list may be incomplete)', [
                     'missing_from_probe' => $drift['missing'],
                     'probe_unknown'      => $drift['probe_unknown'],
-                    'hint'               => '请在 Database::schemaTables() 补上 AppConfig 中缺失的表（新增应用表时必须同步）；'
+                    'hint'               => 'Add the tables missing from AppConfig in Database::schemaTables() (update this whenever a new application table is added);'
                         . 'CI 由 DatabaseBootstrapTest::testSchemaProbeListCoversEveryAppOwnedTable 守着该不变量',
                 ]);
             },

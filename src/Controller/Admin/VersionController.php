@@ -96,14 +96,14 @@ class VersionController extends BaseAdminController
                 );
                 $result['harbor']['detected_version'] = $probe->distributionVersion();
             } catch (\Throwable $e) {
-                \App\Helper\Log::error('[版本探测] 镜像仓库连接失败', ['error' => $e->getMessage()]);
+                \App\Helper\Log::error('version-probe: registry connection failed', ['error' => $e->getMessage()]);
             }
         } else {
             try {
                 $result['harbor']['detected_version'] = $this->harbor?->getHarborVersion();
                 $result['harbor']['robot_support']    = $this->harbor?->getRobotAccountSupport() ?? 'unknown';
             } catch (\Throwable $e) {
-                \App\Helper\Log::error('[版本探测] 镜像仓库连接失败', ['error' => $e->getMessage()]);
+                \App\Helper\Log::error('version-probe: registry connection failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -116,7 +116,7 @@ class VersionController extends BaseAdminController
             try {
                 $result['jenkins']['detected_version'] = $this->jenkins?->getVersion();
             } catch (\Throwable $e) {
-                \App\Helper\Log::error('[版本探测] Jenkins 连接失败', ['error' => $e->getMessage()]);
+                \App\Helper\Log::error('version-probe: Jenkins connection failed', ['error' => $e->getMessage()]);
             }
         }
 

@@ -325,7 +325,9 @@ class AdminUserRepository
                     sha1(AppConfig::APP_VERSION . '|' . (string) $pending),
                     static function () use ($pending): void {
                         \App\Helper\Log::warning(
-                            "账号 '{$pending}' 仍使用首次建库的初始种子密码（尚未完成首次登录强制改密），请尽快登录并修改密码"
+                            "Account '{$pending}' still uses the initial seed password created during database "
+                            . 'initialization (first-login password change not completed). Sign in and change '
+                            . 'the password as soon as possible.'
                         );
                     },
                     $pdo

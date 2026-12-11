@@ -1,14 +1,14 @@
 # ══════════════════════════════════════════════════════════════════════════
-# Devops-Glue Kubernetes 部署清单
+# Devops-Glue Kubernetes manifest
 #
-# 用法：
+# Usage:
 #   kubectl apply -f config/k8s/devops-glue.yaml
 #
-# 与 docker-compose 的关键差异（务必读）：
-#   1) 无 PHP session：登录 token / API token 全在 MySQL，web 副本无需粘滞（ip_hash）。
-#   2) 无宿主机 bind mount：/data 下日志、GitLab ID 缓存等改为 Pod 临时层；
-#      SQLite 库/备份需持久化时用末尾可选 PVC。
-#   3) OIDC 私钥：多副本必须注入「固定」OIDC_RSA_PRIVATE_KEY
+# Key differences from docker-compose (read first):
+#   1) No PHP sessions: login/API tokens live in MySQL, so web replicas need no stickiness (ip_hash).
+#   2) No host bind mounts: logs and the GitLab ID cache under /data use the Pod ephemeral layer;
+#      use the optional PVC at the end when the SQLite database or backups need persistence.
+#   3) OIDC key: multiple replicas must inject a fixed OIDC_RSA_PRIVATE_KEY
 # ══════════════════════════════════════════════════════════════════════════
 apiVersion: v1
 kind: Namespace
@@ -16,7 +16,7 @@ metadata:
   name: devops-glue
 ---
 # ──────────────────────────────────────────────────────────────────────────
-# 应用配置 Secret —— 挂载到 /app/config/app.env
+# Application config Secret -- mounted at /app/config/app.env
 # ──────────────────────────────────────────────────────────────────────────
 apiVersion: v1
 kind: Secret
@@ -41,15 +41,15 @@ stringData:
     ADMIN_PASSWORD=CHANGE_ME_ADMIN_PASS
     TRUSTED_PROXY_HOPS=0
 
-    # ── 敏感字段加密密钥 ──
-    # base64 编码的 32 字节，生成：php -r "echo base64_encode(random_bytes(32));"
+    # ── Encryption key for sensitive fields ──
+    # base64-encoded 32 bytes, generate with: php -r "echo base64_encode(random_bytes(32));"
     DATA_ENC_KEY=CHANGE_ME_DATA_ENC_KEY
 
-    # ── OIDC SSO 签名私钥 ──
+    # ── OIDC SSO signing private key ──
     OIDC_RSA_PRIVATE_KEY=CHANGE_ME_FIXED_RSA_PEM
 ---
 # ──────────────────────────────────────────────────────────────────────────
-# 前端入口 nginx 配置
+# Frontend entry nginx config
 # ──────────────────────────────────────────────────────────────────────────
 apiVersion: v1
 kind: ConfigMap
@@ -121,7 +121,7 @@ data:
     }
 ---
 # ──────────────────────────────────────────────────────────────────────────
-# Web 无状态 Deployment
+# Stateless web Deployment
 # ──────────────────────────────────────────────────────────────────────────
 apiVersion: apps/v1
 kind: Deployment
@@ -204,7 +204,7 @@ spec:
       targetPort: fpm
 ---
 # ──────────────────────────────────────────────────────────────────────────
-# 定时任务 worker Deployment（单副本；CLI 内部数据库租约锁保证即使误起多份也只一份执行）
+# Cron worker Deployment (single replica; the CLI database lease lock keeps only one instance active even if several are started)
 # ──────────────────────────────────────────────────────────────────────────
 apiVersion: apps/v1
 kind: Deployment
@@ -248,7 +248,7 @@ spec:
             secretName: devops-glue-app-env
 ---
 # ──────────────────────────────────────────────────────────────────────────
-# 前端入口
+# Frontend entry
 # ──────────────────────────────────────────────────────────────────────────
 apiVersion: apps/v1
 kind: Deployment
@@ -328,13 +328,13 @@ spec:
   #     nodePort: 30080
 ---
 # ══════════════════════════════════════════════════════════════════════════
-# 可选：集群内 MySQL（StatefulSet）
-# 启用步骤：
-#   1) 取消下方全部注释；
-#   2) 用 database/mysql_init.sql 建 ConfigMap：
+# Optional: in-cluster MySQL (StatefulSet)
+# To enable:
+#   1) uncomment everything below;
+#   2) create a ConfigMap from database/mysql_init.sql:
 #        kubectl -n devops-glue create configmap devops-glue-mysql-init \
 #          --from-file=01-ci.sql=database/mysql_init.sql
-#   3) 在 Secret 的 DB_PASS / 下方 MYSQL_PASSWORD 填入同一口令。
+#   3) set the same password for DB_PASS in the Secret and MYSQL_PASSWORD below.
 # ══════════════════════════════════════════════════════════════════════════
 # apiVersion: v1
 # kind: Service
@@ -403,14 +403,14 @@ spec:
 #             storage: 10Gi
 ---
 # ══════════════════════════════════════════════════════════════════════════
-# 可选：共享备份 / SQLite 持久卷（RWX，需支持 ReadWriteMany 的 StorageClass，
-# 如 NFS/EFS/Ceph）。仅当需要「跨副本共享 /data/backups」或「SQLite 模式（DB_DRIVER=sqlite）」
-# 时启用；MySQL + 注入 OIDC 私钥的默认拓扑下不需要。
-# 启用后，把下面 volumeMounts 追加到 web/worker 的 containers：
+# Optional: shared backup / SQLite persistent volume (RWX, requires a StorageClass with ReadWriteMany,
+# e.g. NFS/EFS/Ceph). Enable only when /data/backups must be shared across replicas or when SQLite
+# mode (DB_DRIVER=sqlite) is used; not needed for the default MySQL + injected OIDC key topology.
+# After enabling, append the following volumeMounts to the web/worker containers:
 #   - name: glue-data
 #     mountPath: /data/backups
 #     subPath: backups
-#   # SQLite 模式再追加： mountPath: /data/db, subPath: db
+#   # For SQLite also append: mountPath: /data/db, subPath: db
 # ══════════════════════════════════════════════════════════════════════════
 # apiVersion: v1
 # kind: PersistentVolumeClaim

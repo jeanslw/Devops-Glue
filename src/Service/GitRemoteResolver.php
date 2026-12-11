@@ -83,7 +83,7 @@ class GitRemoteResolver
         try {
             $resolved = $this->jenkins->resolvePath($jobName);
         } catch (\RuntimeException $e) {
-            $this->logger?->warning('Jenkins 不可达，resolvePath 降级走手动映射兜底', [
+            $this->logger?->warning('Jenkins unreachable; resolvePath falls back to manual mapping', [
                 'job'   => $jobName,
                 'error' => $e->getMessage(),
             ]);
@@ -171,7 +171,7 @@ class GitRemoteResolver
         try {
             return ['platform' => $this->registry->detect($url), 'method' => 'exact'];
         } catch (ApiException $e) {
-            $this->logger?->warning('Git 平台检测失败，回退默认平台', [
+            $this->logger?->warning('Git platform detection failed; falling back to the default platform', [
                 'url'              => \App\Helper\GitRemote::maskCredentials($url),
                 'default_platform' => $this->defaultPlatform,
                 'error'            => $e->getMessage(),

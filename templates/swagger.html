@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Devops-Glue API 文档</title>
+  <title>Devops-Glue API Docs</title>
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
   <link rel="stylesheet" href="/assets/swagger-ui.css?v={{APP_VERSION}}">
   <style>
@@ -99,10 +99,10 @@
 
     // ── 登录框文案（跟随 URL ?lang / dg_lang / 浏览器语言）──────────
     var L = {
-      zh: { title: '📖 API 文档', subtitle: '请使用管理后台账号登录', account: '账号', password: '密码',
+      zh: { page_title: 'Devops-Glue API 文档', title: '📖 API 文档', subtitle: '请使用管理后台账号登录', account: '账号', password: '密码',
             login_btn: '登 录', back_home: '🏠 回首页', empty_user_pass: '请输入账号密码',
             login_fail: '登录失败', net_error: '网络错误: ' },
-      en: { title: '📖 API Docs', subtitle: 'Login with your admin credentials', account: 'Username', password: 'Password',
+      en: { page_title: 'Devops-Glue API Docs', title: '📖 API Docs', subtitle: 'Login with your admin credentials', account: 'Username', password: 'Password',
             login_btn: 'Sign In', back_home: '🏠 Home', empty_user_pass: 'Please enter username and password',
             login_fail: 'Login failed', net_error: 'Network error: ' }
     };
@@ -116,6 +116,7 @@
     function applyLoginI18n() {
       var lang = detectLang();
       var t = L[lang];
+      document.title = t.page_title;
       document.documentElement.lang = lang === 'zh' ? 'zh' : 'en';
       document.querySelectorAll('#login-layer [data-t]').forEach(function (el) {
         var k = el.getAttribute('data-t');
@@ -126,6 +127,8 @@
         if (t[k]) { el.placeholder = t[k]; }
       });
     }
+
+    document.title = L[detectLang()].page_title;
 
     // 立即按凭证状态切换（同步执行，避免先显示渐变登录层再隐藏）：
     // 已有凭证（如从后台导航进来）时隐藏登录层；未登录时保持登录框，URL 不变。
@@ -143,7 +146,7 @@
 
     // 页面本身（纯 UI）不含业务数据；openapi.json 与 Try-it-out 均由服务端鉴权。
     function renderDocs(token) {
-      var lang = document.getElementById('swagger-lang').value || localStorage.getItem('dg_lang') || 'zh-CN';
+      var lang = document.getElementById('swagger-lang').value || localStorage.getItem('dg_lang') || (detectLang() === 'zh' ? 'zh-CN' : 'en');
       var specUrl = '/api/openapi.json?lang=' + encodeURIComponent(lang);
       SwaggerUIBundle({
         url: specUrl,

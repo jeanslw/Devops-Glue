@@ -41,7 +41,7 @@ class HarborService
         try {
             return $this->detectHarborVersion();
         } catch (\Throwable $e) {
-            $this->logger?->warning('Harbor 具体版本探测异常', ['error' => $e->getMessage()]);
+            $this->logger?->warning('Harbor version detection failed', ['error' => $e->getMessage()]);
             return null;
         }
     }
@@ -128,7 +128,7 @@ class HarborService
                     $code = $res->getStatusCode();
                     if ($code < 200 || $code >= 300) {
                         $failures[] = ['path' => $path, 'kind' => $kind, 'http_code' => $code];
-                        $this->logger?->debug('Harbor systeminfo 候选端点未命中（HTTP ' . $code . '），继续尝试下一候选', [
+                        $this->logger?->debug('Harbor systeminfo candidate endpoint missed (HTTP ' . $code . '), trying the next candidate', [
                             'path' => $path, 'kind' => $kind, 'http_code' => $code,
                         ]);
                         continue;
@@ -136,14 +136,14 @@ class HarborService
                     $data = json_decode((string) $res->getBody(), true);
                     $version = $this->normalizeHarborVersion((string) ($data['harbor_version'] ?? ''));
                     if ($version !== null) {
-                        $this->logger?->info('Harbor 具体版本探测成功', [
+                        $this->logger?->info('Harbor version detection succeeded', [
                             'path' => $path, 'kind' => $kind, 'version' => $version,
                         ]);
                         return $version;
                     }
                 } catch (\Throwable $e) {
                     $failures[] = ['path' => $path, 'kind' => $kind, 'error' => $e->getMessage()];
-                    $this->logger?->debug('Harbor systeminfo 候选端点不可达，继续尝试下一候选', [
+                    $this->logger?->debug('Harbor systeminfo candidate endpoint unreachable, trying the next candidate', [
                         'path' => $path, 'kind' => $kind, 'error' => $e->getMessage(),
                     ]);
                 }
@@ -154,9 +154,9 @@ class HarborService
 
         $base = rtrim($baseUri, '/');
         $this->logger?->warning(
-            'Harbor 版本探测失败：/api/v2.0/systeminfo 与 /api/systeminfo 候选均不可用。'
-            . "若原因含 \"Failed to connect / Couldn't connect\"，请确认 Harbor 服务已启动、"
-            . '且 Harbor 连接 URL(' . $base . ') 的主机与端口可达（80 端口可省略）。',
+            'Harbor version detection failed: neither the /api/v2.0/systeminfo nor the /api/systeminfo candidate endpoint is available. '
+            . "If the reason contains \"Failed to connect / Couldn't connect\", verify that the Harbor service is running and that "
+            . 'the host and port of the Harbor connection URL (' . $base . ') are reachable (port 80 may be omitted).',
             ['base_url' => $base, 'attempts' => $failures]
         );
         return null;
@@ -233,7 +233,7 @@ class HarborService
                 'query'       => ['page_size' => 1],
             ]);
             $version = 'v2';
-            $this->logger?->info('Harbor 版本探测: v2.0');
+            $this->logger?->info('Harbor version detected: v2.0');
         } catch (ClientException $e) {
             $code = $e->getResponse()->getStatusCode();
 
@@ -242,13 +242,13 @@ class HarborService
                 // 按 v1 处理，但只用短 TTL 缓存，避免一次误判把整张 Harbor 集成长期降级成 v1。
                 $version = 'v1';
                 $ttl = \App\Config\AppConfig::TTL_CACHE_SHORT;
-                $this->logger?->warning('Harbor v2 探测返回 404，暂按 v1（短 TTL，待自愈）', [
+                $this->logger?->warning('Harbor v2 probe returned 404, using v1 for now (short TTL, self-heal pending)', [
                     'http_code' => $code,
                 ]);
             } else {
                 // 401/403 等说明 v2 端点存在且可达，直接判 v2（稳定结论，正常 TTL）。
                 $version = 'v2';
-                $this->logger?->debug('Harbor v2 探测响应', [
+                $this->logger?->debug('Harbor v2 probe response', [
                     'http_code' => $code,
                     'detected'  => 'v2',
                 ]);
@@ -258,7 +258,7 @@ class HarborService
             // 默认 v2，并用短 TTL 缓存，下次请求立即重探，而非长期锁定错误结论。
             $version = 'v2';
             $ttl = \App\Config\AppConfig::TTL_CACHE_SHORT;
-            $this->logger?->warning('Harbor v2 探测网络异常，默认 v2（短 TTL，待重探）', [
+            $this->logger?->warning('Harbor v2 probe network error, defaulting to v2 (short TTL, retry pending)', [
                 'error' => $e->getMessage(),
             ]);
         }
@@ -300,7 +300,7 @@ class HarborService
                 }
 
                 if ($attempt > 0) {
-                    $this->logger?->info('Harbor 请求重试成功', [
+                    $this->logger?->info('Harbor request retry succeeded', [
                         'method' => $method,
                         'uri'    => $uri,
                         'attempt' => $attempt + 1,
@@ -312,7 +312,7 @@ class HarborService
 
                 if ($code && $code < 500) {
                     $msg = $code === 404 ? "资源不存在(404)" : "Harbor服务响应异常(HTTP {$code})";
-                    $this->logger?->warning('Harbor 请求失败', [
+                    $this->logger?->warning('Harbor request failed', [
                         'method'    => $method,
                         'uri'       => $uri,
                         'http_code' => $code,
@@ -322,7 +322,7 @@ class HarborService
                 }
 
                 $lastException = $e;
-                $this->logger?->warning('Harbor 服务端错误，准备重试', [
+                $this->logger?->warning('Harbor server error, retrying', [
                     'method'    => $method,
                     'uri'       => $uri,
                     'http_code' => $code,
@@ -330,7 +330,7 @@ class HarborService
                 ]);
             } catch (\Throwable $e) {
                 $lastException = $e;
-                $this->logger?->warning('Harbor 网络异常，准备重试', [
+                $this->logger?->warning('Harbor network error, retrying', [
                     'method'  => $method,
                     'uri'     => $uri,
                     'error'   => $e->getMessage(),
@@ -347,7 +347,7 @@ class HarborService
 
 
 
-        $this->logger?->error('Harbor 请求重试耗尽', [
+        $this->logger?->error('Harbor request retries exhausted', [
             'method' => $method,
             'uri'    => $uri,
             'error'  => $lastException->getMessage(),

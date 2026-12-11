@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>404 - 页面未找到</title>
+    <title>404 - Page Not Found</title>
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
     <style>
         * {
@@ -175,12 +175,16 @@
 
     <div class="error-container">
         <div class="error-number">404</div>
-        <h1 class="error-title">页面未找到</h1>
-        <p class="error-message">抱歉，您访问的页面不存在或已被删除。<br>请检查URL是否正确，或返回首页重新浏览。</p>
+        <h1 class="error-title" id="error-title">Page Not Found</h1>
+        <p class="error-message" id="error-message">Sorry, the page you visited does not exist or has been removed.<br>Check the URL or return to the home page.</p>
         
         <div class="error-buttons">
-            <a href="/" class="btn btn-primary">🏠 返回首页</a>
-            <a href="mailto:support@example.com" class="btn btn-secondary">💬 联系支持</a>
+            <a href="/" class="btn btn-primary" id="error-home">🏠 Back to Home</a>
+            <a href="mailto:support@example.com" class="btn btn-secondary" id="error-support">💬 Contact Support</a>
+        </div>
+        <div class="lang-switch" style="margin-top:20px;display:flex;gap:12px;justify-content:center;">
+            <button type="button" id="lang-zh" class="btn btn-secondary">中文</button>
+            <button type="button" id="lang-en" class="btn btn-secondary">English</button>
         </div>
     </div>
 
@@ -201,6 +205,30 @@
         errorNumber.addEventListener('mouseleave', function() {
             this.style.transform = 'scale(1)';
         });
+
+        const translations = {
+            zh: { title: '404 - 页面未找到', heading: '页面未找到', message: '抱歉，您访问的页面不存在或已被删除。<br>请检查 URL 是否正确，或返回首页重新浏览。', home: '🏠 返回首页', support: '💬 联系支持' },
+            en: { title: '404 - Page Not Found', heading: 'Page Not Found', message: 'Sorry, the page you visited does not exist or has been removed.<br>Check the URL or return to the home page.', home: '🏠 Back to Home', support: '💬 Contact Support' }
+        };
+        function detectLang() {
+            const q = new URLSearchParams(location.search).get('lang');
+            if (q) return q.toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+            const saved = localStorage.getItem('dg_lang');
+            if (saved) return saved.toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+            return (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+        }
+        function applyLang(lang) {
+            const text = translations[lang];
+            document.title = text.title;
+            document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+            document.getElementById('error-title').textContent = text.heading;
+            document.getElementById('error-message').innerHTML = text.message;
+            document.getElementById('error-home').textContent = text.home;
+            document.getElementById('error-support').textContent = text.support;
+        }
+        applyLang(detectLang());
+        document.getElementById('lang-zh').onclick = function () { localStorage.setItem('dg_lang', 'zh-CN'); applyLang('zh'); };
+        document.getElementById('lang-en').onclick = function () { localStorage.setItem('dg_lang', 'en'); applyLang('en'); };
     </script>
 </body>
 </html>

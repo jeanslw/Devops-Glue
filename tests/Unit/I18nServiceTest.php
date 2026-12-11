@@ -62,6 +62,54 @@ class I18nServiceTest extends TestCase
         $this->assertIsString($result);
     }
 
+    public static function apiMessageCases(): array
+    {
+        return [
+            'zh_CN passthrough' => ['CI 服务不可用: boom', 'zh_CN', 'CI 服务不可用: boom'],
+            'single needle' => ['CI 服务不可用: boom', 'en', 'CI service unavailable: boom'],
+            'credential error' => [
+                'Jenkins 凭证无效或权限不足（HTTP 401），请检查后台平台连接里的凭据',
+                'en',
+                'Jenkins credentials are invalid or insufficient (HTTP 401), please check the credentials in the admin platform connections',
+            ],
+            'table prefix' => ['表 users 存在异常的列名: x', 'en', 'Table users has an invalid column name: x'],
+            'pagination and registry prefix' => [
+                '镜像仓库 foo/bar 的 tag 列表超过分页上限 20，已终止以避免返回不完整结果',
+                'en',
+                'Image registry foo/bar tag list exceeded the page limit 20; stopped to avoid returning an incomplete result',
+            ],
+            'multiple needles with full-width parenthesis' => [
+                '不支持 Build 系统: jenkins（已注册: gitlab）',
+                'en',
+                'Unsupported build system: jenkins (registered: gitlab)',
+            ],
+            'fallback platform notice' => [
+                "。提示：此平台由 DEFAULT_GIT_PLATFORM 兜底识别，Git remote URL 中不含任何平台关键词。如果你实际部署的是其他平台（如 Gitea），请在 .env 中修改 DEFAULT_GIT_PLATFORM 为正确的平台名。当前已注册平台: gitlab",
+                'en',
+                '. Note: this platform was inferred from DEFAULT_GIT_PLATFORM; the Git remote URL contains no platform keyword. If the actual deployment uses another platform (for example Gitea), set DEFAULT_GIT_PLATFORM in .env to the correct platform name. Currently registered platforms: gitlab',
+            ],
+            'tags response prefix' => [
+                '镜像仓库 foo/bar 的 tags 响应结构异常，已终止以避免返回不完整列表',
+                'en',
+                'Image registry foo/bar returned an invalid tags response structure; stopped to avoid returning an incomplete list',
+            ],
+            'oidc client validation' => [
+                'OIDC 客户端 [cd] 启用时必须同时填写 secret 与 redirect_uri',
+                'en',
+                'OIDC client [cd] must have both secret and redirect_uri when enabled',
+            ],
+            'unmatched message' => ['Unrelated message', 'en', 'Unrelated message'],
+        ];
+    }
+
+    /**
+     * @dataProvider apiMessageCases
+     */
+    public function testTranslateApiMessageKeepsChineseAndTranslatesEnglish(string $source, string $locale, string $expected): void
+    {
+        $this->assertSame($expected, $this->i18n->translateApiMessage($source, $locale));
+    }
+
     // ── 占位符渲染（{key} 归一化）──
 
     /**

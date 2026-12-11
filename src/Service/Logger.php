@@ -97,7 +97,7 @@ class Logger
         }
 
         $entry = [
-            'timestamp' => gmdate('Y-m-d H:i:s'),
+            'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
             'level'     => strtoupper($level),
             'message'   => $message,
         ];
@@ -122,7 +122,7 @@ class Logger
         }
 
         $line = json_encode($entry, JSON_UNESCAPED_UNICODE) . "\n";
-        $file = $this->logPath . 'app-' . date('Y-m-d') . '.log';
+        $file = $this->logPath . 'app-' . gmdate('Y-m-d') . '.log';
         @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
 
 

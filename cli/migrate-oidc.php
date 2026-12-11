@@ -17,14 +17,14 @@ use App\Service\OidcConfigImporter;
 try {
     $pdo = Database::getPdo();
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：数据库初始化失败: {$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: database initialization failed: {$e->getMessage()}\n");
     exit(1);
 }
 
 try {
     (new \App\Service\Encryptor())->rawKey();
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：{$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: {$e->getMessage()}\n");
     exit(1);
 }
 
@@ -41,13 +41,13 @@ try {
         ['secret']
     );
 } catch (\Throwable $e) {
-    fwrite(STDERR, "错误：{$e->getMessage()}\n");
+    fwrite(STDERR, "ERROR: {$e->getMessage()}\n");
     exit(1);
 }
 
-echo "迁移完成：写入 " . ($migrated ? implode(', ', $migrated) : '（无）') . "，加密存量字段 {$encrypted} 个\n";
+echo "Migration complete: wrote " . ($migrated ? implode(', ', $migrated) : '(none)') . ", encrypted {$encrypted} existing fields\n";
 if ($skipped) {
-    echo "跳过：" . implode('；', $skipped) . "\n";
+    echo "Skipped: " . implode('; ', $skipped) . "\n";
 }
-echo "提示：私钥仍在 env / 文件（OIDC_RSA_PRIVATE_KEY / OIDC_KEY_FILE），不在本次迁移范围。\n";
+echo "NOTE: the private key remains in env / file (OIDC_RSA_PRIVATE_KEY / OIDC_KEY_FILE) and is out of scope for this migration.\n";
 exit(0);

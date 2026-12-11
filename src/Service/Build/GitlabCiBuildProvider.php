@@ -52,7 +52,7 @@ class GitlabCiBuildProvider implements BuildProviderInterface
                 'updated_at' => $this->fmtTime($p['updated_at'] ?? ''),
             ], $data));
         } catch (\Exception $e) {
-            $this->logger?->error('GitLab CI pipeline 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitLab CI pipeline query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitLab CI');
         }
     }
@@ -87,7 +87,7 @@ class GitlabCiBuildProvider implements BuildProviderInterface
                 'duration'   => $j['duration'] ?? 0,
             ], $data));
         } catch (\Exception $e) {
-            $this->logger?->error('GitLab CI job 查询失败', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitLab CI job query failed', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitLab CI');
         }
     }
@@ -104,7 +104,7 @@ class GitlabCiBuildProvider implements BuildProviderInterface
             $raw = (string) preg_replace('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z\s+\d+[A-Z]\s+/m', '', $raw);
             return $raw;
         } catch (\Exception $e) {
-            $this->logger?->error('GitLab CI job trace 查询失败', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitLab CI job trace query failed', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitLab CI');
         }
     }
@@ -132,7 +132,7 @@ class GitlabCiBuildProvider implements BuildProviderInterface
                 'message'     => $resp->getStatusCode() < 400 ? 'ok' : ($data['message'] ?? $this->i18n->trans('build.trigger_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('GitLab CI trigger 失败', ['project' => $projectId, 'ref' => $ref, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitLab CI trigger failed', ['project' => $projectId, 'ref' => $ref, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitLab CI');
         }
     }
@@ -150,7 +150,7 @@ class GitlabCiBuildProvider implements BuildProviderInterface
                 'message' => $resp->getStatusCode() < 400 ? $this->i18n->trans('build.retry_triggered') : ($data['message'] ?? $this->i18n->trans('build.retry_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('GitLab CI retry 失败', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitLab CI retry failed', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitLab CI');
         }
     }
@@ -168,7 +168,7 @@ class GitlabCiBuildProvider implements BuildProviderInterface
                 'message' => $resp->getStatusCode() < 400 ? $this->i18n->trans('build.cancel_triggered') : ($data['message'] ?? $this->i18n->trans('build.cancel_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('GitLab CI cancel 失败', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitLab CI cancel failed', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitLab CI');
         }
     }
@@ -192,7 +192,7 @@ class GitlabCiBuildProvider implements BuildProviderInterface
                 'variable_type' => $v['variable_type'] ?? 'env_var',
             ], $data));
         } catch (\Exception $e) {
-            $this->logger?->error('GitLab CI variables 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitLab CI variables query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitLab CI');
         }
     }
@@ -210,7 +210,7 @@ class GitlabCiBuildProvider implements BuildProviderInterface
             }
             return array_map(fn($b) => $b['name'] ?? '', $data);
         } catch (\Exception $e) {
-            $this->logger?->warning('GitLab 分支查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->warning('GitLab branch query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitLab CI');
         }
     }
@@ -243,7 +243,7 @@ class GitlabCiBuildProvider implements BuildProviderInterface
                 'message' => $resp->getStatusCode() < 400 ? $this->i18n->trans('git.status_written') : ($data['message'] ?? $this->i18n->trans('git.writeback_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('GitLab commit status 回写失败', ['project' => $projectId, 'sha' => $sha, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitLab commit status writeback failed', ['project' => $projectId, 'sha' => $sha, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitLab CI');
         }
     }

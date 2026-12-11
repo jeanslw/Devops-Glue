@@ -38,7 +38,7 @@ class GiteaService extends AbstractGitProvider
     {
         [$owner, $repo] = $this->splitOwnerRepo($repository);
         if ($owner === '' || $repo === '') {
-            $this->logger?->warning('Gitea 仓库路径解析失败', ['repository' => $repository]);
+            $this->logger?->warning('Gitea repository path parsing failed', ['repository' => $repository]);
             return [];
         }
         return $this->paginatedList("/api/v1/repos/{$owner}/{$repo}/branches", 'limit');
@@ -48,7 +48,7 @@ class GiteaService extends AbstractGitProvider
     {
         [$owner, $repo] = $this->splitOwnerRepo($repository);
         if ($owner === '' || $repo === '') {
-            $this->logger?->warning('Gitea 仓库路径解析失败', ['repository' => $repository]);
+            $this->logger?->warning('Gitea repository path parsing failed', ['repository' => $repository]);
             return [];
         }
         return $this->paginatedList("/api/v1/repos/{$owner}/{$repo}/tags", 'limit');

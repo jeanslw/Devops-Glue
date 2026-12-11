@@ -113,12 +113,15 @@ $errorMessages = [
 ];
 
 // ── 注册错误处理器（含 ApiException 识别）──
+/** @var \App\Service\I18nService $i18n */
+$i18n = $container->get(\App\Service\I18nService::class);
 ErrorHandlerFactory::register(
     $errorMiddleware,
     $appDebug,
     $isApiRequest,
     $errorMessages,
     $resolveErrorLocale,
+    [$i18n, 'translateApiMessage'],
     $responseFactory
 );
 

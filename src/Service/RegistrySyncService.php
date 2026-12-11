@@ -123,7 +123,7 @@ class RegistrySyncService
                 $tagVerified = true;
             } else {
                 // 仓库已配置但 tag 不存在：仅写审计，不写权威 artifact（与 BuildReportController 的严格校验一致）
-                Log::warning('registry-sync tag 未在镜像仓库校验通过，跳过权威 artifact 写入', ['tag' => $tag, 'repo' => $repository]);
+                Log::warning('registry-sync: tag not verified in registry, skipping authoritative artifact write', ['tag' => $tag, 'repo' => $repository]);
             }
         }
 

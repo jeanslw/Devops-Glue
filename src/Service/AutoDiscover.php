@@ -236,7 +236,7 @@ class AutoDiscover
                 ], 'source' => 'jenkins'];
             }
         } catch (\Exception $e) {
-            $this->logger?->warning('AutoDiscover Jenkins 扫描失败', ['error' => $e->getMessage()]);
+            $this->logger?->warning('AutoDiscover Jenkins scan failed', ['error' => $e->getMessage()]);
 
             throw $e;
         }
@@ -309,7 +309,7 @@ class AutoDiscover
                 $page++;
             }
         } catch (\Exception $e) {
-            $this->logger?->warning('AutoDiscover GitLab CI 扫描失败', ['error' => $e->getMessage()]);
+            $this->logger?->warning('AutoDiscover GitLab CI scan failed', ['error' => $e->getMessage()]);
 
             throw $e;
         }
@@ -386,7 +386,7 @@ class AutoDiscover
                 $page++;
             }
         } catch (\Exception $e) {
-            $this->logger?->warning('AutoDiscover Gitea Actions 扫描失败', ['error' => $e->getMessage()]);
+            $this->logger?->warning('AutoDiscover Gitea Actions scan failed', ['error' => $e->getMessage()]);
 
             throw $e;
         }
@@ -463,7 +463,7 @@ class AutoDiscover
                 $page++;
             }
         } catch (\Exception $e) {
-            $this->logger?->warning('AutoDiscover GitHub Actions 扫描失败', ['error' => $e->getMessage()]);
+            $this->logger?->warning('AutoDiscover GitHub Actions scan failed', ['error' => $e->getMessage()]);
 
             throw $e;
         }
@@ -538,7 +538,7 @@ class AutoDiscover
                     $page++;
                 }
             } catch (\Exception $e) {
-                $this->logger?->warning('AutoDiscover Git 平台扫描失败 (GitLab)', ['error' => $e->getMessage()]);
+                $this->logger?->warning('AutoDiscover Git platform scan failed (GitLab)', ['error' => $e->getMessage()]);
 
                 throw $e;
             }

@@ -40,7 +40,7 @@ class DataRepairer
 
             (new ApiTokenService($pdo))->addScopes((int) $tokenId, \App\Config\AppConfig::CD_SERVICE_TOKEN_SCOPES);
         } catch (\Throwable $e) {
-            \App\Helper\Log::error('healCdServiceTokenScopes 失败', ['error' => $e->getMessage()]);
+            \App\Helper\Log::error('healCdServiceTokenScopes failed', ['error' => $e->getMessage()]);
         }
     }
 
@@ -56,7 +56,7 @@ class DataRepairer
                 . " WHERE scopes IS NOT NULL AND scopes LIKE '%harbor.read%'"
             );
         } catch (\Throwable $e) {
-            \App\Helper\Log::error('migrateScopeHarborReadToRegistryRead 失败', ['error' => $e->getMessage()]);
+            \App\Helper\Log::error('migrateScopeHarborReadToRegistryRead failed', ['error' => $e->getMessage()]);
         }
     }
 
@@ -71,7 +71,7 @@ class DataRepairer
         try {
             $this->backfillPipelineKeys($table);
         } catch (\Throwable $e) {
-            \App\Helper\Log::error('backfill pipeline_key 失败', ['error' => $e->getMessage()]);
+            \App\Helper\Log::error('backfill pipeline_key failed', ['error' => $e->getMessage()]);
             return;
         }
         // 按新唯一键去重：同一 Pipeline 的重复审计保留最新一条；
@@ -85,7 +85,7 @@ class DataRepairer
                 . ") x)"
             );
         } catch (\Throwable $e) {
-            \App\Helper\Log::error('dedupe ' . $table . ' 失败', ['error' => $e->getMessage()]);
+            \App\Helper\Log::error('dedupe ' . $table . ' failed', ['error' => $e->getMessage()]);
             return;
         }
 
@@ -205,12 +205,12 @@ class DataRepairer
                 continue;
             }
             if (Database::tableExists($pdo, $new)) {
-                \App\Helper\Log::warning('改名迁移跳过：新旧表并存，以新表为准', ['old' => $old, 'new' => $new]);
+                \App\Helper\Log::warning('table rename migration skipped: old and new tables coexist, using the new table', ['old' => $old, 'new' => $new]);
                 continue;
             }
             $pdo->exec("ALTER TABLE {$old} RENAME TO {$new}");
 
-            \App\Helper\Log::warning('表名收口迁移完成', ['old' => $old, 'new' => $new]);
+            \App\Helper\Log::warning('table rename migration completed', ['old' => $old, 'new' => $new]);
         }
     }
 
@@ -230,7 +230,7 @@ class DataRepairer
             }
             $pdo->exec("UPDATE {$table} SET job_name = TRIM(job_name), current_path = TRIM(current_path)");
         } catch (\Throwable $e) {
-            \App\Helper\Log::error('trimJobGitMapWhitespace 失败', ['error' => $e->getMessage()]);
+            \App\Helper\Log::error('trimJobGitMapWhitespace failed', ['error' => $e->getMessage()]);
         }
     }
 

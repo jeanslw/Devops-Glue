@@ -128,7 +128,7 @@ class DeployLogRepository
     {
         if (!self::$unavailableLogged) {
             self::$unavailableLogged = true;
-            \App\Helper\Log::warning('[部署日志] CD 端点不可用，部署日志审计降级为占位提示', [
+            \App\Helper\Log::warning('deploy-log: CD endpoint unavailable, deploy log audit degraded to a placeholder', [
                 'reason' => $reason,
                 'url'    => $this->baseUrl . '/api/integration/deploy-logs',
             ]);

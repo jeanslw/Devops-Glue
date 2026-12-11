@@ -86,7 +86,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
         try {
             $resp = $this->http->get($url);
             if ($resp->getStatusCode() >= 400) {
-                $this->logger?->debug('GitHub Actions runs 端点不可用', ['project' => $projectId, 'status' => $resp->getStatusCode()]);
+                $this->logger?->debug('GitHub Actions runs endpoint unavailable', ['project' => $projectId, 'status' => $resp->getStatusCode()]);
                 return [];
             }
             $data = json_decode($resp->getBody(), true);
@@ -109,7 +109,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
                 'updated_at' => $this->fmtTime($r['updated_at'] ?? ''),
             ], $runs));
         } catch (\Exception $e) {
-            $this->logger?->error('GitHub Actions runs 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitHub Actions runs query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }
@@ -193,7 +193,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
                 'duration'   => $this->calcDuration((string) ($j['started_at'] ?? ''), (string) ($j['completed_at'] ?? '')),
             ], $jobs);
         } catch (\Exception $e) {
-            $this->logger?->error('GitHub Actions jobs 查询失败', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitHub Actions jobs query failed', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }
@@ -214,7 +214,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
             $raw = (string) $resp->getBody();
             return (string) preg_replace("/\e\[[0-9;]*[mK]/", '', $raw);
         } catch (\Exception $e) {
-            $this->logger?->error('GitHub Actions 日志查询失败', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitHub Actions log query failed', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }
@@ -259,7 +259,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
                 'message' => $resp->getStatusCode() < 400 ? $this->i18n->trans('build.workflow_triggered') : $this->i18n->trans('build.trigger_failed_http', ['code' => $resp->getStatusCode()]),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('GitHub Actions 触发失败', ['project' => $projectId, 'ref' => $ref, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitHub Actions trigger failed', ['project' => $projectId, 'ref' => $ref, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }
@@ -281,7 +281,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
                 'message' => $resp->getStatusCode() < 400 ? $this->i18n->trans('build.rerun_triggered') : ($data['message'] ?? $this->i18n->trans('build.rerun_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('GitHub Actions rerun 失败', ['project' => $projectId, 'run' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitHub Actions rerun failed', ['project' => $projectId, 'run' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }
@@ -303,7 +303,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
                 'message' => $resp->getStatusCode() < 400 ? $this->i18n->trans('build.cancel_triggered') : ($data['message'] ?? $this->i18n->trans('build.cancel_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('GitHub Actions cancel 失败', ['project' => $projectId, 'run' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitHub Actions cancel failed', ['project' => $projectId, 'run' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }
@@ -340,7 +340,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
             }
             return $vars;
         } catch (\Exception $e) {
-            $this->logger?->error('GitHub Actions variables 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitHub Actions variables query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }
@@ -366,7 +366,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
                 'state' => $w['state'] ?? '',
             ], $workflows);
         } catch (\Exception $e) {
-            $this->logger?->error('GitHub Actions workflows 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitHub Actions workflows query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }
@@ -405,7 +405,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
                 'disabled' => false,
             ], $data['runners'] ?? []));
         } catch (\Exception $e) {
-            $this->logger?->error('GitHub Actions runners 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitHub Actions runners query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }
@@ -423,7 +423,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
             $branches = $this->fetchPaged($url);
             return array_values(array_filter(array_map(fn($b) => $b['name'] ?? '', $branches), fn($n) => $n !== ''));
         } catch (\Exception $e) {
-            $this->logger?->warning('GitHub 分支查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->warning('GitHub branch query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }
@@ -453,7 +453,7 @@ class GithubActionsBuildProvider implements BuildProviderInterface
                 'message' => $resp->getStatusCode() < 400 ? $this->i18n->trans('git.status_written') : ($data['message'] ?? $this->i18n->trans('git.writeback_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('GitHub commit status 回写失败', ['project' => $projectId, 'sha' => $sha, 'error' => $e->getMessage()]);
+            $this->logger?->error('GitHub commit status writeback failed', ['project' => $projectId, 'sha' => $sha, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'GitHub Actions');
         }
     }

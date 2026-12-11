@@ -43,7 +43,7 @@ class JenkinsService
             $header = $resp->getHeaderLine('X-Jenkins');
             $this->cachedVersion = $data['version'] ?? ($header ?: null);
         } catch (\Exception $e) {
-            $this->logger?->debug('Jenkins 版本获取失败', ['error' => $e->getMessage()]);
+            $this->logger?->debug('Jenkins version fetch failed', ['error' => $e->getMessage()]);
             $this->cachedVersion = '';
         }
         return $this->cachedVersion ?: null;
@@ -94,7 +94,7 @@ class JenkinsService
         } catch (ConnectException | ServerException $e) {
             throw new \RuntimeException('Jenkins 服务不可达（连接失败或 5xx）', 0, $e);
         } catch (\Exception $e) {
-            $this->logger?->debug('Jenkins resolvePath: 直接路径解析失败', [
+            $this->logger?->debug('Jenkins resolvePath: direct path resolution failed', [
                 'path'  => $path,
                 'error' => $e->getMessage(),
             ]);
@@ -116,7 +116,7 @@ class JenkinsService
             } catch (ConnectException | ServerException $e) {
                 throw new \RuntimeException('Jenkins 服务不可达（连接失败或 5xx）', 0, $e);
             } catch (\Exception $e) {
-                $this->logger?->debug('Jenkins resolvePath: Folder 内查找失败', [
+                $this->logger?->debug('Jenkins resolvePath: lookup inside folder failed', [
                     'folder' => $folder,
                     'job'    => $job,
                     'error'  => $e->getMessage(),
@@ -288,7 +288,7 @@ class JenkinsService
                         ]);
                     } catch (ClientException $e2) {
                         $body = $e2->getResponse()->getBody()->getContents();
-                        $this->logger?->error('触发构建失败(CSRF 重试后仍 403)', [
+                        $this->logger?->error('Build trigger failed (still 403 after CSRF retry)', [
                             'job'    => $jobPath,
                             'params' => array_keys($parameters),
                             'body'   => $body,
@@ -299,7 +299,7 @@ class JenkinsService
                     }
                 } else {
                     $body = $e->getResponse()->getBody()->getContents();
-                    $this->logger?->error('触发构建失败(无法获取 CSRF crumb)', [
+                    $this->logger?->error('Build trigger failed (cannot obtain CSRF crumb)', [
                         'job'  => $jobPath,
                         'body' => $body,
                     ]);
@@ -332,7 +332,7 @@ class JenkinsService
                 'value' => $data['crumb'] ?? ''
             ];
         } catch (\Exception $e) {
-            $this->logger?->warning('获取 Jenkins CSRF crumb 失败', ['error' => $e->getMessage()]);
+            $this->logger?->warning('Failed to obtain Jenkins CSRF crumb', ['error' => $e->getMessage()]);
             return null;
         }
     }

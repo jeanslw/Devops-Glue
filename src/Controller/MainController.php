@@ -269,7 +269,7 @@ class MainController extends BaseController
                 $checks['jenkins'] = true;
                 $checks['jenkins_version'] = $this->jenkins->getVersion();
             } catch (\Exception $e) {
-                \App\Helper\Log::error('[健康检查] Jenkins 连接失败', ['platform' => 'jenkins', 'url' => $jenkinsUrl, 'error' => $e->getMessage()]);
+                \App\Helper\Log::error('healthcheck: Jenkins connection failed', ['platform' => 'jenkins', 'url' => $jenkinsUrl, 'error' => $e->getMessage()]);
                 $checks['jenkins'] = false;
             }
         } else {
@@ -308,7 +308,7 @@ class MainController extends BaseController
                             }
                         });
                     } catch (\Exception $e) {
-                        \App\Helper\Log::error('[健康检查] ' . $name . ' 连接失败', ['platform' => $name, 'url' => (string)$apiUrl, 'error' => $e->getMessage()]);
+                        \App\Helper\Log::error('healthcheck: ' . $name . ' connection failed', ['platform' => $name, 'url' => (string)$apiUrl, 'error' => $e->getMessage()]);
                         $reachable = false;
                     }
                 }
@@ -378,7 +378,7 @@ class MainController extends BaseController
                         } catch (\Throwable $e) {
                             $componentResults[$name] = false;
                             if (!$probeLogged) {
-                                \App\Helper\Log::error('[健康检查] 镜像仓库连接失败', ['platform' => 'registry', 'url' => $harborUrl, 'error' => $e->getMessage()]);
+                                \App\Helper\Log::error('healthcheck: registry connection failed', ['platform' => 'registry', 'url' => $harborUrl, 'error' => $e->getMessage()]);
                                 $probeLogged = true;
                             }
                         }
@@ -392,7 +392,7 @@ class MainController extends BaseController
                 $checks['registry_detected_type'] = $detectedType;
                 $checks['registry_type_mismatch'] = ($detectedType !== 'unknown' && $detectedType !== $configuredType);
                 if ($checks['registry_type_mismatch']) {
-                    \App\Helper\Log::error('[健康检查] 镜像仓库类型与地址不符', [
+                    \App\Helper\Log::error('healthcheck: registry type does not match URL', [
                         'configured' => $configuredType,
                         'detected'   => $detectedType,
                         'url'        => $harborUrl,
@@ -400,7 +400,7 @@ class MainController extends BaseController
                 }
             } catch (\Exception $e) {
                 if (!$probeLogged) {
-                    \App\Helper\Log::error('[健康检查] 镜像仓库连接失败', ['platform' => 'registry', 'url' => $harborUrl, 'error' => $e->getMessage()]);
+                    \App\Helper\Log::error('healthcheck: registry connection failed', ['platform' => 'registry', 'url' => $harborUrl, 'error' => $e->getMessage()]);
                 }
                 $checks['harbor'] = false;
                 $checks['harbor_version'] = $configuredType === 'registry' ? '' : ($harbor->getHarborVersion() ?? 'v2');
@@ -591,7 +591,7 @@ class MainController extends BaseController
     public function docs(Request $request, Response $response): Response
     {
         $htmlFile = __DIR__ . '/../../templates/swagger.html';
-        $html = file_exists($htmlFile) ? file_get_contents($htmlFile) : '<h1>Swagger file missing / 文档文件丢失</h1>';
+        $html = file_exists($htmlFile) ? file_get_contents($htmlFile) : '<h1>' . $this->i18n->translateApiMessage('Swagger file missing / 文档文件丢失', $this->i18n->detectLocale($request)) . '</h1>';
         $html = str_replace('{{APP_VERSION}}', AppConfig::APP_VERSION, $html === false ? '' : $html);
         $response->getBody()->write($html);
         return $response->withHeader('Content-Type', 'text/html; charset=utf-8');
@@ -608,17 +608,18 @@ class MainController extends BaseController
         }
 
         $lang = $request->getQueryParams()['lang'] ?? '';
-        $map = ['zh-CN' => 'zh', 'zh' => 'zh', 'en' => 'en'];
+        $map = ['zh-CN' => 'zh', 'zh_CN' => 'zh', 'zh' => 'zh', 'en' => 'en'];
         $suffix = $map[$lang] ?? '';
-        if (!$suffix) {
-            $accept = $request->getHeaderLine('Accept-Language');
-            if (stripos($accept, 'zh') !== false) {
-                $suffix = 'zh';
-            } elseif (stripos($accept, 'en') !== false) {
-                $suffix = 'en';
+        if ($suffix === '') {
+            $uiLang = $request->getHeaderLine('X-DG-Lang');
+            if ($uiLang !== '') {
+                $suffix = $uiLang === 'en' ? 'en' : 'zh';
+            } else {
+                $accept = $request->getHeaderLine('Accept-Language');
+                $suffix = $accept !== '' && stripos($accept, 'zh') !== false ? 'zh' : 'en';
             }
         }
-        $specFile = __DIR__ . '/../../templates/openapi' . ($suffix ? '.' . $suffix : '') . '.json';
+        $specFile = __DIR__ . '/../../templates/openapi.' . $suffix . '.json';
         if (!file_exists($specFile)) {
             $specFile = __DIR__ . '/../../templates/openapi.json';
         }

@@ -91,7 +91,7 @@ class CustomPushBuildProvider implements BuildProviderInterface
                 ];
             }, $stmt->fetchAll()));
         } catch (\Exception $e) {
-            $this->logger?->error('custom_push pipelines 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('custom_push pipelines query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, '自定义推送');
         }
     }
@@ -119,7 +119,7 @@ class CustomPushBuildProvider implements BuildProviderInterface
                 'duration'   => 0,
             ]];
         } catch (\Exception $e) {
-            $this->logger?->error('custom_push jobs 查询失败', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('custom_push jobs query failed', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, '自定义推送');
         }
     }
@@ -158,12 +158,12 @@ class CustomPushBuildProvider implements BuildProviderInterface
             }
             // fail-closed：白名单为空时拒绝所有代理拉取，避免默认配置下任意主机可达。
             if ($this->allowedLogHosts === [] || !in_array($host, $this->allowedLogHosts, true)) {
-                $this->logger?->error('custom_push 日志 URL 校验失败（疑似 SSRF）', ['project' => $projectId, 'job' => $jobId]);
+                $this->logger?->error('custom_push log URL validation failed (suspected SSRF)', ['project' => $projectId, 'job' => $jobId]);
                 return $this->i18n->trans('build.log_url_invalid', ['url' => (string)$logUrl]);
             }
             $safeIps = $this->resolveAndValidate($host);
             if ($safeIps === null || $safeIps === []) {
-                $this->logger?->error('custom_push 日志 URL 校验失败（疑似 SSRF）', ['project' => $projectId, 'job' => $jobId]);
+                $this->logger?->error('custom_push log URL validation failed (suspected SSRF)', ['project' => $projectId, 'job' => $jobId]);
                 return $this->i18n->trans('build.log_url_invalid', ['url' => (string)$logUrl]);
             }
             // IPv6 必须加方括号，否则 CURLOPT_RESOLVE 格式非法（libcurl 要求 [ipv6]）
@@ -205,7 +205,7 @@ class CustomPushBuildProvider implements BuildProviderInterface
             }
             return $this->i18n->trans('build.log_fetch_failed', ['code' => (string)$status, 'url' => (string)$logUrl]);
         } catch (\Exception $e) {
-            $this->logger?->error('custom_push 日志拉取失败', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
+            $this->logger?->error('custom_push log fetch failed', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, '自定义推送');
         }
     }
@@ -420,7 +420,7 @@ class CustomPushBuildProvider implements BuildProviderInterface
                 return $this->reconcileExisting($jobName, $pipelineIid, $ref, $sha, $varsJson, $status, $exitCode, $logUrl, $webUrl, $startedAt, $finishedAt);
             }
         } catch (\Exception $e) {
-            $this->logger?->error('custom_push report 失败', ['project' => $jobName, 'error' => $e->getMessage()]);
+            $this->logger?->error('custom_push report failed', ['project' => $jobName, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, '自定义推送');
         }
     }
@@ -544,7 +544,7 @@ class CustomPushBuildProvider implements BuildProviderInterface
         try {
             return $this->git->getBranchesForJob($projectId);
         } catch (\Exception $e) {
-            $this->logger?->warning('custom_push 分支查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->warning('custom_push branch query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, '自定义推送');
         }
     }

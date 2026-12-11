@@ -67,7 +67,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
             $resp = $this->http->get($url);
 
             if ($resp->getStatusCode() >= 400) {
-                $this->logger?->debug('Gitea Actions runs 端点不可用', ['project' => $projectId, 'status' => $resp->getStatusCode()]);
+                $this->logger?->debug('Gitea Actions runs endpoint unavailable', ['project' => $projectId, 'status' => $resp->getStatusCode()]);
                 return [];
             }
             $data = json_decode($resp->getBody(), true);
@@ -92,7 +92,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
                 'updated_at' => $this->fmtTime($r['completed_at'] ?? ''),
             ], $runs));
         } catch (\Exception $e) {
-            $this->logger?->error('Gitea Actions runs 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Gitea Actions runs query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }
@@ -152,7 +152,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
                 'duration'   => $this->calcDuration((string) ($j['started_at'] ?? ''), (string) ($j['completed_at'] ?? '')),
             ], $jobs));
         } catch (\Exception $e) {
-            $this->logger?->error('Gitea Actions jobs 查询失败', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Gitea Actions jobs query failed', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }
@@ -173,7 +173,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
             $raw = (string) $resp->getBody();
             return (string) preg_replace("/\e\[[0-9;]*[mK]/", '', $raw);
         } catch (\Exception $e) {
-            $this->logger?->error('Gitea Actions 日志查询失败', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Gitea Actions log query failed', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }
@@ -222,7 +222,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
                 'message' => $ok ? $this->i18n->trans('build.workflow_triggered') : ($data['message'] ?? $this->i18n->trans('build.trigger_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('Gitea Actions 触发失败', ['project' => $projectId, 'ref' => $ref, 'error' => $e->getMessage()]);
+            $this->logger?->error('Gitea Actions trigger failed', ['project' => $projectId, 'ref' => $ref, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }
@@ -244,7 +244,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
                 'message' => $resp->getStatusCode() < 400 ? $this->i18n->trans('build.rerun_triggered') : ($data['message'] ?? $this->i18n->trans('build.rerun_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('Gitea Actions rerun 失败', ['project' => $projectId, 'run' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Gitea Actions rerun failed', ['project' => $projectId, 'run' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }
@@ -272,7 +272,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
                 'message' => $status < 400 ? $this->i18n->trans('build.cancel_triggered') : ($data['message'] ?? $this->i18n->trans('build.cancel_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('Gitea Actions cancel 失败', ['project' => $projectId, 'run' => $pipelineId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Gitea Actions cancel failed', ['project' => $projectId, 'run' => $pipelineId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }
@@ -309,7 +309,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
             }
             return $vars;
         } catch (\Exception $e) {
-            $this->logger?->error('Gitea Actions variables 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Gitea Actions variables query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }
@@ -342,7 +342,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
                 'state' => $w['state'] ?? '',
             ], $data['workflows'] ?? []));
         } catch (\Exception $e) {
-            $this->logger?->error('Gitea Actions workflows 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Gitea Actions workflows query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }
@@ -382,7 +382,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
                 'disabled' => (bool) ($r['disabled'] ?? false),
             ], $data['runners'] ?? []));
         } catch (\Exception $e) {
-            $this->logger?->error('Gitea Actions runners 查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->error('Gitea Actions runners query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }
@@ -407,7 +407,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
             }
             return array_values(array_filter(array_map(fn($b) => $b['name'] ?? '', $data), fn($n) => $n !== ''));
         } catch (\Exception $e) {
-            $this->logger?->warning('Gitea 分支查询失败', ['project' => $projectId, 'error' => $e->getMessage()]);
+            $this->logger?->warning('Gitea branch query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }
@@ -437,7 +437,7 @@ class GiteaCiBuildProvider implements BuildProviderInterface
                 'message' => $resp->getStatusCode() < 400 ? $this->i18n->trans('git.status_written') : ($data['message'] ?? $this->i18n->trans('git.writeback_failed')),
             ];
         } catch (\Exception $e) {
-            $this->logger?->error('Gitea commit status 回写失败', ['project' => $projectId, 'sha' => $sha, 'error' => $e->getMessage()]);
+            $this->logger?->error('Gitea commit status writeback failed', ['project' => $projectId, 'sha' => $sha, 'error' => $e->getMessage()]);
             BuildProviderError::throwFor($e, 'Gitea CI');
         }
     }

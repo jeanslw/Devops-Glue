@@ -96,12 +96,12 @@ abstract class AbstractGitProvider implements GitProviderInterface
                 $all = array_merge($all, $items);
                 $page++;
             } catch (ConnectException | ServerException $e) {
-                $this->logger?->warning($this->getName() . ' 平台不可达', [
+                $this->logger?->warning($this->getName() . ' platform unreachable', [
                     'path' => $path, 'page' => $page, 'error' => $e->getMessage(),
                 ]);
                 throw $e;
             } catch (GuzzleException $e) {
-                $this->logger?->warning($this->getName() . ' API 请求失败', [
+                $this->logger?->warning($this->getName() . ' API request failed', [
                     'path' => $path, 'page' => $page, 'error' => $e->getMessage(),
                 ]);
                 return $page === 1 ? [] : $all;
@@ -109,7 +109,7 @@ abstract class AbstractGitProvider implements GitProviderInterface
         } while (count($items) === self::PAGE_SIZE && $page <= self::MAX_PAGES);
 
         if ($page > self::MAX_PAGES) {
-            $this->logger?->warning($this->getName() . ' 列表达到最大分页上限', [
+            $this->logger?->warning($this->getName() . ' list reached the maximum page limit', [
                 'path' => $path, 'max_pages' => self::MAX_PAGES, 'total' => count($all),
             ]);
         }
@@ -130,7 +130,7 @@ abstract class AbstractGitProvider implements GitProviderInterface
             $ok = $response->getStatusCode() < 400;
             return ['success' => $ok, 'message' => $this->i18n->trans($ok ? 'git.status_written' : 'git.writeback_failed')];
         } catch (GuzzleException $e) {
-            $this->logger?->warning($this->getName() . ' commit status 回写失败', [
+            $this->logger?->warning($this->getName() . ' commit status writeback failed', [
                 'url' => $url, 'error' => $e->getMessage(),
             ]);
 

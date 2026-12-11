@@ -77,7 +77,14 @@ class LogController extends BaseAdminController
         $perPage = max(1, min(100, (int)($params['per_page'] ?? 20)));
 
         try {
-            return $this->output($response, $this->securityChecks->search($filters, $page, $perPage), $request);
+            $data = $this->securityChecks->search($filters, $page, $perPage);
+            foreach ($data['checks'] as &$check) {
+                if (isset($check['description'])) {
+                    $check['description'] = $this->i18n->translateApiMessage((string)$check['description'], $this->requestLocale);
+                }
+            }
+            unset($check);
+            return $this->output($response, $data, $request);
         } catch (\Exception $e) {
             return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
         }
@@ -128,7 +135,14 @@ class LogController extends BaseAdminController
         $perPage = max(1, min(100, (int)($params['per_page'] ?? 20)));
 
         try {
-            return $this->output($response, $this->opLog()->list($filters, $page, $perPage), $request);
+            $data = $this->opLog()->list($filters, $page, $perPage);
+            foreach ($data['items'] as &$item) {
+                if (isset($item['detail']) && is_array($item['detail']) && isset($item['detail']['error'])) {
+                    $item['detail']['error'] = $this->i18n->translateApiMessage((string)$item['detail']['error'], $this->requestLocale);
+                }
+            }
+            unset($item);
+            return $this->output($response, $data, $request);
         } catch (\Exception $e) {
             return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
         }
@@ -189,7 +203,14 @@ class LogController extends BaseAdminController
         $perPage = max(1, min(100, (int)($params['per_page'] ?? 20)));
 
         try {
-            return $this->output($response, $this->apiAccessLog->list($filters, $page, $perPage), $request);
+            $data = $this->apiAccessLog->list($filters, $page, $perPage);
+            foreach ($data['items'] as &$item) {
+                if (isset($item['error_reason'])) {
+                    $item['error_reason'] = $this->i18n->translateApiMessage((string)$item['error_reason'], $this->requestLocale);
+                }
+            }
+            unset($item);
+            return $this->output($response, $data, $request);
         } catch (\Exception $e) {
             return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
         }

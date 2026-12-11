@@ -85,8 +85,9 @@ class OidcService
             // 下游只看到「统一登录服务暂时不可用」，根因必须留在本服务日志里可查。
             if (!str_contains($envPem, 'BEGIN')) {
                 throw new \RuntimeException(
-                    'OIDC: OIDC_RSA_PRIVATE_KEY 不是 PEM 私钥（缺少 -----BEGIN ... PRIVATE KEY----- 头）。'
-                    . '请留空以自动生成并持久化到 OIDC_KEY_FILE，或填入完整 RS256 PEM。'
+                    'OIDC: OIDC_RSA_PRIVATE_KEY is not a PEM private key (missing the -----BEGIN ... PRIVATE KEY----- header). '
+                    . 'Leave it empty to generate and persist the key in OIDC_KEY_FILE automatically, '
+                    . 'or provide a complete RS256 PEM.'
                 );
             }
             return $this->privateKeyPem = $envPem;

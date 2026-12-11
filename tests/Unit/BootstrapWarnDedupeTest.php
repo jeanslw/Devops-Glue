@@ -29,8 +29,8 @@ class BootstrapWarnDedupeTest extends TestCase
 {
     /** 匹配用片段刻意不含 '/'：日志是 json_encode 产物，'/' 会被转义成 '\/'，带斜杠的 needle 匹配不到。 */
     private const WARN_DEPRECATED      = '检测到已废弃的连接';
-    private const WARN_NOT_PEM         = '不是 PEM 私钥';
-    private const WARN_SEED_PASSWORD   = '仍使用首次建库的初始种子密码';
+    private const WARN_NOT_PEM         = 'is not a PEM private key';
+    private const WARN_SEED_PASSWORD   = 'still uses the initial seed password';
 
     /** warnDeprecatedEnvKeys() 会检查的全部键；用例前后都清干净，避免跨用例串味。 */
     private const DEPRECATED_KEYS = [
@@ -202,7 +202,7 @@ class BootstrapWarnDedupeTest extends TestCase
         $this->bootstrapOn($this->pdo);
         $this->nextRequest();
 
-        $this->assertSame(1, $this->logHits(self::WARN_NOT_PEM), '非 PEM 私钥提示同样只应告警一次');
+        $this->assertSame(1, $this->logHits(self::WARN_NOT_PEM), 'Non-PEM private key warning should be logged once');
         $this->assertNotNull($this->marker('oidc_private_key_not_pem'), '按值指纹去重');
     }
 
@@ -213,7 +213,7 @@ class BootstrapWarnDedupeTest extends TestCase
         $this->nextRequest();
         $this->nextRequest();
 
-        $this->assertSame(1, $this->logHits(self::WARN_SEED_PASSWORD), '初始种子密码提示同样只应告警一次');
+        $this->assertSame(1, $this->logHits(self::WARN_SEED_PASSWORD), 'Initial seed password warning should be logged once');
         $this->assertNotNull($this->marker('seed_password_pending'), '按待改密账号指纹去重');
     }
 }
