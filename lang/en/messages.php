@@ -1232,7 +1232,7 @@ return [
     'api.src_100' => ' times): ',
     'api.src_101' => 'Trigger build failed (insufficient permissions or invalid Job configuration) HTTP 403, Jenkins response: ',
     'api.src_102' => 'Trigger build failed (insufficient permissions) HTTP 403, and unable to obtain a CSRF crumb, Jenkins response: ',
-    'api.src_103' => ')',
+    'api.src_104' => 'Custom Push',
     'index.meta_description' => 'Devops-Glue: an integrated DevOps toolchain for Jenkins, Git and container registries. Multi-path builds, end-to-end mapping, unified multi-platform access, open APIs and service health checks.',
     'index.og_description' => 'Devops-Glue: an integrated DevOps toolchain for Jenkins, Git and container registries',
     'admin.theme_toggle' => 'Theme switch',

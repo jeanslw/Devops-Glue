@@ -99,6 +99,13 @@ class I18nServiceTest extends TestCase
                 'OIDC client [cd] must have both secret and redirect_uri when enabled',
             ],
             'unmatched message' => ['Unrelated message', 'en', 'Unrelated message'],
+            'custom push label' => [
+                '自定义推送 资源不存在: 404 Client error',
+                'en',
+                'Custom Push resource not found: 404 Client error',
+            ],
+            // 未发生任何替换时不得归一化标点，避免整段未翻译中文被改成「（… )」混排
+            'untranslated keeps full-width parenthesis' => ['启动告警（未提供译文）', 'en', '启动告警（未提供译文）'],
         ];
     }
 

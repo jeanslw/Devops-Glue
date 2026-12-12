@@ -115,7 +115,7 @@ class I18nService
         '次）: ' => 'api.src_100',
         '触发构建失败(权限不足或 Job 配置错误) HTTP 403，Jenkins 响应: ' => 'api.src_101',
         '触发构建失败(权限不足) HTTP 403，且无法获取 CSRF crumb，Jenkins 响应: ' => 'api.src_102',
-        '）' => 'api.src_103',
+        '自定义推送' => 'api.src_104',
     ];
 
     private Translator $translator;
@@ -217,13 +217,19 @@ class I18nService
     public function detectLocale(\Psr\Http\Message\ServerRequestInterface $request): string
     {
         $uiLang = $request->getHeaderLine('X-DG-Lang');
-        if (in_array($uiLang, ['zh_CN', 'en'], true)) {
-            return $uiLang;
+        if ($uiLang === 'en') {
+            return 'en';
+        }
+        if (in_array($uiLang, ['zh_CN', 'zh-CN', 'zh'], true)) {
+            return 'zh_CN';
         }
 
         $queryLang = $request->getQueryParams()['lang'] ?? '';
-        if (in_array($queryLang, ['zh_CN', 'en'])) {
-            return $queryLang;
+        if ($queryLang === 'en') {
+            return 'en';
+        }
+        if (in_array($queryLang, ['zh_CN', 'zh-CN', 'zh'], true)) {
+            return 'zh_CN';
         }
 
 
@@ -256,6 +262,7 @@ class I18nService
         if ($locale === 'zh_CN') {
             return $message;
         }
+        $changed = false;
         foreach (self::API_MESSAGE_KEYS as $needle => $key) {
             if (!str_contains($message, $needle)) {
                 continue;
@@ -263,8 +270,15 @@ class I18nService
             $translated = $this->trans($key, [], $locale);
             if ($translated !== $key) {
                 $message = str_replace($needle, $translated, $message);
+                $changed = true;
             }
         }
+        // 仅在本条文案确实发生过替换时才归一化全角右括号：
+        // 否则未翻译的中文告警（如启动期 env 提示）会被改成「（… )」这种中英混排标点。
+        if ($changed) {
+            $message = str_replace('）', ')', $message);
+        }
+
         return $message;
     }
 }

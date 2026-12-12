@@ -1230,7 +1230,7 @@ return [
     'api.src_100' => '次）: ',
     'api.src_101' => '触发构建失败(权限不足或 Job 配置错误) HTTP 403，Jenkins 响应: ',
     'api.src_102' => '触发构建失败(权限不足) HTTP 403，且无法获取 CSRF crumb，Jenkins 响应: ',
-    'api.src_103' => '）',
+    'api.src_104' => '自定义推送',
     'index.meta_description' => 'Devops-Glue：Jenkins · Git · Container Registry 一站式 DevOps 工具链集成平台。多链路构建、全链路映射、多平台统一接入、开放 API、服务健康自检。',
     'index.og_description' => 'Devops-Glue：Jenkins · Git · Container Registry 一站式 DevOps 工具链集成平台',
     'admin.theme_toggle' => '主题切换',

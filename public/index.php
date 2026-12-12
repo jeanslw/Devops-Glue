@@ -53,6 +53,10 @@ $app->add(\App\Middleware\CorsMiddleware::class);
 $appDebug = ($_ENV['APP_DEBUG'] ?? 'false') === 'true';
 $errorMiddleware = $app->addErrorMiddleware($appDebug, true, true);
 
+// ── 国际化服务（错误文案语言判定与翻译共用）──
+/** @var \App\Service\I18nService $i18n */
+$i18n = $container->get(\App\Service\I18nService::class);
+
 // ── 判断是否 API 请求 ──
 // 浏览器直接访问（Accept 包含 text/html）时返回友好 HTML 页面；
 // AJAX/Fetch（Accept: application/json 或 X-Requested-With: XMLHttpRequest）或显式 API 路径返回 JSON。
@@ -67,24 +71,14 @@ $isApiRequest = function ($request): bool {
         || strtolower($request->getHeaderLine('X-Requested-With')) === 'xmlhttprequest';
 };
 
-// ── 错误页面语言检测：URL ?lang= > Accept-Language > 默认中文 ──
-$resolveErrorLocale = function ($request): string {
-    $query = $request->getUri()->getQuery();
-    parse_str($query, $params);
-    if (isset($params['lang']) && is_scalar($params['lang'])) {
-        $lang = strtolower((string) $params['lang']);
-        if ($lang === 'zh' || $lang === 'zh_cn') return 'zh';
-        if ($lang === 'en') return 'en';
-    }
-    $accept = strtolower($request->getHeaderLine('Accept-Language'));
-    if (str_starts_with($accept, 'zh')) return 'zh';
-    if (str_starts_with($accept, 'en')) return 'en';
-    return 'zh';
+// ── 错误文案语言检测：界面语言 X-DG-Lang > URL ?lang= > Accept-Language > 默认中文 ──
+$resolveErrorLocale = function ($request) use ($i18n): string {
+    return $i18n->detectLocale($request);
 };
 
 // ── 友好错误文案 ──
 $errorMessages = [
-    'zh' => [
+    'zh_CN' => [
         400 => '请求参数错误',
         401 => '未授权',
         403 => '禁止访问',
@@ -113,8 +107,6 @@ $errorMessages = [
 ];
 
 // ── 注册错误处理器（含 ApiException 识别）──
-/** @var \App\Service\I18nService $i18n */
-$i18n = $container->get(\App\Service\I18nService::class);
 ErrorHandlerFactory::register(
     $errorMiddleware,
     $appDebug,
