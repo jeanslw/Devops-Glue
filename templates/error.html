@@ -289,10 +289,19 @@
                 return params.get(name);
             }
 
+            // 服务端注入与 URL 可能使用 zh / zh-CN / zh_CN 等写法，统一归一化后再比较。
+            function normalizeLang(value) {
+                const v = (value || '').toLowerCase();
+                if (v === 'en') return 'en';
+                if (v === 'zh' || v === 'zh-cn' || v === 'zh_cn') return 'zh';
+                return '';
+            }
+
             function detectLang() {
-                const urlLang = getParam('lang');
-                if (urlLang === 'zh' || urlLang === 'en') return urlLang;
-                if (injectedLang === 'zh' || injectedLang === 'en') return injectedLang;
+                const urlLang = normalizeLang(getParam('lang'));
+                if (urlLang) return urlLang;
+                const injected = normalizeLang(injectedLang);
+                if (injected) return injected;
                 const browserLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
                 return browserLang.startsWith('zh') ? 'zh' : 'en';
             }
