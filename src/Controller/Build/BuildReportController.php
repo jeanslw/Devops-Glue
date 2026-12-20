@@ -236,7 +236,7 @@ final class BuildReportController extends BaseBuildController
                 return $this->jsonError($response, 'build.report_invalid_registry_repo', 400);
             }
             if (($verifyErr = $this->verifyRegistryTag($registryRepo, $tag)) !== null) {
-                return $this->jsonError($response, $verifyErr, 400);
+                return $this->jsonError($response, $verifyErr['key'], 400, [], $verifyErr['params']);
             }
             // 以仓库当前 digest 为准：未上报则解析，已上报则与仓库比对（不一致以仓库为准）
             $repoDigest = $this->resolveRegistryDigest($registryRepo, $tag);
@@ -299,31 +299,32 @@ final class BuildReportController extends BaseBuildController
     }
 
     /**
-     * 校验镜像仓库与 tag 真实存在：null 表示命中，否则返回错误消息（分两步：先仓库后 tag）。
+     * 校验镜像仓库与 tag 真实存在：null 表示命中，否则返回结构化错误（分两步：先仓库后 tag）。
+     * @return array{key:string,params:array<string,string>}|null
      */
-    private function verifyRegistryTag(string $repo, string $tag): ?string
+    private function verifyRegistryTag(string $repo, string $tag): ?array
     {
         if (!$this->registryProvider) {
-            return $this->__('build.registry_unconfigured_verify');
+            return ['key' => 'build.registry_unconfigured_verify', 'params' => []];
         }
         if (!$this->isValidRegistryRepo($repo)) {
-            return $this->__('build.registry_repo_format_verify');
+            return ['key' => 'build.registry_repo_format_verify', 'params' => []];
         }
 
         try {
             if (!$this->registryProvider->repositoryExists($repo)) {
-                return $this->__('build.registry_repo_not_exist', ['repo' => $repo]);
+                return ['key' => 'build.registry_repo_not_exist', 'params' => ['repo' => $repo]];
             }
             $tags = $this->registryProvider->getTags($repo);
         } catch (\Throwable $e) {
-            return $this->__('build.registry_unreachable_verify', ['error' => $e->getMessage()]);
+            return ['key' => 'build.registry_unreachable_verify', 'params' => ['error' => $e->getMessage()]];
         }
 
         if (isset($tags['error'])) {
-            return $this->__('build.registry_tag_query_failed', ['error' => $this->registryErrorMessage($tags), 'repo' => $repo]);
+            return ['key' => 'build.registry_tag_query_failed', 'params' => ['error' => $this->registryErrorMessage($tags), 'repo' => $repo]];
         }
         if (!in_array($tag, $tags, true)) {
-            return $this->__('build.registry_tag_not_found', ['repo' => $repo, 'tag' => $tag]);
+            return ['key' => 'build.registry_tag_not_found', 'params' => ['repo' => $repo, 'tag' => $tag]];
         }
         return null;
     }
