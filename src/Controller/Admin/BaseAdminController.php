@@ -83,10 +83,10 @@ abstract class BaseAdminController extends BaseController
                 if ($f === 'build_provider') {
                     $v = trim((string) $val);
                     if ($v === '') {
-                        throw new ApiException('build_provider（构建源）不能为空，请指定该映射使用的 CI', 400);
+                        throw new ApiException('build_provider (build source) cannot be empty; specify the CI used by this mapping', 400, null, 'api.build_provider_empty');
                     }
                     if (!in_array($v, $allowedProviders, true)) {
-                        throw new ApiException('build_provider（构建源）不被支持：' . $v, 400);
+                        throw new ApiException('build_provider (build source) is not supported: ' . $v, 400, null, 'api.build_provider_unsupported', ['value' => $v]);
                     }
                     $entry[$f] = $v;
                     continue;

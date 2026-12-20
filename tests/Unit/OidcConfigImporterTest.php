@@ -137,6 +137,6 @@ class OidcConfigImporterTest extends TestCase
 
         $this->assertContains('client:cd', $first['migrated']);
         $this->assertSame([], $second['migrated'], '第二次执行不应重复写入');
-        $this->assertStringContainsString('client:cd（DB 已有行，不覆盖）', implode('；', $second['skipped']));
+        $this->assertStringContainsString('client:cd (existing DB row, not overwritten)', implode('；', $second['skipped']));
     }
 }

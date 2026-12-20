@@ -233,7 +233,23 @@
           },
           "message": {
             "type": "string",
+            "description": "兼容用的纯文本错误文案，默认不返回，仅当 API_ERROR_MESSAGE_COMPAT=true 时返回。",
             "example": "错误描述"
+          },
+          "i18n_key": {
+            "type": "string",
+            "description": "翻译键，客户端据此结合 params 渲染本地化文案。",
+            "example": "api.build_provider_empty"
+          },
+          "params": {
+            "type": "object",
+            "description": "翻译占位参数，detail 已截断并转义。",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "detail": "cURL error 28"
+            }
           }
         }
       },

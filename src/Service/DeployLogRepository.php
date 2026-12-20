@@ -60,7 +60,7 @@ class DeployLogRepository
     public function list(array $filters = [], int $page = 1, int $perPage = 20): array
     {
         if ($this->baseUrl === '' || $this->token === '') {
-            return $this->unavailable($page, $perPage, 'CD_BASE_URL/CD_API_TOKEN 未配置');
+            return $this->unavailable($page, $perPage, 'CD_BASE_URL/CD_API_TOKEN not configured');
         }
 
         $query = array_filter([
@@ -85,7 +85,7 @@ class DeployLogRepository
 
             $data = json_decode((string) $resp->getBody(), true);
             if (!is_array($data)) {
-                return $this->unavailable($page, $perPage, '响应非 JSON');
+                return $this->unavailable($page, $perPage, 'Response is not JSON');
             }
 
             $items = $data['items'] ?? [];

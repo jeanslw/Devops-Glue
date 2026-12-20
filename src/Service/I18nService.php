@@ -121,7 +121,7 @@ class I18nService
     private Translator $translator;
     private string $defaultLocale;
 
-    public function __construct(string $langDir, string $defaultLocale = 'zh_CN')
+    public function __construct(string $langDir, string $defaultLocale = 'en')
     {
         $this->defaultLocale = $defaultLocale;
         $this->translator    = new Translator($defaultLocale);
@@ -179,6 +179,59 @@ class I18nService
         }
 
         return $this->translator->trans($id, $normalized, 'messages', $locale ?? $this->defaultLocale);
+    }
+
+    /** 错误 detail 的最大字符数 */
+    public const DETAIL_MAX_LENGTH = 500;
+
+    /**
+     * 构建结构化错误载荷。
+     *
+     * message 固定按 en 渲染，供不使用界面语言的第三方消费者；i18n_key 与 params
+     * 下发给前端按界面语言翻译。params.detail 统一截断。
+     *
+     * @param string $id 翻译键
+     * @param array<string,mixed> $params 替换参数
+     * @return array<string,mixed>
+     */
+    public function errorPayload(string $id, array $params = []): array
+    {
+        if (isset($params['detail']) && is_string($params['detail'])) {
+            $params['detail'] = $this->sanitizeDetail($params['detail']);
+        }
+        $payload = [
+            'i18n_key'  => $id,
+            'params'    => $params,
+        ];
+        if ($this->messageCompatEnabled()) {
+            $payload['message'] = $this->trans($id, $params, 'en');
+        }
+        return $payload;
+    }
+
+    /**
+     * 截断错误 detail（转义交由展示端处理）
+     */
+    public function sanitizeDetail(string $detail): string
+    {
+        return mb_substr($detail, 0, self::DETAIL_MAX_LENGTH);
+    }
+
+    /**
+     * 是否保留兼容 message 字段
+     */
+    public function messageCompatEnabled(): bool
+    {
+        $value = \App\Support\EnvFileLoader::envVal('API_ERROR_MESSAGE_COMPAT', 'false');
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * 判断字符串是否为已知翻译键
+     */
+    public function hasKey(string $id): bool
+    {
+        return $this->translator->getCatalogue('en')->has($id, 'messages');
     }
 
     /**

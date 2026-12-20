@@ -100,9 +100,9 @@ class OidcService
                 // 绝不静默换新密钥：那会让 kid 随进程抖动，下游按 kid 取 JWKS 必然验签失败，
                 // 症状与「密钥填错」几乎一样，排查成本极高。宁可在这里明确失败。
                 throw new \RuntimeException(
-                    'OIDC: 私钥文件不可读：' . $file
-                    . '。请确认 PHP 运行用户对该文件（及所在目录）有读权限，'
-                    . '例如：chown www-data:www-data ' . $file
+                    'OIDC: private key file is not readable: ' . $file
+                    . '. Ensure the PHP runtime user has read permission on the file (and its directory), '
+                    . 'for example: chown www-data:www-data ' . $file
                 );
             }
             $pem = @file_get_contents($file);
@@ -118,7 +118,7 @@ class OidcService
     private function generateAndPersist(string $file): string
     {
         if (!function_exists('openssl_pkey_new')) {
-            throw new \RuntimeException('OIDC 需要 PHP openssl 扩展');
+            throw new \RuntimeException('OIDC requires the PHP openssl extension');
         }
 
 
@@ -135,10 +135,10 @@ class OidcService
 
         $key = openssl_pkey_new($genOpt);
         if ($key === false) {
-            throw new \RuntimeException('OIDC: RSA-2048 密钥生成失败');
+            throw new \RuntimeException('OIDC: RSA-2048 key generation failed');
         }
         if (!openssl_pkey_export($key, $pem, null, $expOpt)) {
-            throw new \RuntimeException('OIDC: 私钥导出失败');
+            throw new \RuntimeException('OIDC: private key export failed');
         }
 
         if ($file !== '') {
@@ -150,9 +150,9 @@ class OidcService
                 // 落盘失败却继续使用内存密钥 = kid 随进程/重启变化，下游缓存过 JWKS 后
                 // 按 kid 找不到公钥，登录随机失败且极难定位。这里明确失败并给出修复指引。
                 throw new \RuntimeException(
-                    'OIDC: 私钥无法持久化到 ' . $file . '（写入失败）。'
-                    . '请确认目录存在且对 PHP 运行用户可写，例如：chown www-data:www-data ' . $dir
-                    . '；或把 OIDC_KEY_FILE 指向可写路径。'
+                    'OIDC: cannot persist private key to ' . $file . '（write failed). '
+                    . 'Ensure the directory exists and is writable by the PHP runtime user, for example: chown www-data:www-data ' . $dir
+                    . '; or point OIDC_KEY_FILE to a writable path.'
                 );
             }
             @chmod($file, 0600);
@@ -177,14 +177,14 @@ class OidcService
             $lockHandle = @fopen($lockFile, 'c');
             if ($lockHandle === false) {
                 throw new \RuntimeException(
-                    'OIDC: 无法获取私钥生成锁文件 ' . $lockFile . '（fopen 失败），已拒绝无锁生成。'
-                    . '请确认目录存在且对 PHP 运行用户可写。'
+                    'OIDC: cannot acquire the private key generation lock file ' . $lockFile . ' (fopen failed); generation without a lock was refused.'
+                    . 'Ensure the directory exists and is writable by the PHP runtime user.'
                 );
             }
             if (!flock($lockHandle, LOCK_EX)) {
                 fclose($lockHandle);
                 throw new \RuntimeException(
-                    'OIDC: 无法获取私钥生成锁 ' . $lockFile . '（flock 失败），已拒绝无锁生成。'
+                    'OIDC: cannot acquire the private key generation lock ' . $lockFile . ' (flock failed); generation without a lock was refused.'
                 );
             }
             if (is_file($file) && is_readable($file)) {
@@ -256,9 +256,9 @@ class OidcService
                 // 明确指路：占位值/被截断的 PEM 会让 /oauth/token 与 /.well-known/jwks.json 双双 500，
                 // CD 侧只看到「统一登录服务暂时不可用」，极易误诊为客户端密钥或网络问题。
                 throw new \RuntimeException(
-                    'OIDC: 私钥解析失败（来源：' . $source . '）：必须是合法的 RS256 PEM 私钥。'
-                    . 'OIDC_RSA_PRIVATE_KEY 留空即自动生成并持久化到 OIDC_KEY_FILE；'
-                    . '常见原因：该键被写成了占位值，或私钥文件内容损坏。'
+                    'OIDC: private key parsing failed (source: ' . $source . '): must be a valid RS256 PEM private key.'
+                    . 'Leave OIDC_RSA_PRIVATE_KEY empty to auto-generate and persist to OIDC_KEY_FILE; '
+                    . 'common causes: the key is a placeholder, or the private key file is corrupt.'
                 );
             }
             $this->privateKey = $key;
@@ -275,7 +275,7 @@ class OidcService
             return 'OIDC_RSA_PRIVATE_KEY（env）';
         }
         $file = (string)($this->config['key_file'] ?? '');
-        return $file !== '' ? 'OIDC_KEY_FILE=' . $file : '自动生成的内存私钥';
+        return $file !== '' ? 'OIDC_KEY_FILE=' . $file : 'auto-generated in-memory private key';
     }
 
     /** 公钥 PEM（从私钥派生，供测试/调试；JWKS 用 n/e 而非此 PEM） */
@@ -284,7 +284,7 @@ class OidcService
         if ($this->publicKeyPem === null) {
             $details = openssl_pkey_get_details($this->privateKey());
             if ($details === false || empty($details['key'])) {
-                throw new \RuntimeException('OIDC: 公钥提取失败');
+                throw new \RuntimeException('OIDC: public key extraction failed');
             }
             $this->publicKeyPem = $details['key'];
         }
@@ -366,7 +366,7 @@ class OidcService
     {
         $details = openssl_pkey_get_details($this->privateKey());
         if ($details === false || empty($details['rsa']['n']) || empty($details['rsa']['e'])) {
-            throw new \RuntimeException('OIDC: RSA 公钥参数提取失败');
+            throw new \RuntimeException('OIDC: failed to extract RSA public key parameters');
         }
 
         return [

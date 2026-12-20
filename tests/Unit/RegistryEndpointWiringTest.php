@@ -588,7 +588,8 @@ class RegistryEndpointWiringTest extends TestCase
         
         
         $this->assertSame(500, $res['status']);
-        $this->assertSame('镜像仓库未开启 /v2/_catalog 接口（无法列出仓库）', $res['body']['message'] ?? '');
+        $this->assertSame('api.upstream_error', $res['body']['i18n_key'] ?? '');
+        $this->assertSame('镜像仓库未开启 /v2/_catalog 接口（无法列出仓库）', $res['body']['params']['detail'] ?? '');
     }
 
     public function testConnectionFailurePropagatesForMiddlewareToMap502(): void

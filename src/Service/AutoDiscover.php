@@ -8,6 +8,7 @@ use GuzzleHttp\Client;
 
 /**
  * @phpstan-type DiscoveredItem array{entry?: array<string,mixed>, source: string}
+ * @phpstan-type ScanError array{platform: string, message: string, i18n_key: string, params: array<string,mixed>}
  */
 class AutoDiscover
 {
@@ -34,7 +35,7 @@ class AutoDiscover
         $this->githubClient = $githubClient;
     }
 
-    /** @return array{found: list<DiscoveredItem>, errors: list<string>, sources: list<string>} */
+    /** @return array{found: list<DiscoveredItem>, errors: list<ScanError>, sources: list<string>} */
     public function discover(): array
     {
         $this->scanSources = [];
@@ -85,7 +86,7 @@ class AutoDiscover
                 $this->collectPlatformHints($platformHints, $batch);
                 $found = array_merge($found, $batch);
             } catch (\Exception $e) {
-                $errors[] = 'GitLab CI: ' . $e->getMessage();
+                $errors[] = $this->errorEntry('GitLab CI', $e);
             }
         }
 
@@ -95,7 +96,7 @@ class AutoDiscover
                 $this->collectPlatformHints($platformHints, $batch);
                 $found = array_merge($found, $batch);
             } catch (\Exception $e) {
-                $errors[] = 'Gitea Actions: ' . $e->getMessage();
+                $errors[] = $this->errorEntry('Gitea Actions', $e);
             }
         }
 
@@ -105,7 +106,7 @@ class AutoDiscover
                 $this->collectPlatformHints($platformHints, $batch);
                 $found = array_merge($found, $batch);
             } catch (\Exception $e) {
-                $errors[] = 'GitHub Actions: ' . $e->getMessage();
+                $errors[] = $this->errorEntry('GitHub Actions', $e);
             }
         }
 
@@ -114,7 +115,7 @@ class AutoDiscover
             try {
                 $found = array_merge($found, $this->scanJenkins($activeRemotes, $existingNames, $platformHints));
             } catch (\Exception $e) {
-                $errors[] = 'Jenkins: ' . $e->getMessage();
+                $errors[] = $this->errorEntry('Jenkins', $e);
             }
         }
 
@@ -135,7 +136,7 @@ class AutoDiscover
             }
             $found = array_merge($found, $this->scanGitPlatforms($foundRemotes, $existingNames, $enabled));
         } catch (\Exception $e) {
-            $errors[] = 'Git: ' . $e->getMessage();
+            $errors[] = $this->errorEntry('Git', $e);
         }
 
         return [
@@ -264,7 +265,7 @@ class AutoDiscover
         try {
             $test = $this->gitlabClient->get("{$base}/api/v4/user");
             if ($test->getStatusCode() === 401) {
-                throw new \RuntimeException('GitLab Token 无效，请检查后台平台连接里的 GitLab Token');
+                throw new \App\Exceptions\ApiException('GitLab token is invalid; check the GitLab token in the admin platform connection', 401, null, 'gitlab.token_invalid');
             }
             $page = 1;
             $seen = [];
@@ -340,10 +341,10 @@ class AutoDiscover
             while ($page <= 10) {
                 $resp = $this->giteaClient->get("{$base}/api/v1/user/repos?limit=100&page={$page}");
                 if ($resp->getStatusCode() === 401) {
-                    throw new \RuntimeException('Gitea Token 无效，请检查后台平台连接里的 Gitea Token');
+                    throw new \App\Exceptions\ApiException('Gitea token is invalid; check the Gitea token in the admin platform connection', 401, null, 'gitea.token_invalid');
                 }
                 if ($resp->getStatusCode() >= 500) {
-                    throw new \RuntimeException('Gitea 服务暂时不可用（HTTP ' . $resp->getStatusCode() . '）');
+                    throw new \App\Exceptions\ApiException('Gitea service temporarily unavailable (HTTP ' . $resp->getStatusCode() . ')', $resp->getStatusCode(), null, 'gitea.http_error', ['code' => $resp->getStatusCode()]);
                 }
                 if ($resp->getStatusCode() >= 400) {
                     break;
@@ -417,10 +418,10 @@ class AutoDiscover
             while ($page <= 10) {
                 $resp = $this->githubClient->get("{$base}/user/repos?per_page=100&page={$page}");
                 if ($resp->getStatusCode() === 401) {
-                    throw new \RuntimeException('GitHub Token 无效，请检查后台平台连接里的 GitHub Token');
+                    throw new \App\Exceptions\ApiException('GitHub token is invalid; check the GitHub token in the admin platform connection', 401, null, 'github.token_invalid');
                 }
                 if ($resp->getStatusCode() >= 500) {
-                    throw new \RuntimeException('GitHub 服务暂时不可用（HTTP ' . $resp->getStatusCode() . '）');
+                    throw new \App\Exceptions\ApiException('GitHub service temporarily unavailable (HTTP ' . $resp->getStatusCode() . ')', $resp->getStatusCode(), null, 'github.http_error', ['code' => $resp->getStatusCode()]);
                 }
                 if ($resp->getStatusCode() >= 400) {
                     break;
@@ -496,7 +497,7 @@ class AutoDiscover
                 $test = $this->gitlabClient->get("{$base}/api/v4/user");
 
                 if ($test->getStatusCode() === 401) {
-                    throw new \RuntimeException('GitLab Token 无效，请检查后台平台连接里的 GitLab Token');
+                    throw new \App\Exceptions\ApiException('GitLab token is invalid; check the GitLab token in the admin platform connection', 401, null, 'gitlab.token_invalid');
                 }
                 $page = 1;
                 $seen = [];
@@ -550,6 +551,18 @@ class AutoDiscover
     }
 
     // ── helpers ──
+
+    /** @return ScanError */
+    private function errorEntry(string $platform, \Exception $e): array
+    {
+        $key = $e instanceof \App\Exceptions\ApiException ? $e->getI18nKey() : '';
+        return [
+            'platform'  => $platform,
+            'message'   => $e->getMessage(),
+            'i18n_key'  => $key,
+            'params'    => $key !== '' && $e instanceof \App\Exceptions\ApiException ? $e->getParams() : [],
+        ];
+    }
 
     /**
      * 归一化 Git remote URL 为 host/org/repo 去重键，用于跨协议去重；委托 GitRemote::normalize()。

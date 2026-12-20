@@ -93,7 +93,7 @@ class OidcController extends BaseAdminController
         try {
             return $this->output($response, $this->oidcConfigPayload(), $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -150,7 +150,7 @@ class OidcController extends BaseAdminController
                     $enabled = !empty($c['enabled']);
                     if ($enabled && (trim($secret) === '' || trim($redirect) === '')) {
                         throw new \InvalidArgumentException(
-                            'OIDC 客户端 [' . $id . '] 启用时必须同时填写 secret 与 redirect_uri'
+                            'OIDC client [' . $id . '] must have both secret and redirect_uri when enabled'
                         );
                     }
                     $description = (string)($existing['description'] ?? '');
@@ -172,12 +172,12 @@ class OidcController extends BaseAdminController
             if ($this->tx->inTransaction()) {
                 $this->tx->rollBack();
             }
-            return $this->jsonError($response, $e->getMessage(), 400);
+            return $this->jsonError($response, 'api.upstream_error', 400, [], ['detail' => $e->getMessage()]);
         } catch (\Exception $e) {
             if ($this->tx->inTransaction()) {
                 $this->tx->rollBack();
             }
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
 
         return $this->output($response, $this->oidcConfigPayload(), $request);

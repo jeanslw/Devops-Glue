@@ -181,40 +181,59 @@ class BaseController
 
     /**
      * JSON 错误响应（不受 format 参数影响）
-     * @param string $message 错误消息（如为翻译键如 "auth.wrong_credentials"，会先尝试翻译）
+     * @param string $message 错误消息或翻译键（如 "auth.wrong_credentials"）
+     * @param array<string,mixed> $extra 附加字段（合并进错误响应体）
+     * @param array<string,mixed> $params 结构化错误的替换参数
+     */
+    protected function jsonError(Response $response, string $message, int $code = 400, array $extra = [], array $params = []): Response
+    {
+        $locale = $this->requestLocale !== '' ? $this->requestLocale : null;
+        $isKey = $this->i18n->hasKey($message);
+
+        if ($isKey) {
+            $payload = $this->i18n->errorPayload($message, $params);
+        } else {
+            if (str_contains($message, '.') && !str_contains($message, ' ')) {
+                $translated = $this->i18n->trans($message, [], $locale);
+                if ($translated !== $message) {
+                    $message = $translated;
+                }
+            }
+            foreach (\App\Service\Encryptor::MESSAGE_KEYS as $needle => $key) {
+                if (!str_contains($message, $needle)) {
+                    continue;
+                }
+                $translated = $this->__($key);
+                if ($translated !== $key) {
+                    $sep = strpos($message, ': ');
+                    $message = $sep === false
+                        ? $translated
+                        : substr($message, 0, $sep + 2) . $translated;
+                }
+                break;
+            }
+            $message = $this->i18n->translateApiMessage($message, $locale);
+            if (!isset($params['detail'])) {
+                $params['detail'] = $message;
+            }
+            $payload = $this->i18n->errorPayload('api.upstream_error', $params);
+        }
+
+        $response->getBody()->write((string) json_encode(array_merge(['code' => $code], $payload, $extra)));
+        return $response->withStatus($code)->withHeader('Content-Type', 'application/json');
+    }
+
+    /**
+     * 从异常生成 JSON 错误响应，透传 ApiException 的结构化 key+params
+     * @param string $fallbackKey 非 ApiException 时使用的翻译键
      * @param array<string,mixed> $extra 附加字段（合并进错误响应体）
      */
-    protected function jsonError(Response $response, string $message, int $code = 400, array $extra = []): Response
+    protected function jsonErrorFrom(Response $response, \Throwable $e, string $fallbackKey, int $code = 500, array $extra = []): Response
     {
-
-        if (str_contains($message, '.') && !str_contains($message, ' ')) {
-            $translated = $this->i18n->trans($message, [], $this->requestLocale !== '' ? $this->requestLocale : null);
-
-            if ($translated !== $message) {
-                $message = $translated;
-            }
+        if ($e instanceof \App\Exceptions\ApiException && $e->getI18nKey() !== '') {
+            return $this->jsonError($response, $e->getI18nKey(), $e->getStatusCode(), $extra, $e->getParams());
         }
-        // 各处 catch 会把 $e->getMessage() 拼进「查询失败: …」。加解密异常是硬编码中文，
-        // 与界面语言无关；统一在此按特征子串翻成当前语言，避免英文界面冒出中文提示。
-        // 放在 BaseController 一处，覆盖所有 Controller 的同类拼接。
-        foreach (\App\Service\Encryptor::MESSAGE_KEYS as $needle => $key) {
-            if (!str_contains($message, $needle)) {
-                continue;
-            }
-            $translated = $this->__($key);
-            if ($translated !== $key) {
-                // 保留「查询失败: 」这类已翻译前缀，把后面整段异常原文换成译文，
-                // 否则只替子串会残留「（密钥不匹配或密文被篡改）」等中文尾巴。
-                $sep = strpos($message, ': ');
-                $message = $sep === false
-                    ? $translated
-                    : substr($message, 0, $sep + 2) . $translated;
-            }
-            break;
-        }
-        $message = $this->i18n->translateApiMessage($message, $this->requestLocale !== '' ? $this->requestLocale : null);
-        $response->getBody()->write((string) json_encode(array_merge(['code' => $code, 'message' => $message], $extra)));
-        return $response->withStatus($code)->withHeader('Content-Type', 'application/json');
+        return $this->jsonError($response, $fallbackKey, $code, $extra, ['detail' => $e->getMessage()]);
     }
 
     /**

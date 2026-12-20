@@ -892,7 +892,7 @@ class DatabaseBootstrapTest extends TestCase
         }
 
         $this->assertNotNull($caught, '部分失败必须抛异常，而不是静默继续');
-        $this->assertStringContainsString('RBAC 种子部分失败', $caught->getMessage());
+        $this->assertStringContainsString('RBAC seeding partially failed', $caught->getMessage());
         $this->assertSame('0.0.0', $this->version($pdo, 'schema_version'), '失败后不得推进版本标记');
 
         $rows = $this->operationLogRows($pdo, 'rbac_seed_failed');
@@ -1079,7 +1079,7 @@ class DatabaseBootstrapTest extends TestCase
             Database::bootstrap($pdo);
             $this->fail('等待超时且锁被他人持有时，应 fail-closed 中止，不得并发跑迁移');
         } catch (\RuntimeException $e) {
-            $this->assertStringContainsString('迁移锁等待超时', $e->getMessage());
+            $this->assertStringContainsString('Timed out waiting for the database migration lock', $e->getMessage());
         } finally {
             Database::setMigrationWaitForTest(null, null);
         }

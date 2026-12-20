@@ -162,7 +162,7 @@ final class IntegratedServiceController extends BaseController
             if ($this->tx->inTransaction()) {
                 $this->tx->rollBack();
             }
-            return $this->jsonError($response, $this->__('build.save_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.save_failed_detail', 500);
         }
 
         $this->operationLog->record(
@@ -224,7 +224,7 @@ final class IntegratedServiceController extends BaseController
             if ($this->tx->inTransaction()) {
                 $this->tx->rollBack();
             }
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
 
         $this->operationLog->record(

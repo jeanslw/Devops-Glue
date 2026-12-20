@@ -25,13 +25,13 @@ class BuildProviderRegistry
     {
         if (!isset($this->factories[$name])) {
             $names = implode(', ', array_keys($this->factories));
-            throw new ApiException("不支持 Build 系统: {$name}（已注册: {$names}）", 400);
+            throw new ApiException("Unsupported build system: {$name} (registered: {$names})", 400, null, 'api.build_system_unsupported', ['name' => $name, 'names' => $names]);
         }
         try {
             return ($this->factories[$name])();
         } catch (\Throwable $e) {
             $this->logger?->error("Failed to create build provider [{$name}]", ['error' => $e->getMessage()]);
-            throw new ApiException("Build 系统 [{$name}] 初始化失败: " . $e->getMessage(), 500);
+            throw new ApiException("Build system [{$name}] initialization failed: " . $e->getMessage(), 500, null, 'api.build_system_init_failed', ['name' => $name, 'detail' => $e->getMessage()]);
         }
     }
 

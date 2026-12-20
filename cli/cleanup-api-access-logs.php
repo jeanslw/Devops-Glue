@@ -62,8 +62,8 @@ try {
     $deletedOps = (new OperationLogRepository($pdo))->purge($retainDays);
 
     echo gmdate('Y-m-d H:i:s')
-        . " ✓ 审计日志清理完成：保留 {$retainDays} 天，"
-        . "删除 API 调用日志 {$deletedApi} 条、操作日志 {$deletedOps} 条\n";
+        . " ✓ Audit log cleanup complete: retained {$retainDays} days, "
+        . "deleted API access logs {$deletedApi} and operation logs {$deletedOps} records\n";
 } catch (\Throwable $e) {
     fwrite(STDERR, "ERROR: audit log cleanup failed: {$e->getMessage()}\n");
     $failed = true;

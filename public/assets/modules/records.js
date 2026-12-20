@@ -19,13 +19,13 @@ const PULL_FAIL_LIMIT = 3;
 let pushPage = 1, pushTotalPages = 1;
 
 /**
- * 读取非 200 响应的友好错误消息：优先取 JSON body 中的 message 字段
- *（如 502 {"code":502,"message":"CI 服务不可用: ..."}）。
+ * 读取非 200 响应的友好错误消息：从 JSON body 渲染结构化错误文案。
  */
 async function readErrorMessage(res) {
     try {
         const body = await res.clone().json();
-        if (body && body.message) return body.message;
+        const text = __.apiError(body);
+        if (text) return text;
     } catch (_) {
         // body 不是 JSON（如 nginx 错误页），回退
     }

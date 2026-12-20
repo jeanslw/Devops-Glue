@@ -107,7 +107,7 @@ class DockerRegistryProviderTest extends TestCase
             $provider->getTags('team/app');
             $this->fail('分页不完整时必须终止，不能返回已获取的部分 tag');
         } catch (\RuntimeException $e) {
-            $this->assertStringContainsString('超过分页上限', $e->getMessage());
+            $this->assertStringContainsString('exceeded the pagination limit', $e->getMessage());
             $this->assertCount(20, $this->history);
         }
     }
@@ -119,7 +119,7 @@ class DockerRegistryProviderTest extends TestCase
         ]);
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('响应结构异常');
+        $this->expectExceptionMessage('invalid tags response structure');
         $this->provider($mock)->getTags('team/app');
     }
 
@@ -271,7 +271,7 @@ class DockerRegistryProviderTest extends TestCase
         ]);
         $result = $this->providerWith($mock, 'user', 'pass', 'https://registry.test/')->getTags('team/app');
 
-        $this->assertSame(['error' => '镜像仓库认证失败', 'http_code' => 401], $result);
+        $this->assertSame(['error' => 'Registry authentication failed', 'http_code' => 401], $result);
         $this->assertCount(1, $this->history);
     }
 

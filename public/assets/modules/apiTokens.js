@@ -175,7 +175,7 @@ export async function submitApiTokenForm(e) {
             document.getElementById('api-token-value').textContent = data.token;
             loadApiTokens();
         } else {
-            msg.textContent = data.message || __.t('js.network_error');
+            msg.textContent = __.apiError(data) || __.t('js.network_error');
             msg.style.color = '#dc2626';
         }
     } catch(err) {
@@ -209,7 +209,7 @@ export async function submitApiTokenScopeForm(e) {
             hideApiTokenScopeForm();
             loadApiTokens();
         } else {
-            msg.textContent = data.message || __.t('js.network_error');
+            msg.textContent = __.apiError(data) || __.t('js.network_error');
             msg.style.color = '#dc2626';
         }
     } catch(err) {
@@ -241,7 +241,7 @@ export async function revokeApiToken(id) {
         if (handle401(res)) return;
         const data = await res.json();
         if (res.ok) { toast(__.t('api_token.revoked'), true); loadApiTokens(); refreshIntegratedPanel(); }
-        else { toast(data.message || __.t('js.network_error'), false); }
+        else { toast(__.apiError(data) || __.t('js.network_error'), false); }
     } catch(e) { toast(__.t('js.network_error') + ': ' + e.message, false); }
 }
 
@@ -252,6 +252,6 @@ export async function deleteApiToken(id) {
         if (handle401(res)) return;
         const data = await res.json();
         if (res.ok) { toast(__.t('api_token.deleted'), true); loadApiTokens(); refreshIntegratedPanel(); }
-        else { toast(data.message || __.t('js.network_error'), false); }
+        else { toast(__.apiError(data) || __.t('js.network_error'), false); }
     } catch(e) { toast(__.t('js.network_error') + ': ' + e.message, false); }
 }

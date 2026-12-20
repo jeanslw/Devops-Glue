@@ -118,8 +118,8 @@ class RbacSeeder
                 'failure'
             );
             throw new \RuntimeException(
-                'RBAC 种子部分失败（' . count($failures) . ' 项，例如 ' . $sample[0]['step'] . ' ' . $sample[0]['key'] . '）：'
-                . '种子未播全，本次不标记版本，下次引导将重试'
+                'RBAC seeding partially failed (' . count($failures) . ' items, for example ' . $sample[0]['step'] . ' ' . $sample[0]['key'] . '）：'
+                . 'seeds not fully applied; version not marked this time, next bootstrap will retry'
             );
         }
 
@@ -143,34 +143,34 @@ class RbacSeeder
             $stmt = $pdo->prepare("SELECT count(*) c FROM " . \App\Config\AppConfig::TABLE_ROLES . " WHERE name = ?");
             $stmt->execute([\App\Config\AppConfig::ROLE_SUPER_ADMIN]);
             if ((int)$stmt->fetch()['c'] === 0) {
-                $problems[] = 'roles 缺少 super_admin';
+                $problems[] = 'roles missing super_admin';
             }
         } catch (\Throwable $e) {
-            $problems[] = 'roles 查询失败: ' . $e->getMessage();
+            $problems[] = 'roles query failed: ' . $e->getMessage();
         }
 
         try {
             $cnt = (int)$pdo->query("SELECT count(*) c FROM " . \App\Config\AppConfig::TABLE_PERMISSIONS)->fetch()['c'];
             if ($cnt === 0) {
-                $problems[] = 'permissions 为空';
+                $problems[] = 'permissions is empty';
             }
         } catch (\Throwable $e) {
-            $problems[] = 'permissions 查询失败: ' . $e->getMessage();
+            $problems[] = 'permissions query failed: ' . $e->getMessage();
         }
 
         if (($_ENV['ADMIN_PASSWORD'] ?? '') !== '') {
             try {
                 $cnt = (int)$pdo->query("SELECT count(*) c FROM " . \App\Config\AppConfig::TABLE_ADMIN_USERS)->fetch()['c'];
                 if ($cnt === 0) {
-                    $problems[] = 'admin_users 为空';
+                    $problems[] = 'admin_users is empty';
                 }
             } catch (\Throwable $e) {
-                $problems[] = 'admin_users 查询失败: ' . $e->getMessage();
+                $problems[] = 'admin_users query failed: ' . $e->getMessage();
             }
         }
 
         if (!empty($problems)) {
-            throw new \RuntimeException('数据库种子自检未通过: ' . implode('；', $problems));
+            throw new \RuntimeException('Database seed self-check failed: ' . implode('；', $problems));
         }
     }
 
@@ -185,9 +185,9 @@ class RbacSeeder
                 $result = (new \App\Service\OidcConfigImporter($pdo))->importFromEnv();
                 if ($result['migrated'] !== []) {
                     \App\Helper\Log::warning(
-                        '检测到 ci_oauth_clients 为空（全新库）：已按 env 自动播种 OIDC 配置——'
+                        'Detected empty ci_oauth_clients (fresh database): auto-seeded OIDC configuration from env: '
                         . implode(', ', $result['migrated'])
-                        . '。后续请在后台「系统设置 → 平台管理」页维护；确认无误后可从 env 删除对应键。',
+                        . '. Maintain it later in the admin System Settings > Platform Management page; once confirmed, the env keys can be removed.',
                         ['oidc_auto_seeded' => $result['migrated']]
                     );
                 }

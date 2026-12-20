@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.11.8 (2026-12-20)
+
+- **Added**
+  - API error responses now carry a translation key and parameters; clients render messages in the current UI language.
+  - Added translation entries for build, registry, platform connection, OIDC and backup error scenarios.
+  - Added API_ERROR_MESSAGE_COMPAT to restore the plain-text message field for unmigrated clients; it is disabled by default.
+- **Fixed**
+  - Error details are no longer HTML-escaped on the server; clients display the original characters as plain text. Details are still truncated to 500 characters.
+  - Build record pages now render failure text from structured errors, keeping a readable reason when the upstream plain-text message is absent.
+  - HTTP exception responses now carry the translation key for their status code, so a readable message is available by default.
+  - Jenkins path validation, Jenkins availability, Harbor pagination and GitLab/Gitea/GitHub platform scan errors now carry translation keys and render in the current UI language.
+- **Improved**
+  - Runtime notices, logs and exception messages in the source now use English; the UI selects the language through translation keys.
+  - Requests without an explicit UI language now default to English messages.
+  - Role descriptions now use English display names.
+  - Direct API exceptions now carry specific translation keys instead of falling back to plain text.
+  - OpenAPI documents now describe the translation key and parameters in error responses.
+- **Changed**
+  - API error responses no longer include the plain-text `message` field by default; clients must use `i18n_key` and `params`; the matching CD version is 1.6.5.
+
 ## v2.11.7 (2026-12-05)
 
 - **Added**

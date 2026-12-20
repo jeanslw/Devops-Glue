@@ -96,7 +96,7 @@ class JenkinsBuildProvider implements BuildProviderInterface
             /** @var array<string, mixed>|null $resolved */
             $resolved = $this->jenkins->resolvePath($projectId);
             if (!$resolved || ($resolved['type'] ?? '') !== 'job') {
-                return ['success' => false, 'message' => "Job 不存在: {$projectId}"];
+                return ['success' => false, 'message' => "Job not found: {$projectId}"];
             }
             $fullName = $resolved['fullName'];
         } catch (\RuntimeException $e) {
@@ -261,7 +261,7 @@ class JenkinsBuildProvider implements BuildProviderInterface
     private function throwJenkinsError(string $projectId, \Exception $e): never
     {
         if ($e instanceof ClientException && $e->getResponse()->getStatusCode() === 404) {
-            throw new ApiException("Job 不存在: {$projectId}", 404);
+            throw new ApiException("Job not found: {$projectId}", 404, null, 'api.job_not_found', ['job' => $projectId]);
         }
 
         BuildProviderError::throwFor($e, 'Jenkins');

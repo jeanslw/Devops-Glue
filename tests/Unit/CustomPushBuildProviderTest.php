@@ -366,7 +366,7 @@ class CustomPushBuildProviderTest extends TestCase
         $id  = (int)$row['id'];
 
         $trace = $provider->getJobTrace('jobA', $id);
-        $this->assertStringContainsString('无构建日志', $trace);
+        $this->assertStringContainsString('No build log', $trace);
     }
 
     public function testGetJobTraceRejectsLoopbackUrl(): void
@@ -378,7 +378,7 @@ class CustomPushBuildProviderTest extends TestCase
         ]);
         $id = (int) $provider->findByIid('jobA', 91)['id'];
 
-        $this->assertStringContainsString('日志 URL 不合法', $provider->getJobTrace('jobA', $id));
+        $this->assertStringContainsString('Invalid log URL', $provider->getJobTrace('jobA', $id));
     }
 
     public function testGetJobTraceRejectsCloudMetadataUrl(): void
@@ -390,7 +390,7 @@ class CustomPushBuildProviderTest extends TestCase
         ]);
         $id = (int) $provider->findByIid('jobA', 92)['id'];
 
-        $this->assertStringContainsString('日志 URL 不合法', $provider->getJobTrace('jobA', $id));
+        $this->assertStringContainsString('Invalid log URL', $provider->getJobTrace('jobA', $id));
     }
 
     public function testGetJobTraceRejectsNonHttpScheme(): void
@@ -402,7 +402,7 @@ class CustomPushBuildProviderTest extends TestCase
         ]);
         $id = (int) $provider->findByIid('jobA', 93)['id'];
 
-        $this->assertStringContainsString('日志 URL 不合法', $provider->getJobTrace('jobA', $id));
+        $this->assertStringContainsString('Invalid log URL', $provider->getJobTrace('jobA', $id));
     }
 
     public function testGetJobTraceRejectsHostOutsideAllowlist(): void
@@ -414,7 +414,7 @@ class CustomPushBuildProviderTest extends TestCase
         ]);
         $id = (int) $provider->findByIid('jobA', 94)['id'];
 
-        $this->assertStringContainsString('日志 URL 不合法', $provider->getJobTrace('jobA', $id));
+        $this->assertStringContainsString('Invalid log URL', $provider->getJobTrace('jobA', $id));
     }
 
     public function testGetJobTraceRejectsUniqueLocalIpv6(): void
@@ -427,7 +427,7 @@ class CustomPushBuildProviderTest extends TestCase
         ]);
         $id = (int) $provider->findByIid('jobA', 95)['id'];
 
-        $this->assertStringContainsString('日志 URL 不合法', $provider->getJobTrace('jobA', $id));
+        $this->assertStringContainsString('Invalid log URL', $provider->getJobTrace('jobA', $id));
     }
 
     /** 白名单未配置（空）时 fail-closed：不发起任何请求，直接返回不合法文案。 */
@@ -440,7 +440,7 @@ class CustomPushBuildProviderTest extends TestCase
         ]);
         $id = (int) $provider->findByIid('jobA', 96)['id'];
 
-        $this->assertStringContainsString('日志 URL 不合法', $provider->getJobTrace('jobA', $id));
+        $this->assertStringContainsString('Invalid log URL', $provider->getJobTrace('jobA', $id));
     }
 
     /** RFC1918 字面量不在白名单时拒绝（内网 CI 必须显式列入白名单才可拉取）。 */
@@ -453,7 +453,7 @@ class CustomPushBuildProviderTest extends TestCase
         ]);
         $id = (int) $provider->findByIid('jobA', 97)['id'];
 
-        $this->assertStringContainsString('日志 URL 不合法', $provider->getJobTrace('jobA', $id));
+        $this->assertStringContainsString('Invalid log URL', $provider->getJobTrace('jobA', $id));
     }
 
     /**

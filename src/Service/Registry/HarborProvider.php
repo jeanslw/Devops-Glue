@@ -46,7 +46,7 @@ class HarborProvider implements RegistryProviderInterface
         [$project, $repoName] = $this->split($repository);
         $repos = $this->harbor->getRepositories($project);
         if (isset($repos['error'])) {
-            throw new \RuntimeException('查询 Harbor 项目仓库失败：' . (string) $repos['error']);
+            throw new \RuntimeException('Failed to query Harbor project repositories: ' . (string) $repos['error']);
         }
 
         foreach ($repos as $name) {
@@ -86,7 +86,7 @@ class HarborProvider implements RegistryProviderInterface
     {
         $parts = explode('/', $repository, 2);
         if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
-            throw new \InvalidArgumentException('Harbor 仓库标识必须是 project/repo 两段式：' . $repository);
+            throw new \InvalidArgumentException('Harbor repository identifier must have the form project/repo: ' . $repository);
         }
         return [$parts[0], $parts[1]];
     }

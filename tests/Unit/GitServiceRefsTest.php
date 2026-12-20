@@ -99,7 +99,7 @@ class GitServiceRefsTest extends TestCase
         $service = $this->makeService($this->map(), $provider);
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessageMatches('/tag 查询失败/');
+        $this->expectExceptionMessageMatches('/tag query failed/');
         $service->getTagsForJob('group/proj');
     }
 
@@ -125,7 +125,7 @@ class GitServiceRefsTest extends TestCase
 
         
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessageMatches('/分支查询失败/');
+        $this->expectExceptionMessageMatches('/branch query failed/');
         $service->getRefsForJob('group/proj');
     }
 

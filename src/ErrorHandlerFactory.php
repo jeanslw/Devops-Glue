@@ -22,6 +22,9 @@ class ErrorHandlerFactory
      * @param array<string,array<int,string>> $errorMessages 友好错误文案（语言 => 状态码 => 文案）
      * @param callable $resolveErrorLocale 错误页面语言检测
      * @param callable $translateApiMessage API 文案翻译
+     * @param callable $errorPayload 构建结构化错误载荷
+     * @param callable $hasKey 判断字符串是否为翻译键
+     * @param callable $messageCompatEnabled 是否保留兼容 message 字段
      * @param ResponseFactoryInterface $responseFactory
      */
     public static function register(
@@ -31,10 +34,13 @@ class ErrorHandlerFactory
         array $errorMessages,
         callable $resolveErrorLocale,
         callable $translateApiMessage,
+        callable $errorPayload,
+        callable $hasKey,
+        callable $messageCompatEnabled,
         ResponseFactoryInterface $responseFactory
     ): void {
 
-        $errorMiddleware->setDefaultErrorHandler(function ($request, $exception, $displayErrorDetails) use ($isApiRequest, $errorMessages, $resolveErrorLocale, $translateApiMessage, $responseFactory) {
+        $errorMiddleware->setDefaultErrorHandler(function ($request, $exception, $displayErrorDetails) use ($isApiRequest, $errorMessages, $resolveErrorLocale, $translateApiMessage, $errorPayload, $hasKey, $messageCompatEnabled, $responseFactory) {
             $response = $responseFactory->createResponse();
             $code = 500;
             $message = null;
@@ -56,7 +62,18 @@ class ErrorHandlerFactory
             $finalMessage = $translateApiMessage($finalMessage, $lang);
 
             if ($isApiRequest($request)) {
-                $payload = ['code' => $code, 'message' => $finalMessage];
+                $payload = ['code' => $code];
+                if ($exception instanceof ApiException && $exception->getI18nKey() !== '') {
+                    $payload = array_merge($payload, $errorPayload($exception->getI18nKey(), $exception->getParams()));
+                } elseif ($message !== null && $hasKey($message)) {
+                    $payload = array_merge($payload, $errorPayload($message, []));
+                } else {
+                    $payload['i18n_key'] = '';
+                    $payload['params'] = [];
+                    if ($messageCompatEnabled()) {
+                        $payload['message'] = $finalMessage;
+                    }
+                }
                 if ($displayErrorDetails && $exception instanceof \Throwable) {
                     $payload['error'] = $exception->getMessage();
                     $payload['file']  = $exception->getFile() . ':' . $exception->getLine();
@@ -87,7 +104,7 @@ class ErrorHandlerFactory
         ];
 
         foreach ($httpExceptions as $exceptionClass => $statusCode) {
-            $errorMiddleware->setErrorHandler($exceptionClass, function ($request, $exception, $displayErrorDetails) use ($isApiRequest, $errorMessages, $resolveErrorLocale, $translateApiMessage, $statusCode, $responseFactory) {
+            $errorMiddleware->setErrorHandler($exceptionClass, function ($request, $exception, $displayErrorDetails) use ($isApiRequest, $errorMessages, $resolveErrorLocale, $translateApiMessage, $errorPayload, $hasKey, $messageCompatEnabled, $statusCode, $responseFactory) {
                 $response = $responseFactory->createResponse();
                 self::logServerError($request, $exception instanceof \Throwable ? $exception : null, $statusCode);
                 $lang = $resolveErrorLocale($request);
@@ -95,7 +112,14 @@ class ErrorHandlerFactory
                 $message = $translateApiMessage($message, $lang);
 
                 if ($isApiRequest($request)) {
-                    $payload = ['code' => $statusCode, 'message' => $message];
+                    $errorKey = 'error.' . $statusCode;
+                    $payload = $hasKey($errorKey)
+                        ? $errorPayload($errorKey, [])
+                        : ['i18n_key' => '', 'params' => []];
+                    $payload = array_merge(['code' => $statusCode], $payload);
+                    if ($messageCompatEnabled()) {
+                        $payload['message'] = $message;
+                    }
                     if ($displayErrorDetails && $exception instanceof \Throwable) {
                         $payload['error'] = $exception->getMessage();
                     }
@@ -157,7 +181,7 @@ class ErrorHandlerFactory
             return $response->withStatus($code)->withHeader('Content-Type', 'text/html; charset=utf-8');
         }
 
-        $fallback = '<!doctype html><html lang="' . ($lang === 'en' ? 'en' : 'zh-CN') . '"><head><meta charset="utf-8"><title>' . $code . '</title></head><body style="font-family:sans-serif;padding:40px;text-align:center;"><h1>' . $code . '</h1><p>' . ($detail ?: 'Error') . '</p></body></html>';
+        $fallback = '<!doctype html><html lang="' . ($lang === 'en' ? 'en' : 'zh-CN') . '"><head><meta charset="utf-8"><title>' . $code . '</title></head><body style="font-family:sans-serif;padding:40px;text-align:center;"><h1>' . $code . '</h1><p>' . ($detail ? htmlspecialchars($detail, ENT_QUOTES, 'UTF-8') : 'Error') . '</p></body></html>';
         $response->getBody()->write($fallback);
         return $response->withStatus($code)->withHeader('Content-Type', 'text/html; charset=utf-8');
     }

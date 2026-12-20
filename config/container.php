@@ -89,7 +89,7 @@ return [
         $repo = $c->get(PlatformConnectionRepository::class);
         $display = $repo->listForDisplay(false);
         if ($display['errors'] !== []) {
-            \App\Helper\Log::warning('平台连接凭据解密失败，已置空这些凭据', [
+            \App\Helper\Log::warning('Platform connection credential decryption failed; these credentials have been cleared', [
                 'platforms' => array_keys($display['errors']),
             ]);
         }
@@ -169,7 +169,7 @@ return [
     // 国际化服务
     I18nService::class => function (\Psr\Container\ContainerInterface $c) {
         $langDir = __DIR__ . '/../lang';
-        return new I18nService($langDir, 'zh_CN');
+        return new I18nService($langDir, 'en');
     },
 
     // 日志服务
@@ -364,12 +364,12 @@ return [
             $matcher = $cfg['matcher'] ?? null;
 
             if (empty($class) || empty($name)) {
-                $logger->warning('跳过无效的自定义 Provider 配置', ['provider' => $provider]);
+                $logger->warning('Skipping invalid custom Provider configuration', ['provider' => $provider]);
                 continue;
             }
 
             if (!is_callable($matcher)) {
-                $logger->warning("自定义 Provider [{$name}] 缺少有效的 matcher 回调", ['class' => $class]);
+                $logger->warning("Custom Provider [{$name}] has no valid matcher callback", ['class' => $class]);
                 continue;
             }
 
@@ -378,7 +378,7 @@ return [
                 $matcher,
                 function () use ($class, $cfg, $logger, $c) {
                     if (!class_exists($class)) {
-                        throw new \RuntimeException("自定义 Provider 类不存在: {$class}");
+                        throw new \RuntimeException("Custom Provider class does not exist: {$class}");
                     }
                     return new $class($cfg, $c->get(I18nService::class), $logger);
                 }
@@ -444,13 +444,13 @@ return [
             $cfg   = $provider['config'] ?? [];
 
             if (empty($name) || empty($class)) {
-                $logger->warning('跳过无效的自定义 Build Provider 配置', ['provider' => $provider]);
+                $logger->warning('Skipping invalid custom Build Provider configuration', ['provider' => $provider]);
                 continue;
             }
 
             $registry->register($name, function () use ($class, $cfg, $c, $logger) {
                 if (!class_exists($class)) {
-                    throw new \RuntimeException("自定义 Build Provider 类不存在: {$class}");
+                    throw new \RuntimeException("Custom Build Provider class does not exist: {$class}");
                 }
                 return new $class(
                     $cfg,

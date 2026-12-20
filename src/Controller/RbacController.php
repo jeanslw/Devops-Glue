@@ -112,7 +112,7 @@ class RbacController extends BaseController
             $this->adminUserRepository->createUser($username, $hash, $canonicalRole, AppConfig::SYSTEM_CD);
             return $this->output($response, ['success' => true, 'username' => $username], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.save_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.save_failed_detail', 500);
         }
     }
 
@@ -188,7 +188,7 @@ class RbacController extends BaseController
             }
             return $this->output($response, ['success' => true], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 
@@ -228,7 +228,7 @@ class RbacController extends BaseController
             $this->adminUserRepository->deleteUser($targetUser);
             return $this->output($response, ['success' => true], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 
@@ -246,7 +246,7 @@ class RbacController extends BaseController
             ));
             return $this->output($response, ['users' => $users], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 
@@ -273,7 +273,7 @@ class RbacController extends BaseController
             }
             return $this->output($response, $user, $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 
@@ -288,7 +288,7 @@ class RbacController extends BaseController
             $roles = $this->adminUserRepository->listRolesForApi();
             return $this->output($response, ['roles' => $roles], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 
@@ -332,7 +332,7 @@ class RbacController extends BaseController
                 'permissions' => array_values($permissions),
             ], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 }

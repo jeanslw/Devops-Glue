@@ -52,7 +52,7 @@ class SystemController extends BaseAdminController
             $status['display_timezone'] = $this->appSettings->getDisplayTimezone();
             return $this->output($response, $status, $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -144,7 +144,7 @@ class SystemController extends BaseAdminController
                 } catch (\Throwable $ignored) {
                 }
             }
-            return $this->jsonError($response, $this->__('build.stale_tag_cleanup_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.stale_tag_cleanup_failed_detail', 500);
         }
     }
 
@@ -178,7 +178,7 @@ class SystemController extends BaseAdminController
                 } catch (\Throwable $ignored) {
                 }
             }
-            return $this->jsonError($response, $this->__('build.tag_backfill_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.tag_backfill_failed_detail', 500);
         }
     }
 
@@ -219,7 +219,7 @@ class SystemController extends BaseAdminController
                     ['tables' => $tables]
                 );
             }
-            return $this->jsonError($response, $this->__('sys.migrate_failed') . ': ' . $e->getMessage(), 500, ['tables' => $tables]);
+            return $this->jsonErrorFrom($response, $e, 'sys.migrate_failed_detail', 500, ['tables' => $tables]);
         }
     }
 
@@ -300,7 +300,7 @@ class SystemController extends BaseAdminController
                 } catch (\Throwable $ignored) {
                 }
             }
-            return $this->jsonError($response, $this->__('sys.backup_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'sys.backup_failed_detail', 500);
         }
     }
 
@@ -318,7 +318,7 @@ class SystemController extends BaseAdminController
             $service = $this->dataBackup;
             return $this->output($response, ['files' => $service->listBackups()], $request);
         } catch (\Throwable $e) {
-            return $this->jsonError($response, $this->__('sys.backup_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'sys.backup_failed_detail', 500);
         }
     }
 }

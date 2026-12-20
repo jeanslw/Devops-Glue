@@ -28,7 +28,7 @@ class DataBackupService
         $this->pdo = $pdo;
         $drv = strtolower((string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
         if (!in_array($drv, ['sqlite', 'mysql'], true)) {
-            throw new \RuntimeException("不支持的数据库驱动: {$drv}");
+            throw new \RuntimeException("Unsupported database driver: {$drv}");
         }
         $this->driver = $drv;
     }
@@ -84,7 +84,7 @@ class DataBackupService
         }
         sort($tables);
         if (count($tables) < 10) {
-            throw new \RuntimeException('应用表清单异常: ' . count($tables));
+            throw new \RuntimeException('Application table list is invalid: ' . count($tables));
         }
         return $tables;
     }
@@ -136,7 +136,7 @@ class DataBackupService
         }
         foreach ($cols as $c) {
             if (!is_string($c) || !preg_match('/^[a-zA-Z0-9_]+$/', $c)) {
-                throw new \RuntimeException("表 {$table} 存在异常的列名: " . var_export($c, true));
+                throw new \RuntimeException("Table {$table} has an invalid column name: " . var_export($c, true));
             }
         }
         return array_values($cols);
@@ -176,13 +176,13 @@ class DataBackupService
             @mkdir($dir, 0700, true);
         }
         if (!is_dir($dir)) {
-            throw new \RuntimeException('备份目录不存在且无法创建：' . $dir);
+            throw new \RuntimeException('Backup directory does not exist and cannot be created: ' . $dir);
         }
         @chmod($dir, 0700);
         $probe  = $dir . '/.glue-write-test-' . getmypid() . '-' . mt_rand();
         $handle = @fopen($probe, 'w');
         if ($handle === false) {
-            throw new \RuntimeException('备份目录不可写：' . $dir . '；请检查 rootless 容器目录属主映射，或改用 named volume。');
+            throw new \RuntimeException('Backup directory is not writable: ' . $dir . '; check the rootless container directory ownership mapping or use a named volume.');
         }
         fclose($handle);
         @unlink($probe);
@@ -246,7 +246,7 @@ class DataBackupService
     public function backup(int $keep = 10): array
     {
         if (!class_exists(\ZipArchive::class)) {
-            throw new \RuntimeException('zip 扩展不可用');
+            throw new \RuntimeException('zip extension is unavailable');
         }
 
         $this->lastWarning = $this->mysqlVisibilityWarning();
@@ -257,7 +257,7 @@ class DataBackupService
             $this->excludedTables()
         ));
         if (empty($appTables)) {
-            throw new \RuntimeException('没有任何应用表可备份（数据库未初始化？）');
+            throw new \RuntimeException('No application tables are available for backup (is the database initialized?)');
         }
         $cdTables = array_values(array_filter($live, fn($t) => $this->isCdTable($t)));
 
@@ -272,7 +272,7 @@ class DataBackupService
             }
             foreach ($pending as $item) {
                 if (!rename($item['tmp'], $dir . '/' . $item['name'])) {
-                    throw new \RuntimeException('备份文件发布失败：' . $item['name']);
+                    throw new \RuntimeException('Failed to publish backup file: ' . $item['name']);
                 }
                 @chmod($dir . '/' . $item['name'], 0600);
                 $published[] = $dir . '/' . $item['name'];
@@ -321,7 +321,7 @@ class DataBackupService
             foreach ($tables as $t) {
                 $cols = $this->tableColumns($t);
                 if (empty($cols)) {
-                    throw new \RuntimeException("表 {$t} 无法读取列定义，备份中止（宁可失败也不给不完整备份）");
+                    throw new \RuntimeException("Table {$t} cannot read column definitions; backup stopped (fail rather than produce an incomplete backup)");
                 }
                 $rows       = $this->pdo->query('SELECT * FROM ' . $t)->fetchAll(PDO::FETCH_NUM);
                 $counts[$t] = count($rows);
@@ -351,7 +351,7 @@ class DataBackupService
         foreach ($counts as $t => $c) {
             $metaTables[] = "{$t}({$c})";
         }
-        $header = "-- Devops-Glue 数据备份（纯数据 .sql，不含 DDL）\n"
+        $header = "-- Devops-Glue data backup（data only .sql，no DDL)\n"
             . '-- META: exported_at=' . gmdate('Y-m-d H:i:s') . "\n"
             . "-- META: source_driver={$this->driver}\n"
             . '-- META: app_version=' . AppConfig::APP_VERSION . "\n"
@@ -367,18 +367,18 @@ class DataBackupService
         $sqlData = $header . $body;
         try {
             if (file_put_contents($tmpSql, $sqlData) !== strlen($sqlData)) {
-                throw new \RuntimeException('写入备份临时 SQL 失败（磁盘满或权限不足）');
+                throw new \RuntimeException('Failed to write temporary backup SQL (disk full or insufficient permissions)');
             }
             $zip = new \ZipArchive();
             $res = $zip->open($tmpZip, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
             if ($res !== true) {
-                throw new \RuntimeException('创建 zip 失败（ZipArchive::open=' . $res . '）');
+                throw new \RuntimeException('Failed to create zip (ZipArchive::open=' . $res . ')');
             }
             if (!$zip->addFile($tmpSql, $base . '.sql')) {
-                throw new \RuntimeException('向 zip 添加 SQL 文件失败');
+                throw new \RuntimeException('Failed to add SQL file to zip');
             }
             if (!$zip->close()) {
-                throw new \RuntimeException('写入 zip 归档失败（磁盘满或权限不足）');
+                throw new \RuntimeException('Failed to write zip archive (disk full or insufficient permissions)');
             }
         } catch (\Throwable $e) {
             @unlink($tmpSql);

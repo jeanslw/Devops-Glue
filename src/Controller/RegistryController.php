@@ -148,7 +148,7 @@ class RegistryController extends BaseController
     private function handleResult(Response $response, array $data, Request $request): Response
     {
         if (isset($data['error'])) {
-            return $this->jsonError($response, $data['error'], 500);
+            return $this->jsonError($response, 'api.upstream_error', 500, [], ['detail' => $data['error']]);
         }
         return $this->output($response, $data, $request);
     }

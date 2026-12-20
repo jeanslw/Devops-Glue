@@ -102,7 +102,7 @@ export async function toggleUserStatus(username, enable) {
         if (handle401(res)) return;
         const data = await res.json();
         if (res.ok) { toast(__.t('user.status_updated') + ': ' + username, true); await loadUsers(); }
-        else { alert(data.message || __.t('common.failed')); }
+        else { alert(__.apiError(data) || __.t('common.failed')); }
     } catch (e) { alert(e.message); }
 }
 
@@ -221,7 +221,7 @@ export async function submitUserForm(e) {
         if (handle401(res)) { if (saveBtn) saveBtn.disabled = false; return; }
         const data = await res.json();
         if (res.ok) { hideUserForm(); await loadUsers(); toast(isEdit ? __.t('user.updated') : __.t('user.created'), true); }
-        else { msg.textContent = data.message || __.t('common.failed'); msg.style.color = '#ef4444'; }
+        else { msg.textContent = __.apiError(data) || __.t('common.failed'); msg.style.color = '#ef4444'; }
     } catch (e) {
         msg.textContent = e.message;
         msg.style.color = '#ef4444';
@@ -235,7 +235,7 @@ export async function deleteUser(username) {
         const res = await fetch('/api/admin/users/' + encodeURIComponent(username), { method: 'DELETE', headers: authHeaders() });
         if (handle401(res)) return;
         if (res.ok) { await loadUsers(); toast(__.t('user.deleted'), true); }
-        else { const data = await res.json(); alert(data.message || __.t('common.failed')); }
+        else { const data = await res.json(); alert(__.apiError(data) || __.t('common.failed')); }
     } catch (e) { alert(e.message); }
 }
 
@@ -251,7 +251,7 @@ export async function clearLoginLocks() {
                 : __.t('user.login_locks_none');
             toast(msg, true);
         } else {
-            alert(data.message || __.t('common.failed'));
+            alert(__.apiError(data) || __.t('common.failed'));
         }
     } catch (e) { alert(e.message); }
 }
@@ -295,7 +295,7 @@ export async function submitPasswordChange(e) {
         });
         if (handle401(res)) { if (submitBtn) submitBtn.disabled = false; return; }
         if (res.ok) { closePasswordModal(); await loadUsers(); toast(__.t('user.password_updated') + ': ' + username, true); }
-        else { const data = await res.json(); msg.textContent = data.message || __.t('common.failed'); }
+        else { const data = await res.json(); msg.textContent = __.apiError(data) || __.t('common.failed'); }
     } catch (err) { msg.textContent = err.message; }
     if (submitBtn) submitBtn.disabled = false;
 }
@@ -321,7 +321,7 @@ export async function changePassword(e) {
             msg.style.color = '#16a34a';
             setTimeout(() => window.doLogout(), 1500);
         } else {
-            msg.textContent = data.message || __.t('js.modify_failed');
+            msg.textContent = __.apiError(data) || __.t('js.modify_failed');
             msg.style.color = '#dc2626';
         }
     } catch(x) { msg.textContent = __.t('js.network_error'); msg.style.color = '#dc2626'; }

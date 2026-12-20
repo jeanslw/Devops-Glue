@@ -30,7 +30,7 @@ class AdminUserRepository
 
 
         if (!self::isValidUsername($username)) {
-            throw new \InvalidArgumentException("createUser: 非法用户名 {$username}");
+            throw new \InvalidArgumentException("createUser: invalid username {$username}");
         }
         $stmt = $this->pdo->prepare(
             "INSERT INTO " . AppConfig::TABLE_ADMIN_USERS . " (username, password_hash, role, systems, email, created_at) VALUES (?, ?, ?, ?, ?, " . Database::sqlNow() . ")"
@@ -54,7 +54,7 @@ class AdminUserRepository
 
 
         if ($stmt->rowCount() !== 1) {
-            throw new \RuntimeException("updatePassword: 未命中用户 {$username}");
+            throw new \RuntimeException("updatePassword: user not found {$username}");
         }
     }
 
@@ -184,7 +184,7 @@ class AdminUserRepository
 
 
         if (!$this->userExists($username)) {
-            throw new \RuntimeException("updateUser: 未命中用户 {$username}");
+            throw new \RuntimeException("updateUser: user not found {$username}");
         }
 
         $fields[] = 'updated_at = ' . Database::sqlNow();
@@ -203,7 +203,7 @@ class AdminUserRepository
 
 
         if (!$this->userExists($username)) {
-            throw new \RuntimeException("setStatus: 未命中用户 {$username}");
+            throw new \RuntimeException("setStatus: user not found {$username}");
         }
         $stmt = $this->pdo->prepare(
             "UPDATE " . AppConfig::TABLE_ADMIN_USERS

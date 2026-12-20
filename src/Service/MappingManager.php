@@ -97,7 +97,7 @@ class MappingManager
     {
         $rows = array_values(array_filter($data, fn($row) => !empty($row['job_name'])));
         if ($rows === []) {
-            throw new \InvalidArgumentException('saveMaps: 空数据不做全表清理');
+            throw new \InvalidArgumentException('saveMaps: empty data does not clear the whole table');
         }
 
         // 调用方可能已在事务里（如平台接入更新），只在自己开启时才提交/回滚
@@ -329,10 +329,10 @@ class MappingManager
         $row = $this->resolveMapRow($projectPath);
         if ($row === null) {
             if ($this->hasExplicitMapRow($projectPath)) {
-                throw new ApiException('该路径存在未启用的映射，已禁用直连回退', 400);
+                throw new ApiException('This path has a disabled mapping; direct fallback is disabled', 400, null, 'api.mapping_disabled');
             }
             if (!in_array(AppConfig::PROVIDER_JENKINS, $this->activeBuildProviders(), true)) {
-                throw new ApiException('未匹配到任何映射，且 Jenkins 未启用（无法直连），无法确定构建源', 400);
+                throw new ApiException('No mapping matched and Jenkins is disabled (no direct connection), so the build source cannot be determined', 400, null, 'api.build_source_undetermined');
             }
             return ['provider' => AppConfig::PROVIDER_JENKINS, 'projectId' => $projectPath];
         }
@@ -429,7 +429,7 @@ class MappingManager
     {
         $provider = trim((string) ($row['build_provider'] ?? ''));
         if ($provider === '') {
-            throw new ApiException('该映射未指定 build_provider（构建源），无法确定使用哪个 CI 构建，请在映射中指定后再试', 400);
+            throw new ApiException('This mapping has no build_provider (build source), so the CI cannot be determined; specify it on the mapping', 400, null, 'api.mapping_no_build_provider');
         }
         return $provider;
     }

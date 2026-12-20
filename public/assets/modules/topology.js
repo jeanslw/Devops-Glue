@@ -38,7 +38,7 @@ function processTopoData(data) {
     const loading = document.getElementById('topo-loading');
     const empty   = document.getElementById('topo-empty');
     if (data && data.code) {
-        loading.innerHTML = `<p style="color:#dc2626;">⚠️ ${esc(data.message || '')}</p><p style="font-size:13px;color:var(--text-muted);margin-top:4px;">HTTP ${esc(data.code)}</p>`;
+        loading.innerHTML = `<p style="color:#dc2626;">⚠️ ${esc(__.apiError(data) || '')}</p><p style="font-size:13px;color:var(--text-muted);margin-top:4px;">HTTP ${esc(data.code)}</p>`;
         return;
     }
     const projects = data.projects || data.data || data;

@@ -96,7 +96,7 @@ try {
     $svc  = new PipelineTagService($pdo, $registry);
     $stat = $svc->backfillTagsFromBuildLog();
     echo "OK: backfill complete, promoted {$stat['promoted']} rows"
-        . "（核对 {$stat['checked']} / 镜像仓库不可达跳过 {$stat['unreachable']} / 无 repository 或 tag 跳过 {$stat['unverifiable']} / 已有相同 tag 与 digest 跳过 {$stat['skipped']}）\n";
+        . "(checked {$stat['checked']} / registry unreachable skipped {$stat['unreachable']} / no repository or tag skipped {$stat['unverifiable']} / same tag and digest already present skipped {$stat['skipped']})\n";
 } catch (\Throwable $e) {
     fwrite(STDERR, "ERROR: backfill failed: {$e->getMessage()}\n");
     $failed = true;

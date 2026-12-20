@@ -38,7 +38,7 @@ $app->get('/', function ($request, $response, $args) {
         $html = str_replace('{{APP_VERSION}}', AppConfig::APP_VERSION, (string) file_get_contents($htmlFile));
         $response->getBody()->write($html);
     } else {
-        $response->getBody()->write('<h1>首页文件丢失</h1>');
+        $response->getBody()->write('<h1>Home page template is missing</h1>');
     }
     return $response->withHeader('Content-Type', 'text/html; charset=utf-8');
 });
@@ -114,6 +114,9 @@ ErrorHandlerFactory::register(
     $errorMessages,
     $resolveErrorLocale,
     [$i18n, 'translateApiMessage'],
+    [$i18n, 'errorPayload'],
+    [$i18n, 'hasKey'],
+    [$i18n, 'messageCompatEnabled'],
     $responseFactory
 );
 

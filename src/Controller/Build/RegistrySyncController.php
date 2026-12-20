@@ -66,7 +66,7 @@ final class RegistrySyncController extends BaseBuildController
         $result     = $this->registrySync->sync($args['path'] ?? '', $body, $withScan, $checkType);
 
         if (isset($result['error'])) {
-            return $this->jsonError($response, $result['error'], (int) ($result['http_status'] ?? 400));
+            return $this->jsonError($response, 'api.upstream_error', (int) ($result['http_status'] ?? 400), [], ['detail' => $result['error']]);
         }
 
         $sha = (string) ($result['sha'] ?? '');

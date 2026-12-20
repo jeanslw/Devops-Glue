@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 class BootstrapWarnDedupeTest extends TestCase
 {
     /** 匹配用片段刻意不含 '/'：日志是 json_encode 产物，'/' 会被转义成 '\/'，带斜杠的 needle 匹配不到。 */
-    private const WARN_DEPRECATED      = '检测到已废弃的连接';
+    private const WARN_DEPRECATED      = 'Detected deprecated connection';
     private const WARN_NOT_PEM         = 'is not a PEM private key';
     private const WARN_SEED_PASSWORD   = 'still uses the initial seed password';
 
@@ -191,7 +191,7 @@ class BootstrapWarnDedupeTest extends TestCase
 
         $log = $this->readLog();
         $this->assertStringContainsString('CD_OIDC_SECRET', $log);
-        $this->assertStringContainsString('CD 容器仍要读取', $log, '必须点明 CD 侧仍在读，不能笼统建议删除');
+        $this->assertStringContainsString('are still read by the CD container', $log, '必须点明 CD 侧仍在读，不能笼统建议删除');
         $this->assertStringContainsString('cd_still_reads', $log, 'context 里的 cd_still_reads 供日志检索');
     }
 

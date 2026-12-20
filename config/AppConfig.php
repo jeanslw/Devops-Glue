@@ -14,7 +14,7 @@ namespace App\Config;
  */
 final class AppConfig
 {
-    public const APP_VERSION = '2.11.7';
+    public const APP_VERSION = '2.11.8';
 
 
     // ── 表名常量 ──
@@ -227,10 +227,10 @@ final class AppConfig
         ],
     ];
 
-    /** 系统角色描述（roles.description 种子）：CD 侧审批角色目录用它作显示名（空则回退 name），故用简短中文名。 */
+    /** 系统角色描述（roles.description 种子）：CD 侧审批角色目录用它作显示名（空则回退 name），故用简短英文显示名。 */
     public const DEFAULT_ROLE_DESCRIPTIONS = [
-        self::ROLE_SUPER_ADMIN => '超级管理员',
-        self::ROLE_VIEWER      => '只读',
+        self::ROLE_SUPER_ADMIN => 'Super Admin',
+        self::ROLE_VIEWER      => 'Read-only',
     ];
 
     // ── 状态常量 ──

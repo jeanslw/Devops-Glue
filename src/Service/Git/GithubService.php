@@ -191,7 +191,7 @@ class GithubService implements GitProviderInterface
                 'uri'    => $uri,
                 'error'  => $e->getMessage(),
             ]);
-            throw new \RuntimeException('GitHub 服务不可达: ' . $e->getMessage(), 0, $e);
+            throw new \RuntimeException('GitHub service unreachable: ' . $e->getMessage(), 0, $e);
         } catch (GuzzleException $e) {
             $this->logger?->warning('GitHub API request failed', [
                 'method' => $method,

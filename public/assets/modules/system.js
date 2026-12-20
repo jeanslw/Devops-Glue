@@ -24,7 +24,7 @@ export async function loadSystemInfo() {
         const res = await fetch('/api/admin/system_info', { headers: authHeaders() });
         if (handle401(res)) return;
         const d = await res.json();
-        if (!res.ok) { toast(d.message || 'load failed', false); loading.style.display = 'none'; return; }
+        if (!res.ok) { toast(__.apiError(d) || 'load failed', false); loading.style.display = 'none'; return; }
         document.getElementById('sys-driver').textContent = d.driver || '-';
         document.getElementById('sys-schema-version').textContent = d.schema_version || __.t('sys.none');
         document.getElementById('sys-php-version').textContent = d.php_version || '—';
@@ -143,8 +143,8 @@ export async function saveDisplayTimezone() {
             if (status) { status.textContent = '✅ ' + __.t('sys.display_timezone_saved'); status.style.color = '#16a34a'; }
             toast(__.t('sys.display_timezone_saved'), true);
         } else {
-            if (status) { status.textContent = '❌ ' + (d.message || ''); status.style.color = '#dc2626'; }
-            toast(d.message || 'save failed', false);
+            if (status) { status.textContent = '❌ ' + (__.apiError(d) || ''); status.style.color = '#dc2626'; }
+            toast(__.apiError(d) || 'save failed', false);
         }
     } catch (e) {
         if (status) { status.textContent = '❌ ' + e.message; status.style.color = '#dc2626'; }
@@ -169,10 +169,10 @@ export async function doMigrate() {
         } else {
             const denied = res.status === 409;
             // 409 = 账号无 DDL 权限（可操作提示，非故障）：橙色 + warn 级 toast，与真正的失败(红)区分
-            st.textContent = (denied ? '⚠️ ' : '❌ ') + (d.message || __.t('sys.migrate_failed'));
+            st.textContent = (denied ? '⚠️ ' : '❌ ') + (__.apiError(d) || __.t('sys.migrate_failed'));
             st.style.color = denied ? '#d97706' : '#dc2626';
             renderMigrateLog(d.tables || []);
-            toast(d.message || __.t('sys.migrate_failed'), denied ? 'warn' : false);
+            toast(__.apiError(d) || __.t('sys.migrate_failed'), denied ? 'warn' : false);
         }
     } catch(e) {
         st.textContent = '❌ ' + e.message;
@@ -209,9 +209,9 @@ export async function doBackup() {
                 toast(__.t('sys.backup_done') + ' · ' + label, true);
             }
         } else {
-            st.textContent = '❌ ' + (d.message || __.t('sys.backup_failed'));
+            st.textContent = '❌ ' + (__.apiError(d) || __.t('sys.backup_failed'));
             st.style.color = '#dc2626';
-            toast(d.message || __.t('sys.backup_failed'), false);
+            toast(__.apiError(d) || __.t('sys.backup_failed'), false);
         }
     } catch(e) {
         st.textContent = '❌ ' + e.message;
@@ -281,7 +281,7 @@ export async function loadPlatformConfig() {
         const res = await fetch('/api/admin/platform_config', { headers: authHeaders() });
         if (handle401(res)) return;
         const d = await res.json();
-        if (!res.ok) { toast(d.message || 'load failed', false); loading.style.display = 'none'; return; }
+        if (!res.ok) { toast(__.apiError(d) || 'load failed', false); loading.style.display = 'none'; return; }
         applyTagSettings(d);
         applyApiLogSettings(d);
         loadOidcConfig();
@@ -321,7 +321,7 @@ export async function loadIntegratedServices() {
         const res = await fetch('/api/admin/integrated_services/cd', { headers: authHeaders() });
         if (handle401(res)) return;
         const d = await res.json();
-        if (!res.ok) { toast(d.message || 'load failed', false); loading.style.display = 'none'; return; }
+        if (!res.ok) { toast(__.apiError(d) || 'load failed', false); loading.style.display = 'none'; return; }
         renderCdService(d);
         loading.style.display = 'none';
         body.style.display = 'block';
@@ -455,7 +455,7 @@ export async function enableIntegratedService(service) {
             loadApiTokens(); // 同屏：刚签发的 cd-service 立即出现在下方 Token 列表里
             return true;
         }
-        toast(d.message || __.t('js.network_error'), false, false, 6000);
+        toast(__.apiError(d) || __.t('js.network_error'), false, false, 6000);
         return false;
     } catch (e) {
         toast(__.t('js.network_error') + ': ' + e.message, false);
@@ -491,7 +491,7 @@ export async function disableIntegratedService(service) {
             loadApiTokens(); // 同屏：被撤销的 cd-service 状态立即在下方列表里更新
             return true;
         }
-        toast(d.message || __.t('js.network_error'), false, false, 6000);
+        toast(__.apiError(d) || __.t('js.network_error'), false, false, 6000);
         return false;
     } catch (e) {
         toast(__.t('js.network_error') + ': ' + e.message, false);
@@ -577,7 +577,7 @@ export async function loadWritebackQueue(page) {
             return;
         }
         const d = await res.json();
-        if (!res.ok) throw new Error(d.message || ('HTTP ' + res.status));
+        if (!res.ok) throw new Error(__.apiError(d) || ('HTTP ' + res.status));
         const sb = document.getElementById('wb-stats');
         if (sb && d.stats) {
             sb.innerHTML = ['pending', 'processing', 'failed', 'dead'].map(function(k) {
@@ -640,7 +640,7 @@ export async function retryWritebackDead(id) {
         const res = await fetch('/api/admin/writeback_queue/' + Number(id) + '/retry', { method: 'POST', headers: authHeaders() });
         if (handle401(res)) return;
         const d = await res.json();
-        if (!res.ok) throw new Error(d.message || ('HTTP ' + res.status));
+        if (!res.ok) throw new Error(__.apiError(d) || ('HTTP ' + res.status));
         toast(__.t('sys.wb_retry_ok'), true);
         loadWritebackQueue(wbPage);
     } catch (e) {

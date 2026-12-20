@@ -395,7 +395,7 @@ class AppSettingRepository
     {
         $level = strtolower(trim($level));
         if (!in_array($level, AppConfig::API_ACCESS_LOG_LEVELS, true)) {
-            throw new \InvalidArgumentException('非法的 API 日志写入级别: ' . $level);
+            throw new \InvalidArgumentException('Invalid API log level: ' . $level);
         }
         $this->setString(AppConfig::SETTING_API_ACCESS_LOG_LEVEL, $level);
     }
@@ -423,7 +423,7 @@ class AppSettingRepository
     {
         if ($days < 1 || $days > AppConfig::MAX_API_ACCESS_LOG_RETAIN_DAYS) {
             throw new \InvalidArgumentException(
-                '非法的 API 日志保留天数: ' . $days . '（允许 1-' . AppConfig::MAX_API_ACCESS_LOG_RETAIN_DAYS . '）'
+                'Invalid API log retention days: ' . $days . ' (allowed 1-' . AppConfig::MAX_API_ACCESS_LOG_RETAIN_DAYS . '）'
             );
         }
         $this->setString(AppConfig::SETTING_API_ACCESS_LOG_RETAIN_DAYS, (string)$days);
@@ -487,7 +487,7 @@ class AppSettingRepository
     public function setOidcIdTokenTtl(int $ttl): void
     {
         if ($ttl < 1) {
-            throw new \InvalidArgumentException('非法的 OIDC id_token 有效期: ' . $ttl);
+            throw new \InvalidArgumentException('Invalid OIDC id_token lifetime: ' . $ttl);
         }
         $this->setString(AppConfig::SETTING_OIDC_ID_TOKEN_TTL, (string)$ttl);
     }

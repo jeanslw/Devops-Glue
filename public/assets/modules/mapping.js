@@ -183,9 +183,9 @@ export async function doDiscover() {
             // - 无错误              ：扫描成功
             const errs = Array.isArray(data.errors) ? data.errors : [];
             const sources = Array.isArray(data.sources) ? data.sources : [];
-            const failed = [...new Set(errs.map(e => String(e).split(':')[0].trim()).filter(Boolean))];
+            const failed = [...new Set(errs.map(e => (typeof e === 'object' && e !== null ? e.platform : String(e).split(':')[0].trim())).filter(Boolean))];
             const allFailed = sources.length > 0 && failed.length >= sources.length;
-            if (failed.length) console.warn('[discover] 平台扫描错误详情：', errs);
+            if (failed.length) console.warn('[discover] 平台扫描错误详情：', errs.map(e => (typeof e === 'object' && e !== null ? (__.apiError(e) || e.message) : e)));
             if (!failed.length) {
                 toast(__.t('js.discover_ok', {found: data.found, saved: data.saved}), true, true);
             } else {
@@ -195,7 +195,7 @@ export async function doDiscover() {
             }
             if (currentMapView === 'topology') loadTopology(); else loadMaps();
         } else {
-            toast(data.message || __.t('js.scan_failed'), false, true, 6000);
+            toast(__.apiError(data) || __.t('js.scan_failed'), false, true, 6000);
         }
     } catch(e) { toast(__.t('js.network_error') + ': ' + e.message, false, true, 6000); }
     finally { _discovering = false; }
@@ -275,7 +275,7 @@ export async function submitForm(e) {
             hideForm();
             loadMaps();
         } else {
-            toast(data.message || __.t('js.operation_failed'), false);
+            toast(__.apiError(data) || __.t('js.operation_failed'), false);
         }
     } catch(e) { toast(__.t('js.network_error') + ': ' + e.message, false); }
 }
@@ -329,7 +329,7 @@ export async function activateMap(jobName, item) {
             toast(__.t('js.activated') + ' ' + jobName, true);
             loadMaps();
         } else {
-            toast(data.message || __.t('js.activate_failed'), false);
+            toast(__.apiError(data) || __.t('js.activate_failed'), false);
         }
     } catch(e) { toast(__.t('js.network_error') + ': ' + e.message, false); }
 }
@@ -346,7 +346,7 @@ export async function deleteMap(jobName) {
         if (handle401(res)) return;
         const data = await res.json();
         if (res.ok) { toast(__.t('js.already_deleted') + ' ' + jobName, true); hideForm(); loadMaps(); }
-        else { toast(data.message || __.t('js.delete_failed'), false); }
+        else { toast(__.apiError(data) || __.t('js.delete_failed'), false); }
     } catch(e) { toast(__.t('js.network_error') + ': ' + e.message, false); }
 }
 
@@ -355,7 +355,7 @@ export async function copyPipelineIds(jobName) {
         const res = await fetch('/api/build/' + encodeURIComponent(jobName) + '/pipelines?list=id', { headers: authHeaders() });
         if (!res.ok) {
             let msg = 'HTTP ' + res.status;
-            try { const b = await res.clone().json(); if (b && b.message) msg = b.message; } catch (_) {}
+            try { const b = await res.clone().json(); const m = b && __.apiError(b); if (m) msg = m; } catch (_) {}
             throw new Error(msg);
         }
         const text = await res.text();

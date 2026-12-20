@@ -85,7 +85,7 @@ export async function loadOidcConfig() {
     try {
         const res = await apiFetch('/api/admin/oidc_config');
         const d = await res.json();
-        if (!res.ok) { toast(d.message || __.t('js.network_error'), false); return; }
+        if (!res.ok) { toast(__.apiError(d) || __.t('js.network_error'), false); return; }
         _oidc = d;
         renderOidc();
     } catch (e) {
@@ -137,7 +137,7 @@ export async function onOidcClientDelete(idx) {
             _oidc = d;
             renderOidc();
         } else {
-            toast(d.message || __.t('js.network_error'), false);
+            toast(__.apiError(d) || __.t('js.network_error'), false);
         }
     } catch (e) {
         toast(__.t('js.network_error') + ': ' + e.message, false);
@@ -218,7 +218,7 @@ export async function saveOidcConfig() {
             renderOidc();
             toast(__.t('oidc.saved'), true);
         } else {
-            toast(d.message || __.t('js.network_error'), false);
+            toast(__.apiError(d) || __.t('js.network_error'), false);
         }
     } catch (e) {
         toast(__.t('js.network_error') + ': ' + e.message, false);

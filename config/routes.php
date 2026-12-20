@@ -35,7 +35,7 @@ use App\Controller\OAuthController;
 use App\Middleware\AuthMiddleware;
 
 if (!isset($app) || !$app instanceof App) {
-    throw new \RuntimeException('routes.php 必须由应用入口在 $app（Slim\App）就绪后加载');
+    throw new \RuntimeException('routes.php must be loaded by the app entry point after $app (Slim\App) is ready');
 }
 
 // 管理页面

@@ -66,7 +66,7 @@ final class OidcConfigImporter
         $skipped  = [];
 
         if ($this->appSettings->getOidcIssuer() !== null) {
-            $skipped[] = 'issuer（DB 已有值，不覆盖）';
+            $skipped[] = 'issuer (existing DB value, not overwritten)';
         } else {
             $issuer = trim(EnvFileLoader::envVal('OIDC_ISSUER'));
             if ($issuer !== '') {
@@ -76,7 +76,7 @@ final class OidcConfigImporter
         }
 
         if ($this->appSettings->getOidcIdTokenTtl() !== null) {
-            $skipped[] = 'id_token_ttl（DB 已有值，不覆盖）';
+            $skipped[] = 'id_token_ttl (existing DB value, not overwritten)';
         } else {
             $ttl = (int) trim(EnvFileLoader::envVal('OIDC_ID_TOKEN_TTL'));
             if ($ttl > 0) {
@@ -89,11 +89,11 @@ final class OidcConfigImporter
             $stray = $clientId . '-service';
             if ($this->clients->find($stray) !== null) {
                 $this->clients->delete($stray);
-                $skipped[] = "client:{$stray}（已移除并改用 {$clientId}）";
+                $skipped[] = "client:{$stray} (removed and replaced with {$clientId})";
             }
 
             if ($this->clients->find($clientId) !== null) {
-                $skipped[] = "client:{$clientId}（DB 已有行，不覆盖）";
+                $skipped[] = "client:{$clientId} (existing DB row, not overwritten)";
                 continue;
             }
 
@@ -108,7 +108,7 @@ final class OidcConfigImporter
 
             if ($secret === '' || $redirectUri === '') {
                 if ($hasEnvValue) {
-                    $skipped[] = "client:{$clientId}（secret/redirect_uri 不齐，未写入）";
+                    $skipped[] = "client:{$clientId} (secret/redirect_uri incomplete, not written)";
                 }
                 continue;
             }

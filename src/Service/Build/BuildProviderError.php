@@ -31,18 +31,21 @@ final class BuildProviderError
         if ($e instanceof ClientException) {
             $status = $e->getResponse()->getStatusCode();
             if ($status === 404) {
-                throw new ApiException("{$label} 资源不存在: " . $e->getMessage(), 404);
+                throw new ApiException("{$label} resource not found: " . $e->getMessage(), 404, null, 'api.resource_not_found', ['label' => $label, 'detail' => $e->getMessage()]);
             }
             if ($status === 401 || $status === 403) {
                 throw new ApiException(
-                    "{$label} 凭证无效或权限不足（HTTP {$status}），请检查后台平台连接里的凭据",
-                    $status
+                    "{$label} credentials invalid or insufficient (HTTP {$status}), please check the credentials in the admin platform connections",
+                    $status,
+                    null,
+                    'api.credentials_invalid',
+                    ['label' => $label, 'code' => $status]
                 );
             }
         }
         if ($e instanceof ConnectException || $e instanceof ServerException) {
-            throw new ApiException("{$label} 服务不可达: " . $e->getMessage(), 502);
+            throw new ApiException("{$label} service unreachable: " . $e->getMessage(), 502, null, 'api.service_unreachable', ['label' => $label, 'detail' => $e->getMessage()]);
         }
-        throw new ApiException('CI 服务不可用: ' . $e->getMessage(), 500);
+        throw new ApiException('CI service unavailable: ' . $e->getMessage(), 500, null, 'api.ci_unavailable', ['detail' => $e->getMessage()]);
     }
 }
