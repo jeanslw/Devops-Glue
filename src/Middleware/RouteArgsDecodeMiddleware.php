@@ -26,7 +26,7 @@ class RouteArgsDecodeMiddleware implements MiddlewareInterface
         if ($route instanceof Route) {
             $decoded = [];
             foreach ($route->getArguments() as $key => $value) {
-                if (!in_array($key, self::DECODE_KEYS, true) || !is_string($value)) {
+                if (!in_array($key, self::DECODE_KEYS, true)) {
                     $decoded[$key] = $value;
                     continue;
                 }
