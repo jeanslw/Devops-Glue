@@ -44,8 +44,9 @@ $app->get('/', function ($request, $response, $args) {
 });
 
 // ── 中间件（LIFO 栈：后添加先执行）──
-// 执行顺序：Error、CORS、Routing、BodyParsing、Route Handler
+// 执行顺序：Error、CORS、Routing、RouteArgsDecode、BodyParsing、Route Handler
 $app->addBodyParsingMiddleware();
+$app->add(\App\Middleware\RouteArgsDecodeMiddleware::class);
 $app->addRoutingMiddleware();
 
 // CORS 中间件（在路由之前执行，确保 OPTIONS 预检请求被拦截）
