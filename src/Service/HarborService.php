@@ -311,7 +311,7 @@ class HarborService
                 $code = $e->getResponse()->getStatusCode();
 
                 if ($code && $code < 500) {
-                    $msg = $code === 404 ? "资源不存在(404)" : "Harbor服务响应异常(HTTP {$code})";
+                    $msg = $code === 404 ? "Resource not found (404)" : "Harbor service returned an error (HTTP {$code})";
                     $this->logger?->warning('Harbor request failed', [
                         'method'    => $method,
                         'uri'       => $uri,
@@ -353,7 +353,7 @@ class HarborService
             'error'  => $lastException->getMessage(),
         ]);
         throw new \RuntimeException(
-            'Harbor 服务不可用（已重试' . $maxRetries . '次）: ' . $lastException->getMessage(),
+            'Harbor service unavailable (retried ' . $maxRetries . ' times): ' . $lastException->getMessage(),
             0,
             $lastException
         );
@@ -384,7 +384,13 @@ class HarborService
                     return $data;
                 }
                 // 已拉取的页面不是完整结果，不能交给依赖全量列表的清理与校验逻辑。
-                throw new \RuntimeException("Harbor 分页请求失败，已终止以避免返回不完整列表: {$path} (page {$page})");
+                throw new \App\Exceptions\ApiException(
+                    "Harbor pagination request failed; stopped to avoid returning an incomplete list: {$path} (page {$page})",
+                    502,
+                    null,
+                    'harbor.pagination_failed',
+                    ['path' => $path, 'page' => $page]
+                );
             }
 
             if (empty($data)) {
@@ -401,10 +407,22 @@ class HarborService
             $checkQuery = array_merge(['page_size' => $pageSize, 'page' => $maxPages + 1], $extraQuery);
             $checkData = $this->request('GET', $path, ['query' => $checkQuery]);
             if (isset($checkData['error'])) {
-                throw new \RuntimeException("Harbor 分页完整性检查失败，已终止: {$path} (page " . ($maxPages + 1) . ')');
+                throw new \App\Exceptions\ApiException(
+                    "Harbor pagination integrity check failed; stopped: {$path} (page " . ($maxPages + 1) . ')',
+                    502,
+                    null,
+                    'harbor.pagination_integrity_failed',
+                    ['path' => $path, 'page' => $maxPages + 1]
+                );
             }
             if (!empty($checkData)) {
-                throw new \RuntimeException("Harbor 列表超过分页上限 {$maxPages}，已终止以避免返回不完整结果: {$path}");
+                throw new \App\Exceptions\ApiException(
+                    "Harbor list exceeded the pagination limit {$maxPages}; stopped to avoid returning incomplete results: {$path}",
+                    502,
+                    null,
+                    'harbor.pagination_limit_exceeded',
+                    ['max' => $maxPages, 'path' => $path]
+                );
             }
         }
 
@@ -463,7 +481,7 @@ class HarborService
             }
         }
         if (!$projectId) {
-            return ['error' => "项目 '{$project}' 不存在"];
+            return ['error' => "Project '{$project}' does not exist"];
         }
         return $this->paginatedGet('/api/repositories', $pageSize, $maxPages, function ($page) {
             return array_column($page, 'name');

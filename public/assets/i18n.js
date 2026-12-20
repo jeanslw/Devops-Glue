@@ -47,7 +47,7 @@
 
         t: function (key, params) {
             var msg = messages[key];
-            if (msg === undefined || msg === null) return key;
+            if (msg === undefined || msg === null) return '';
             if (params) {
                 Object.keys(params).forEach(function (k) {
                     // 用 split/join 全量替换：同一占位符可能在句中多次出现（如
@@ -63,6 +63,16 @@
         // 需在获取翻译结果前 await 它，避免首帧渲染读到 key。
         ready: function () {
             return readyPromise;
+        },
+
+        // 从结构化错误响应渲染文案：有 i18n_key 时按界面语言翻译，否则回退 message。
+        apiError: function (data) {
+            if (!data || typeof data !== 'object') return '';
+            if (data.i18n_key) {
+                var translated = window.__.t(data.i18n_key, data.params || {});
+                if (translated) return translated;
+            }
+            return data.message || '';
         },
 
         init: function (lang) {
@@ -106,7 +116,7 @@
             document.querySelectorAll('[data-i18n]').forEach(function (el) {
                 var key = el.getAttribute('data-i18n');
                 var translated = self.t(key);
-                if (translated === key) return;
+                if (!translated) return;
                 // 如果元素有子元素节点（如按钮内的 <span>），只替换第一个文本节点，不破坏结构
                 if (el.children.length > 0) {
                     for (var i = 0; i < el.childNodes.length; i++) {
@@ -125,19 +135,19 @@
             document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
                 var key = el.getAttribute('data-i18n-placeholder');
                 var translated = self.t(key);
-                if (translated !== key) el.setAttribute('placeholder', translated);
+                if (translated) el.setAttribute('placeholder', translated);
             });
             // data-i18n-title: 设置 title
             document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
                 var key = el.getAttribute('data-i18n-title');
                 var translated = self.t(key);
-                if (translated !== key) el.setAttribute('title', translated);
+                if (translated) el.setAttribute('title', translated);
             });
             // data-i18n-content: 设置 meta content
             document.querySelectorAll('[data-i18n-content]').forEach(function (el) {
                 var key = el.getAttribute('data-i18n-content');
                 var translated = self.t(key);
-                if (translated !== key) el.setAttribute('content', translated);
+                if (translated) el.setAttribute('content', translated);
             });
             // 更新 <html lang>
             document.documentElement.lang = currentLang;
@@ -147,7 +157,8 @@
             var titleEl = document.querySelector('title[data-i18n]');
             if (titleEl) {
                 var titleKey = titleEl.getAttribute('data-i18n');
-                titleEl.textContent = self.t(titleKey);
+                var titleText = self.t(titleKey);
+                if (titleText) titleEl.textContent = titleText;
             }
             // 手动更新语言选择器的 option 文本（浏览器对 <option> 的 textContent 不敏感）
             var labels = { 'zh-CN': { zh: '中文', en: 'English' }, 'en': { zh: 'Chinese', en: 'English' } };

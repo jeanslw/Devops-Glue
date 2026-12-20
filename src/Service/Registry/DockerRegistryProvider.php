@@ -77,7 +77,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
                 return ['error' => $this->i18n->trans('registry.bad_response'), 'http_code' => 0];
             }
             if (!array_key_exists('tags', $data) || (!is_array($data['tags']) && $data['tags'] !== null)) {
-                throw new \RuntimeException("镜像仓库 {$repository} 的 tags 响应结构异常，已终止以避免返回不完整列表");
+                throw new \RuntimeException("Registry {$repository} returned an invalid tags response structure; stopped to avoid returning an incomplete list");
             }
             $tags = $data['tags'] ?? [];
             foreach ($tags as $item) {
@@ -90,8 +90,8 @@ class DockerRegistryProvider implements RegistryProviderInterface
 
         if ($page >= self::MAX_PAGES && $last !== null) {
             throw new \RuntimeException(
-                "镜像仓库 {$repository} 的 tag 列表超过分页上限 " . self::MAX_PAGES
-                . '，已终止以避免返回不完整结果'
+                "Registry {$repository} tag list exceeded the pagination limit " . self::MAX_PAGES
+                . '; stopped to avoid returning an incomplete result'
             );
         }
 
@@ -240,7 +240,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
             return false;
         }
         if ($code < 200 || $code >= 300) {
-            throw new \RuntimeException($this->i18n->trans('registry.http_error', ['code' => $code]) . '（仓库 ' . $repository . '）');
+            throw new \RuntimeException($this->i18n->trans('registry.http_error', ['code' => $code]) . ' (repository ' . $repository . ')');
         }
         return true;
     }
@@ -343,7 +343,7 @@ class DockerRegistryProvider implements RegistryProviderInterface
             ]);
         } catch (\Throwable $e) {
             $this->logger?->warning('registry request failed', ['uri' => $uri, 'error' => $e->getMessage()]);
-            throw new \RuntimeException('镜像仓库不可用：' . $e->getMessage(), 0, $e);
+            throw new \RuntimeException('Registry is unavailable: ' . $e->getMessage(), 0, $e);
         }
 
         if ($res->getStatusCode() === 401) {
@@ -359,14 +359,14 @@ class DockerRegistryProvider implements RegistryProviderInterface
                     ]);
                 } catch (\Throwable $e) {
                     $this->logger?->warning('registry retry after authentication failed', ['uri' => $uri, 'error' => $e->getMessage()]);
-                    throw new \RuntimeException('镜像仓库不可用：' . $e->getMessage(), 0, $e);
+                    throw new \RuntimeException('Registry is unavailable: ' . $e->getMessage(), 0, $e);
                 }
             }
         }
 
         if ($res->getStatusCode() >= 500) {
             $this->logger?->warning('registry server error', ['uri' => $uri, 'http_code' => $res->getStatusCode()]);
-            throw new \RuntimeException('镜像仓库服务端异常（HTTP ' . $res->getStatusCode() . '）');
+            throw new \RuntimeException('Registry server error (HTTP ' . $res->getStatusCode() . ')');
         }
 
         return $res;

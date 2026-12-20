@@ -100,7 +100,7 @@ class SecurityHardeningTest extends TestCase
         $this->assertSame(403, $response->getStatusCode());
         $this->assertSame('', $response->getHeaderLine('Location'), '不得 302 回 redirect_uri');
         $this->assertStringContainsString(
-            '修改初始密码',
+            'You must change the initial password',
             (string) $response->getBody(),
             '错误提示应留在登录页上'
         );

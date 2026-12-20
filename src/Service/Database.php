@@ -345,7 +345,7 @@ class Database
     {
         $driver = strtolower(self::envValue('DB_DRIVER'));
         if (!in_array($driver, ['sqlite', 'mysql'], true)) {
-            throw new \RuntimeException('DB_DRIVER 必须设为 sqlite 或 mysql，当前: ' . ($driver ?: '未设置'));
+            throw new \RuntimeException('DB_DRIVER must be sqlite or mysql, current: ' . ($driver ?: 'not set'));
         }
         return [
             'driver'       => $driver,

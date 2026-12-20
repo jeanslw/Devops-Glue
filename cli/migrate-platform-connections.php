@@ -44,7 +44,7 @@ $skipped  = [];
 
 foreach (ENV_MAP as $platform => $cols) {
     if ($repo->find($platform) !== null) {
-        $skipped[] = "{$platform}（已有 DB 行，不覆盖）";
+        $skipped[] = "{$platform} (existing DB row, not overwritten)";
         continue;
     }
 
@@ -66,7 +66,7 @@ foreach (ENV_MAP as $platform => $cols) {
     }
 
     if (!$hasValue) {
-        $skipped[] = "{$platform}（env 未配置）";
+        $skipped[] = "{$platform} (env not configured)";
         continue;
     }
 

@@ -205,7 +205,7 @@ class HarborTagDetailsTest extends TestCase
         ]));
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('超过分页上限');
+        $this->expectExceptionMessage('exceeded the pagination limit');
         $this->paginate($service);
     }
 
@@ -231,7 +231,7 @@ class HarborTagDetailsTest extends TestCase
         ]));
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('不完整列表');
+        $this->expectExceptionMessage('incomplete');
         $this->paginate($service);
     }
 

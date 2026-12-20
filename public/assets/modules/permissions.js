@@ -61,7 +61,7 @@ export async function deletePermission(key) {
             loadPermList();
             window.loadRoleList();
         } else {
-            toast(data.message || __.t('js.operation_failed'), false);
+            toast(__.apiError(data) || __.t('js.operation_failed'), false);
         }
     } catch(e) { toast(__.t('js.network_error') + ': ' + e.message, false); }
 }
@@ -91,7 +91,7 @@ export async function registerPermission(e) {
             loadPermList();
             window.loadRoleList();
         } else {
-            msg.textContent = data.message || __.t('js.operation_failed');
+            msg.textContent = __.apiError(data) || __.t('js.operation_failed');
             msg.style.color = '#dc2626';
         }
     } catch(x) { msg.textContent = __.t('js.network_error'); msg.style.color = '#dc2626'; }
@@ -183,7 +183,7 @@ export async function submitImpliedForm(e) {
             hideImpliedForm();
             loadImpliedRules();
         } else {
-            msg.textContent = data.message || __.t('js.operation_failed');
+            msg.textContent = __.apiError(data) || __.t('js.operation_failed');
             msg.style.color = '#dc2626';
         }
     } catch(x) { msg.textContent = __.t('js.network_error'); msg.style.color = '#dc2626'; }
@@ -204,6 +204,6 @@ export async function deleteImpliedRule(src, tgt) {
         if (handle401(res)) return;
         const data = await res.json();
         if (res.ok) { toast(__.t('implied.delete_ok'), true); loadImpliedRules(); }
-        else { toast(data.message || __.t('js.operation_failed'), false); }
+        else { toast(__.apiError(data) || __.t('js.operation_failed'), false); }
     } catch(e) { toast(__.t('js.network_error') + ': ' + e.message, false); }
 }

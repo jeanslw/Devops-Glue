@@ -103,20 +103,20 @@ class BootstrapOrchestrator
             'deprecated_env_keys',
             sha1(\App\Config\AppConfig::APP_VERSION . '|' . implode(',', $leftover)),
             function () use ($leftover, $cdStillReads, $deletable): void {
-                $message = '检测到已废弃的连接/OIDC env 键（v2.10.0 起应用不再读取）：' . implode(', ', $leftover)
-                    . '。若从旧版升级，请运行 cli/migrate-platform-connections.php 与 cli/migrate-oidc.php 迁移；'
-                    . '在后台「系统设置 → 平台管理」页确认值已迁到位后，可从配置文件删除这些键'
+                $message = 'Detected deprecated connection/OIDC env keys (no longer read since v2.10.0): ' . implode(', ', $leftover)
+                    . '. When upgrading from an older version, run cli/migrate-platform-connections.php and cli/migrate-oidc.php; '
+                    . 'after confirming the values were migrated in the admin System Settings > Platform Management page, you can remove these keys from the config file'
                     . ($deletable === []
-                        ? '（本次剩余清单都是 CD 配对项，见下段，均不可删）。'
-                        : '（顺序与清单见《用户配置手册》第 10 章）。');
+                        ? ' (all remaining keys are CD counterparts, listed below, and must not be removed).'
+                        : ' (see chapter 10 of the user configuration guide for the order and full list).');
                 if ($cdStillReads !== []) {
-                    $message .= '其中 ' . implode(', ', $cdStillReads)
-                        . ' 联合部署时 CD 容器仍要读取（CD 侧没有别的来源），'
-                        . '即使 Glue 后台已有同值，也不要从共享 .env 删除，否则 CD 起不来。';
+                    $message .= ' Of these, ' . implode(', ', $cdStillReads)
+                        . ' are still read by the CD container in a joint deployment (CD has no other source), '
+                        . 'so do not remove them from the shared .env even if Glue already has the same values; otherwise CD will not start.';
                 }
-                $message .= '注意：OIDC_RSA_PRIVATE_KEY / OIDC_KEY_FILE 不在此清单内，应用仍在读取，请勿删除或改写成占位值。'
-                    . '本提示按「键集合 / 版本变化」去重（见 ci_app_settings.' . Database::BOOT_WARN_KEY_PREFIX
-                    . 'deprecated_env_keys），不会按请求重复刷屏。';
+                $message .= ' Note: OIDC_RSA_PRIVATE_KEY / OIDC_KEY_FILE are not in this list; the app still reads them, so do not remove or replace them with placeholders.'
+                    . ' This notice is deduplicated by key set and version change (see ci_app_settings.' . Database::BOOT_WARN_KEY_PREFIX
+                    . 'deprecated_env_keys) and will not repeat on every request.';
 
                 \App\Helper\Log::warning($message, [
                     'deprecated_env_keys' => $leftover,
@@ -180,9 +180,9 @@ class BootstrapOrchestrator
             }
             if ((int) $count > 0) {
                 throw new \RuntimeException(
-                    '检测到已加密字段但未配置 DATA_ENC_KEY，无法解密平台凭据（fail-closed）。'
-                    . '请在 config/app.env（或根 .env / k8s Secret）配置 32 字节 base64 密钥后重启'
-                    . '（生成：php -r "echo base64_encode(random_bytes(32));"）'
+                    'Detected encrypted fields but DATA_ENC_KEY is not configured; cannot decrypt platform credentials (fail-closed). '
+                    . 'Configure a 32-byte base64 key in config/app.env (or root .env / k8s Secret) and restart'
+                    . ' (generate with: php -r "echo base64_encode(random_bytes(32));")'
                 );
             }
         }
@@ -209,7 +209,7 @@ class BootstrapOrchestrator
                     'missing_from_probe' => $drift['missing'],
                     'probe_unknown'      => $drift['probe_unknown'],
                     'hint'               => 'Add the tables missing from AppConfig in Database::schemaTables() (update this whenever a new application table is added);'
-                        . 'CI 由 DatabaseBootstrapTest::testSchemaProbeListCoversEveryAppOwnedTable 守着该不变量',
+                        . 'CI guards this invariant via DatabaseBootstrapTest::testSchemaProbeListCoversEveryAppOwnedTable',
                 ]);
             },
             $pdo

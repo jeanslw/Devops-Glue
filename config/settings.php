@@ -41,7 +41,7 @@ return [
                 'class'  => 'App\\Service\\Build\\CustomPushBuildProvider',
                 'config' => [
                     'variables' => [
-                        'env' => ['type' => 'choice', 'choices' => ['dev', 'staging', 'prod'], 'description' => '构建镜像目标环境（可选）', 'required' => false],
+                        'env' => ['type' => 'choice', 'choices' => ['dev', 'staging', 'prod'], 'description' => 'Build image target environment (optional)', 'required' => false],
                     ],
                     'log_url_allowed_hosts' => array_values(array_filter(array_map('trim', explode(',', env('CUSTOM_PUSH_LOG_ALLOWED_HOSTS', ''))))),
                 ],

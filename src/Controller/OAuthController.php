@@ -450,7 +450,7 @@ class OAuthController extends BaseController
     {
         $template = file_get_contents(__DIR__ . '/../../templates/oauth_login.html');
         if ($template === false) {
-            throw new \RuntimeException('OAuth 登录模板缺失: templates/oauth_login.html');
+            throw new \RuntimeException('OAuth login template is missing: templates/oauth_login.html');
         }
 
         $errorHtml = $error !== ''

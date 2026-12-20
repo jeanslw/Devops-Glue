@@ -147,7 +147,7 @@ export async function loadPlatformConnections() {
     try {
         const res = await apiFetch('/api/admin/platform_connections');
         const d = await res.json();
-        if (!res.ok) { toast(d.message || __.t('js.network_error'), false); return; }
+        if (!res.ok) { toast(__.apiError(d) || __.t('js.network_error'), false); return; }
         _pc = d;
         renderPlatforms();
         try {
@@ -229,7 +229,7 @@ export async function savePlatformConnections() {
             renderPlatforms();
             toast(__.t('platform_conn.saved'), true);
         } else {
-            toast(d.message || __.t('js.network_error'), false);
+            toast(__.apiError(d) || __.t('js.network_error'), false);
         }
     } catch (e) {
         toast(__.t('js.network_error') + ': ' + e.message, false);
@@ -254,7 +254,7 @@ export async function onPlatformDelete(key) {
             _pc = d;
             renderPlatforms();
         } else {
-            toast(d.message || __.t('js.network_error'), false);
+            toast(__.apiError(d) || __.t('js.network_error'), false);
         }
     } catch (e) {
         toast(__.t('js.network_error') + ': ' + e.message, false);

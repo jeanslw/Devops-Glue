@@ -151,7 +151,7 @@ class AuthController extends BaseAdminController
             $this->opLog()->record($username, 'change_password', $username, [], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true, 'message' => $this->__('auth.password_updated')], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 
@@ -166,7 +166,7 @@ class AuthController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'clear_login_locks', '', ['cleared' => $cleared], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true, 'cleared' => $cleared], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 

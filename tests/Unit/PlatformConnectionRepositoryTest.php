@@ -150,7 +150,7 @@ class PlatformConnectionRepositoryTest extends TestCase
 
         $this->assertArrayHasKey('gitee', $display['errors'], '只应标记解不开的 gitee');
         $this->assertArrayNotHasKey('gitlab', $display['errors'], '其他平台不得被连带标记');
-        $this->assertStringContainsString('解密失败', $display['errors']['gitee']);
+        $this->assertStringContainsString('decryption failed', $display['errors']['gitee']);
 
         $byPlatform = [];
         foreach ($display['rows'] as $row) {

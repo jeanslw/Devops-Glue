@@ -22,7 +22,7 @@ final class PipelineIdentity
         public readonly int $pipelineIid,
     ) {
         if ($provider === '' || $projectId === '' || $pipelineIid <= 0) {
-            throw new \InvalidArgumentException('无效的 Pipeline Identity');
+            throw new \InvalidArgumentException('Invalid pipeline identity');
         }
     }
 

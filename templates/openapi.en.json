@@ -233,7 +233,23 @@
           },
           "message": {
             "type": "string",
+            "description": "Plain-text error message for compatibility; omitted by default and only returned when API_ERROR_MESSAGE_COMPAT=true.",
             "example": "Error description"
+          },
+          "i18n_key": {
+            "type": "string",
+            "description": "Translation key; the client renders the localized message with params.",
+            "example": "api.build_provider_empty"
+          },
+          "params": {
+            "type": "object",
+            "description": "Placeholder values for the translation key; detail is truncated and escaped.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "detail": "cURL error 28"
+            }
           }
         }
       },

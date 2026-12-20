@@ -30,17 +30,21 @@ class Encryptor
     /**
      * 异常文案特征子串 → i18n 键（按定义的顺序做 str_contains 匹配）。
      *
-     * 异常 message 保持中文（日志 / CLI 可读），由 BaseController::jsonError()
-     * 在下发前按界面语言翻译，避免英文界面出现「查询失败: 字段解密失败…」这类硬编码中文。
-     * 用子串而非全等：部分文案是动态拼接的（如 rawKey() 会带上生成命令）。
+     * 由 BaseController::jsonError() 在下发前按界面语言翻译。中英文特征都保留，
+     * 兼容历史中文异常与当前英文异常。用子串而非全等以匹配动态拼接文案。
      *
      * @var array<string,string>
      */
     public const MESSAGE_KEYS = [
+        'Field decryption failed' => 'encryptor.decrypt_failed',
         '字段解密失败' => 'encryptor.decrypt_failed',
+        'Corrupt ciphertext' => 'encryptor.cipher_corrupt',
         '密文格式损坏' => 'encryptor.cipher_corrupt',
+        'Field encryption failed' => 'encryptor.encrypt_failed',
         '字段加密失败' => 'encryptor.encrypt_failed',
+        'Missing DATA_ENC_KEY' => 'encryptor.missing_key',
         '未配置 DATA_ENC_KEY' => 'encryptor.missing_key',
+        'must be a base64-encoded 32-byte key' => 'encryptor.invalid_key',
         '必须是 base64 编码的 32 字节密钥' => 'encryptor.invalid_key',
     ];
 
@@ -65,7 +69,7 @@ class Encryptor
         $tag = '';
         $cipher = openssl_encrypt($plain, self::CIPHER, $this->rawKey(), OPENSSL_RAW_DATA, $iv, $tag);
         if ($cipher === false) {
-            throw new \RuntimeException('字段加密失败（openssl AES-256-GCM）');
+            throw new \RuntimeException('Field encryption failed (openssl AES-256-GCM)');
         }
         return self::PREFIX . base64_encode($iv . $tag . $cipher);
     }
@@ -77,14 +81,14 @@ class Encryptor
         }
         $raw = base64_decode(substr($value, strlen(self::PREFIX)), true);
         if ($raw === false || strlen($raw) < self::IV_LENGTH + self::TAG_LENGTH) {
-            throw new \RuntimeException('密文格式损坏（不是有效的 ' . self::PREFIX . ' 密文）');
+            throw new \RuntimeException('Corrupt ciphertext (not a valid ' . self::PREFIX . ' ciphertext)');
         }
         $iv = substr($raw, 0, self::IV_LENGTH);
         $tag = substr($raw, self::IV_LENGTH, self::TAG_LENGTH);
         $cipher = substr($raw, self::IV_LENGTH + self::TAG_LENGTH);
         $plain = openssl_decrypt($cipher, self::CIPHER, $this->rawKey(), OPENSSL_RAW_DATA, $iv, $tag);
         if ($plain === false) {
-            throw new \RuntimeException('字段解密失败（密钥不匹配或密文被篡改）');
+            throw new \RuntimeException('Field decryption failed (key mismatch or tampered ciphertext)');
         }
         return $plain;
     }
@@ -100,8 +104,8 @@ class Encryptor
         $env = trim(EnvFileLoader::envVal(self::ENV_KEY, ''));
         if ($env === '') {
             throw new \RuntimeException(
-                '未配置 ' . self::ENV_KEY . '：敏感字段加解密需要显式配置 32 字节 base64 密钥'
-                . '（生成：php -r "echo base64_encode(random_bytes(32));"）'
+                'Missing ' . self::ENV_KEY . ': a 32-byte base64 key must be configured explicitly for field encryption and decryption'
+                . ' (generate with: php -r "echo base64_encode(random_bytes(32));")'
             );
         }
         return $this->key = $this->normalizeKey($env);
@@ -112,8 +116,8 @@ class Encryptor
         $raw = base64_decode($key, true);
         if ($raw === false || strlen($raw) !== self::KEY_LENGTH) {
             throw new \RuntimeException(
-                self::ENV_KEY . ' 必须是 base64 编码的 32 字节密钥'
-                . '（生成：php -r "echo base64_encode(random_bytes(32));"）'
+                self::ENV_KEY . ' must be a base64-encoded 32-byte key'
+                . ' (generate with: php -r "echo base64_encode(random_bytes(32));")'
             );
         }
         return $raw;

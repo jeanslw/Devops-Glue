@@ -53,7 +53,7 @@ class RoleController extends BaseAdminController
         try {
             return $this->output($response, $this->roles->listWithPermissions(), $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -102,7 +102,7 @@ class RoleController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'create_role', $name, ['permissions' => $perms], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true, 'id' => (int)$roleId, 'name' => $name], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.save_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.save_failed_detail', 500);
         }
     }
 
@@ -181,7 +181,7 @@ class RoleController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'update_role', (string)$r['name'], ['new_name' => $name !== '' ? $name : $r['name'], 'permissions' => is_array($perms) ? $perms : null], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 
@@ -212,7 +212,7 @@ class RoleController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'delete_role', (string)$r['name'], [], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 }

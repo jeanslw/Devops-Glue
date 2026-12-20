@@ -92,7 +92,7 @@ class JenkinsService
                 return ['type' => 'folder', 'fullName' => $path];
             }
         } catch (ConnectException | ServerException $e) {
-            throw new \RuntimeException('Jenkins 服务不可达（连接失败或 5xx）', 0, $e);
+            throw new \App\Exceptions\ApiException('Jenkins service unreachable (connection failed or 5xx)', 502, null, 'jenkins.unreachable');
         } catch (\Exception $e) {
             $this->logger?->debug('Jenkins resolvePath: direct path resolution failed', [
                 'path'  => $path,
@@ -114,7 +114,7 @@ class JenkinsService
                     }
                 }
             } catch (ConnectException | ServerException $e) {
-                throw new \RuntimeException('Jenkins 服务不可达（连接失败或 5xx）', 0, $e);
+                throw new \App\Exceptions\ApiException('Jenkins service unreachable (connection failed or 5xx)', 502, null, 'jenkins.unreachable');
             } catch (\Exception $e) {
                 $this->logger?->debug('Jenkins resolvePath: lookup inside folder failed', [
                     'folder' => $folder,
@@ -294,7 +294,7 @@ class JenkinsService
                             'body'   => $body,
                         ]);
                         throw new \RuntimeException(
-                            "触发构建失败(权限不足或 Job 配置错误) HTTP 403，Jenkins 响应: " . $body
+                            "Trigger build failed (insufficient permissions or invalid Job configuration) HTTP 403, Jenkins response: " . $body
                         );
                     }
                 } else {
@@ -304,7 +304,7 @@ class JenkinsService
                         'body' => $body,
                     ]);
                     throw new \RuntimeException(
-                        "触发构建失败(权限不足) HTTP 403，且无法获取 CSRF crumb，Jenkins 响应: " . $body
+                        "Trigger build failed (insufficient permissions) HTTP 403, and unable to obtain a CSRF crumb, Jenkins response: " . $body
                     );
                 }
             } else {
@@ -462,12 +462,12 @@ class JenkinsService
                 $decoded === '.' || $decoded === '..'
                 || str_contains($decoded, '/') || str_contains($decoded, '\\')
             ) {
-                throw new \App\Exceptions\ApiException('Jenkins 路径含非法段', 400);
+                throw new \App\Exceptions\ApiException('Jenkins path contains an invalid segment', 400, null, 'jenkins.invalid_path_segment');
             }
             $segments[] = 'job/' . rawurlencode($decoded);
         }
         if ($segments === []) {
-            throw new \App\Exceptions\ApiException('Jenkins 路径为空', 400);
+            throw new \App\Exceptions\ApiException('Jenkins path is empty', 400, null, 'jenkins.empty_path');
         }
         return rtrim($this->baseUrl, '/') . '/' . implode('/', $segments);
     }

@@ -86,7 +86,7 @@ class LogController extends BaseAdminController
             unset($check);
             return $this->output($response, $data, $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -107,7 +107,7 @@ class LogController extends BaseAdminController
         try {
             return $this->output($response, $this->customBuilds->list($page, $perPage), $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('push.load_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'push.load_failed_detail', 500);
         }
     }
 
@@ -144,7 +144,7 @@ class LogController extends BaseAdminController
             unset($item);
             return $this->output($response, $data, $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -173,7 +173,7 @@ class LogController extends BaseAdminController
         try {
             return $this->output($response, $this->deployLog()->list($filters, $page, $perPage), $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -212,7 +212,7 @@ class LogController extends BaseAdminController
             unset($item);
             return $this->output($response, $data, $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 }

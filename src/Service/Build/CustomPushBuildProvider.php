@@ -92,7 +92,7 @@ class CustomPushBuildProvider implements BuildProviderInterface
             }, $stmt->fetchAll()));
         } catch (\Exception $e) {
             $this->logger?->error('custom_push pipelines query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
-            BuildProviderError::throwFor($e, '自定义推送');
+            BuildProviderError::throwFor($e, 'Custom Push');
         }
     }
 
@@ -120,7 +120,7 @@ class CustomPushBuildProvider implements BuildProviderInterface
             ]];
         } catch (\Exception $e) {
             $this->logger?->error('custom_push jobs query failed', ['project' => $projectId, 'pipeline' => $pipelineId, 'error' => $e->getMessage()]);
-            BuildProviderError::throwFor($e, '自定义推送');
+            BuildProviderError::throwFor($e, 'Custom Push');
         }
     }
 
@@ -206,7 +206,7 @@ class CustomPushBuildProvider implements BuildProviderInterface
             return $this->i18n->trans('build.log_fetch_failed', ['code' => (string)$status, 'url' => (string)$logUrl]);
         } catch (\Exception $e) {
             $this->logger?->error('custom_push log fetch failed', ['project' => $projectId, 'job' => $jobId, 'error' => $e->getMessage()]);
-            BuildProviderError::throwFor($e, '自定义推送');
+            BuildProviderError::throwFor($e, 'Custom Push');
         }
     }
 
@@ -421,7 +421,7 @@ class CustomPushBuildProvider implements BuildProviderInterface
             }
         } catch (\Exception $e) {
             $this->logger?->error('custom_push report failed', ['project' => $jobName, 'error' => $e->getMessage()]);
-            BuildProviderError::throwFor($e, '自定义推送');
+            BuildProviderError::throwFor($e, 'Custom Push');
         }
     }
 
@@ -545,7 +545,7 @@ class CustomPushBuildProvider implements BuildProviderInterface
             return $this->git->getBranchesForJob($projectId);
         } catch (\Exception $e) {
             $this->logger?->warning('custom_push branch query failed', ['project' => $projectId, 'error' => $e->getMessage()]);
-            BuildProviderError::throwFor($e, '自定义推送');
+            BuildProviderError::throwFor($e, 'Custom Push');
         }
     }
 

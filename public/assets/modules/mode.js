@@ -168,7 +168,7 @@ export async function onCustomPushToggle() {
             loadSettings();
         } else {
             const data = await res.json();
-            toast(data.message || __.t('js.save_failed'), false);
+            toast(__.apiError(data) || __.t('js.save_failed'), false);
             cpToggle.checked = oldEnabled;
         }
     } catch(e) {
@@ -204,7 +204,7 @@ export async function onStaleTagCleanupToggle() {
             setTimeout(() => statusEl.style.display = 'none', 2000);
         } else {
             const data = await res.json();
-            toast(data.message || __.t('js.save_failed'), false);
+            toast(__.apiError(data) || __.t('js.save_failed'), false);
             staleToggle.checked = oldEnabled;
         }
     } catch(e) {
@@ -252,9 +252,9 @@ async function runTagJob(opts) {
             // 开关未开启 / Harbor 未配置（409）等：错误文本就地展示，保持按钮可再点
             if (statusEl) {
                 statusEl.style.color = '#dc2626';
-                statusEl.textContent = data.message || __.t('js.save_failed');
+                statusEl.textContent = __.apiError(data) || __.t('js.save_failed');
             }
-            toast(data.message || __.t('js.save_failed'), false);
+            toast(__.apiError(data) || __.t('js.save_failed'), false);
         }
     } catch(e) {
         if (statusEl) { statusEl.style.color = '#dc2626'; statusEl.style.display = 'inline'; statusEl.textContent = __.t('js.network_error') + ': ' + e.message; }
@@ -346,7 +346,7 @@ export async function onTagLogKeywordChange() {
             }
         } else {
             const data = await res.json();
-            toast(data.message || __.t('js.save_failed'), false);
+            toast(__.apiError(data) || __.t('js.save_failed'), false);
         }
     } catch(e) {
         toast(__.t('js.network_error') + ': ' + e.message, false);
@@ -380,7 +380,7 @@ export async function onBackfillTagToggle() {
             setTimeout(() => statusEl.style.display = 'none', 2000);
         } else {
             const data = await res.json();
-            toast(data.message || __.t('js.save_failed'), false);
+            toast(__.apiError(data) || __.t('js.save_failed'), false);
             backfillToggle.checked = oldEnabled;
         }
     } catch(e) {
@@ -487,7 +487,7 @@ export async function saveApiLogSettings() {
         });
         if (handle401(res)) return false;
         const data = await res.json();
-        if (!res.ok) { toast(data.message || __.t('js.save_failed'), false); return false; }
+        if (!res.ok) { toast(__.apiError(data) || __.t('js.save_failed'), false); return false; }
         applyApiLogSettings(data); // 回显服务端归一化后的值
         if (statusEl) {
             statusEl.textContent = '✅ ' + __.t('build.mode_saved');

@@ -158,7 +158,7 @@ async function doLogin() {
             doSwitch(data.must_change_password ? 'password' : resolveTab());
             loadSettings();
         } else {
-            errEl.textContent = data.message || __.t('js.login_failed');
+            errEl.textContent = __.apiError(data) || __.t('js.login_failed');
             errEl.style.display = 'block';
         }
     } catch(e) {

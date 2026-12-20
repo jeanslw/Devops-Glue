@@ -253,9 +253,9 @@ export async function submitRoleForm(e) {
         if (res.ok) {
             hideRoleForm();
             await loadRoleList();
-            toast(data.message || __.t('common.success'), true);
+            toast(__.apiError(data) || __.t('common.success'), true);
         } else {
-            msg.textContent = data.message || __.t('js.operation_failed');
+            msg.textContent = __.apiError(data) || __.t('js.operation_failed');
             msg.style.color = '#ef4444';
         }
     } catch (e) {
@@ -275,7 +275,7 @@ export async function deleteRole(id, name) {
             toast(__.t('role.deleted'), true);
         } else {
             const data = await res.json();
-            toast(data.message || __.t('js.operation_failed'), false);
+            toast(__.apiError(data) || __.t('js.operation_failed'), false);
         }
     } catch (e) { toast(__.t('js.network_error') + ': ' + e.message, false); }
 }

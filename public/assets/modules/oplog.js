@@ -35,7 +35,7 @@ export async function loadOperationLogs(page) {
         const res = await fetch('/api/admin/operation_logs?' + q.toString(), { headers: authHeaders() });
         if (handle401(res)) return;
         const data = await res.json();
-        if (!res.ok) { toast(data.message || __.t('js.operation_failed'), false, true); return; }
+        if (!res.ok) { toast(__.apiError(data) || __.t('js.operation_failed'), false, true); return; }
         const rows = data.items || [];
         const tbody = document.getElementById('oplog-tbody');
         if (!rows.length) {

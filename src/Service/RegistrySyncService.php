@@ -233,7 +233,7 @@ class RegistrySyncService
         } elseif ($this->registry === null) {
             $desc = $this->i18n->trans('build.registry_not_configured') . ' #' . $iid . ' → ' . $tag;
         } else {
-            $desc = '#' . $iid . ' → ' . $tag . ' · commit status 跳过';
+            $desc = '#' . $iid . ' → ' . $tag . ' · commit status skipped';
         }
 
 
@@ -408,9 +408,9 @@ class RegistrySyncService
     {
         $head = '#' . $iid . ' → ' . $tag;
         if (!$scanning) {
-            return $head . ' · ' . ($tag === '' ? 'tag 未知' : 'artifact 已关联');
+            return $head . ' · ' . ($tag === '' ? 'tag unknown' : 'artifact associated');
         }
-        $tail = $vulnCount > 0 ? $vulnCount . ' vulns' : ($scanState === 'pending' ? '扫描未启用' : 'clean');
+        $tail = $vulnCount > 0 ? $vulnCount . ' vulns' : ($scanState === 'pending' ? 'scan not enabled' : 'clean');
         return $head . ' · ' . $tail;
     }
 

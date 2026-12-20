@@ -755,10 +755,10 @@ class SchemaMigrator
             try {
                 \App\Helper\Log::warning(
                     $seedMode === Database::SEED_MODE_MERGE
-                        ? '检测到数据库版本高于当前代码版本（疑似代码降级回滚）：本次按「合并模式」补种子——'
-                          . '补齐当前代码期望的权限映射，但保留新版本授予的映射（不撤销）。'
-                          . '若将长期停留在旧版本，请执行 php cli/migrate.php 按旧定义收敛权限。'
-                        : '检测到数据库版本高于当前代码版本（疑似代码降级回滚），本次将把版本标记改写为当前代码版本。',
+                        ? 'Detected database version ahead of code version (suspected downgrade rollback): seeding in merge mode: '
+                          . 'fill in permission mappings expected by the current code while keeping mappings granted by the newer version（no revocation). '
+                          . 'If staying on the old version long-term, run php cli/migrate.php to converge permissions to the old definitions.'
+                        : 'Detected database version ahead of code version (suspected downgrade rollback); the version marker will be rewritten to the current code version.',
                     [
                         'key'       => $key,
                         'previous'  => $before,
@@ -805,9 +805,9 @@ class SchemaMigrator
             return;
         }
         \App\Helper\Log::warning(
-            '检测到数据库版本高于当前代码版本（疑似代码降级回滚）：本次显式迁移将把「'
-            . implode('、', array_keys($ahead)) . '」标记改写为当前代码版本，'
-            . '并按当前（旧）代码定义收敛系统角色权限（prune）。',
+            'Detected database version ahead of code version (suspected downgrade rollback): this explicit migration will rewrite the marker "'
+            . implode('、', array_keys($ahead)) . '" to the current code version, '
+            . 'and converge to the current (old) code definitions for system role permissions（prune). ',
             [
                 'previous' => $ahead,
                 'current'  => \App\Config\AppConfig::APP_VERSION,

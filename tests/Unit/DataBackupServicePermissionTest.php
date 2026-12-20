@@ -73,7 +73,7 @@ class DataBackupServicePermissionTest extends TestCase
         $_ENV['BACKUP_DIR'] = $file;
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('备份目录不存在且无法创建');
+        $this->expectExceptionMessage('Backup directory does not exist and cannot be created');
         $this->backupDir($this->service());
     }
 
@@ -109,7 +109,7 @@ class DataBackupServicePermissionTest extends TestCase
             $this->serviceWithTables(true)->backup(10);
             $this->fail('异常列名必须中止备份');
         } catch (\RuntimeException $e) {
-            $this->assertStringContainsString('异常的列名', $e->getMessage());
+            $this->assertStringContainsString('invalid column name', $e->getMessage());
         }
 
         $this->assertSame([], glob($this->workDir . '/*.zip') ?: []);

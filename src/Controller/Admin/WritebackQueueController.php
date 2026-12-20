@@ -50,7 +50,7 @@ final class WritebackQueueController extends BaseAdminController
             return $this->output($response, $this->queue->search($filters, $page, $perPage), $request);
         } catch (\Throwable $e) {
             \App\Helper\Log::exception($e);
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -85,7 +85,7 @@ final class WritebackQueueController extends BaseAdminController
             return $this->output($response, ['success' => true, 'id' => $id], $request);
         } catch (\Throwable $e) {
             \App\Helper\Log::exception($e);
-            return $this->jsonError($response, $this->__('build.writeback_retry_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.writeback_retry_failed_detail', 500);
         }
     }
 }

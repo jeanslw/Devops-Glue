@@ -171,7 +171,7 @@ export async function saveVersions() {
             currentVersions = data.versions || {};
             loadVersions();
         } else {
-            toast(data.message || __.t('js.save_failed'), false);
+            toast(__.apiError(data) || __.t('js.save_failed'), false);
         }
     } catch(e) { toast(__.t('js.network_error') + ': ' + e.message, false); }
 }

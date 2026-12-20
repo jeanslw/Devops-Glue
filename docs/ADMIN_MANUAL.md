@@ -40,6 +40,7 @@ Devops-Glue API is a Slim4-based unified API layer that provides a single manage
 
 | Devops-Glue API | Devops-Glue CD |
 |:---:|:---:|
+| v2.11.8 | v1.6.5 |
 | v2.11.7 | v1.6.4 |
 | v2.11.6 | v1.6.3 |
 | v2.11.5 | v1.6.2 |

@@ -133,7 +133,7 @@ class ConnectionController extends BaseAdminController
         try {
             return $this->output($response, $this->platformConnectionsPayload(), $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -272,10 +272,10 @@ class ConnectionController extends BaseAdminController
                         continue;
                     }
                     if ($url === '') {
-                        throw new \InvalidArgumentException('平台连接 [' . $platform . '] 填写了凭证但 URL 为空');
+                        throw new \InvalidArgumentException('Platform connection [' . $platform . '] has credentials but an empty URL');
                     }
                     if (!self::isSafePlatformUrl($url)) {
-                        throw new \InvalidArgumentException('平台连接 [' . $platform . '] 的 URL 不合法：仅支持 http/https，且不允许链路本地等不安全地址');
+                        throw new \InvalidArgumentException('Platform connection [' . $platform . '] has an invalid URL: only http/https is allowed and link-local or other unsafe addresses are rejected');
                     }
                     $description = (string)($existing['description'] ?? '');
                     if (array_key_exists('description', $p)) {
@@ -323,12 +323,12 @@ class ConnectionController extends BaseAdminController
             if ($this->tx->inTransaction()) {
                 $this->tx->rollBack();
             }
-            return $this->jsonError($response, $e->getMessage(), 400);
+            return $this->jsonError($response, 'api.upstream_error', 400, [], ['detail' => $e->getMessage()]);
         } catch (\Exception $e) {
             if ($this->tx->inTransaction()) {
                 $this->tx->rollBack();
             }
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
 
         return $this->output($response, $this->platformConnectionsPayload(), $request);

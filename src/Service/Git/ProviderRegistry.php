@@ -58,10 +58,14 @@ class ProviderRegistry
 
         $supported = $this->getRegisteredNames();
         $names = implode(', ', $supported);
+        $maskedUrl = GitRemote::maskCredentials($url);
         throw new ApiException(
-            "无法识别 Git 平台: " . GitRemote::maskCredentials($url) . "，当前支持: {$names}。" .
-            "如需添加自定义平台，请在 config/settings.php 的 git.custom_providers 中配置。",
-            400
+            "Unrecognized Git platform: {$maskedUrl}; supported: {$names}. " .
+            "To add a custom platform, configure it in git.custom_providers in config/settings.php.",
+            400,
+            null,
+            'api.git_platform_unrecognized',
+            ['url' => $maskedUrl, 'names' => $names]
         );
     }
 
@@ -77,14 +81,14 @@ class ProviderRegistry
         if (!isset($this->providers[$name])) {
             $supported = $this->getRegisteredNames();
             $names = implode(', ', $supported);
-            throw new ApiException("不支持的 Git 平台: {$name}，当前支持: {$names}", 400);
+            throw new ApiException("Unsupported Git platform: {$name}; supported: {$names}", 400, null, 'api.git_platform_unsupported', ['name' => $name, 'names' => $names]);
         }
 
         try {
             return ($this->providers[$name]['factory'])();
         } catch (\Throwable $e) {
             $this->logger?->error("Failed to create Git provider: {$name}", ['error' => $e->getMessage()]);
-            throw new ApiException("Git 平台 {$name} 初始化失败: " . $e->getMessage(), 500);
+            throw new ApiException("Git platform {$name} initialization failed: " . $e->getMessage(), 500, null, 'api.git_platform_init_failed', ['name' => $name, 'detail' => $e->getMessage()]);
         }
     }
 

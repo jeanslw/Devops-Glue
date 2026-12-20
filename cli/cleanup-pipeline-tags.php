@@ -95,7 +95,7 @@ try {
     $svc  = new PipelineTagService($pdo, $registry);
     $stat = $svc->cleanupStaleTags();
     echo "OK: cleanup complete, deleted {$stat['deleted']} rows"
-        . "（核对 {$stat['checked']} / 镜像仓库不可达跳过 {$stat['unreachable']} / 空 registry_repository 或 tag 跳过 {$stat['unverifiable']}）\n";
+        . "(checked {$stat['checked']} / registry unreachable skipped {$stat['unreachable']} / empty registry_repository or tag skipped {$stat['unverifiable']})\n";
 } catch (\Throwable $e) {
     fwrite(STDERR, "ERROR: cleanup failed: {$e->getMessage()}\n");
     $failed = true;

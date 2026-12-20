@@ -64,7 +64,7 @@ class MappingController extends BaseAdminController
             ];
             return $this->output($response, $payload, $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.scan_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.scan_failed_detail', 500);
         }
     }
 

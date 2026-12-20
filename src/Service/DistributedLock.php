@@ -92,7 +92,7 @@ class DistributedLock
             }
             return;
         }
-        throw new \RuntimeException('数据库迁移锁等待超时，另一进程可能正在迁移，已中止以避免并发竞态');
+        throw new \RuntimeException('Timed out waiting for the database migration lock; another process may be migrating, so the operation was stopped to avoid a concurrency race');
     }
 
     public function lockTableAvailable(): bool

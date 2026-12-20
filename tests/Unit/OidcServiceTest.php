@@ -133,7 +133,7 @@ class OidcServiceTest extends TestCase
         try {
             $svc = $this->makeService(['key_file' => $keyFile]);
             $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessageMatches('/无法获取私钥生成锁|fopen 失败/');
+            $this->expectExceptionMessageMatches('/cannot acquire the private key generation lock|fopen failed/');
             $svc->keyId();
         } finally {
             @unlink($blocker);

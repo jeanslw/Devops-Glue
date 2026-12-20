@@ -8,6 +8,7 @@
     <file>lang</file>
     <file>phpstan</file>
     <exclude-pattern>*/vendor/*</exclude-pattern>
+    <exclude-pattern>*/config/gitlab_id_cache.php</exclude-pattern>
 
     <rule ref="PSR12">
         <exclude name="Generic.Files.LineLength"/>

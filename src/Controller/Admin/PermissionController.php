@@ -49,7 +49,7 @@ class PermissionController extends BaseAdminController
                 'builtin_implied'  => AppConfig::IMPLIED_PERMISSIONS,
             ], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -76,7 +76,7 @@ class PermissionController extends BaseAdminController
         }
         // parent_key 仅允许安全字符集，排除 HTML 元字符，杜绝存储型 XSS 注入向量
         if ($parent !== null && !preg_match('/^[a-zA-Z0-9_.\-]*$/', $parent)) {
-            return $this->jsonError($response, 'parent_key 只能包含字母、数字、下划线、点和连字符', 400);
+            return $this->jsonError($response, 'validation.invalid_parent_key', 400);
         }
         if (array_key_exists($permKey, AppConfig::DEFAULT_PERMISSIONS)) {
             return $this->jsonError($response, 'permission.builtin_immutable', 400);
@@ -86,7 +86,7 @@ class PermissionController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'register_permission', $permKey, ['description' => $desc, 'parent_key' => $parent], $this->clientIp($request), 'success');
             return $this->output($response, ['perm_key' => $permKey, 'description' => $desc, 'parent_key' => $parent], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.save_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.save_failed_detail', 500);
         }
     }
 
@@ -114,7 +114,7 @@ class PermissionController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'delete_permission', $permKey, [], $this->clientIp($request), 'success');
             return $this->output($response, ['deleted' => $permKey], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.save_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.save_failed_detail', 500);
         }
     }
 
@@ -156,7 +156,7 @@ class PermissionController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'create_implied_rule', $src . ' → ' . $tgt, ['roles_resynced' => $resynced], $this->clientIp($request), 'success');
             return $this->output($response, ['source_key' => $src, 'target_key' => $tgt, 'roles_resynced' => $resynced], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.save_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.save_failed_detail', 500);
         }
     }
 
@@ -186,7 +186,7 @@ class PermissionController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'delete_implied_rule', $src . ' → ' . $tgt, ['roles_pruned' => $pruned], $this->clientIp($request), 'success');
             return $this->output($response, ['deleted' => ['source' => $src, 'target' => $tgt], 'roles_pruned' => $pruned], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.save_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.save_failed_detail', 500);
         }
     }
 }

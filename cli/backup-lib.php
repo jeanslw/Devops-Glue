@@ -43,7 +43,7 @@ function backupAppTables(): array
     }
     sort($tables);
     if (count($tables) < 10) {
-        throw new \RuntimeException('backupAppTables: 反射得到的应用表数量异常: ' . count($tables));
+        throw new \RuntimeException('backupAppTables: reflected application table count is invalid: ' . count($tables));
     }
     return $tables;
 }
@@ -142,7 +142,7 @@ function backupTableColumns(\PDO $pdo, string $driver, string $table): array
     }
     foreach ($cols as $c) {
         if (!is_string($c) || !preg_match('/^[a-zA-Z0-9_]+$/', $c)) {
-            throw new \RuntimeException("表 {$table} 存在异常的列名: " . var_export($c, true));
+            throw new \RuntimeException("Table {$table} has an invalid column name: " . var_export($c, true));
         }
     }
     return array_values($cols);
@@ -196,7 +196,7 @@ function backupWriteFile(\PDO $pdo, string $driver, string $targetFile, array $o
             }
             $cols = backupTableColumns($pdo, $driver, $t);
             if (empty($cols)) {
-                throw new \RuntimeException("表 {$t} 无法读取列定义，备份中止（宁可失败也不给不完整备份）");
+                throw new \RuntimeException("Table {$t} cannot read column definitions; backup stopped (fail rather than produce an incomplete backup)");
             }
             $rows = $pdo->query('SELECT * FROM ' . $t)->fetchAll(\PDO::FETCH_NUM);
             $counts[$t] = count($rows);
@@ -224,7 +224,7 @@ function backupWriteFile(\PDO $pdo, string $driver, string $targetFile, array $o
     foreach ($counts as $t => $c) {
         $metaTables[] = "{$t}({$c})";
     }
-    $header = "-- Devops-Glue 数据备份（备份 CLI 导出）\n"
+    $header = "-- Devops-Glue data backup（CLI export)\n"
         . '-- META: exported_at=' . gmdate('Y-m-d H:i:s') . "\n"
         . "-- META: source_driver={$driver}\n"
         . '-- META: app_version=' . AppConfig::APP_VERSION . "\n"
@@ -240,11 +240,11 @@ function backupWriteFile(\PDO $pdo, string $driver, string $targetFile, array $o
     $tmpFile = $targetFile . '.tmp';
     if (file_put_contents($tmpFile, $header . $body) === false) {
         @unlink($tmpFile);
-        throw new \RuntimeException("写入备份文件失败: {$targetFile}");
+        throw new \RuntimeException("Failed to write backup file: {$targetFile}");
     }
     if (!rename($tmpFile, $targetFile)) {
         @unlink($tmpFile);
-        throw new \RuntimeException("备份文件落盘失败: {$targetFile}");
+        throw new \RuntimeException("Failed to persist backup file: {$targetFile}");
     }
     return [$targetFile, $counts];
 }

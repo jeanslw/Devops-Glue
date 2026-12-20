@@ -51,7 +51,7 @@ class UserController extends BaseAdminController
             }
             return $this->output($response, $rows, $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -120,7 +120,7 @@ class UserController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'create_user', $username, ['role' => $role, 'systems' => $systems], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true, 'username' => $username], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.save_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.save_failed_detail', 500);
         }
     }
 
@@ -206,7 +206,7 @@ class UserController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'update_user', $targetUser, ['role' => $role, 'password_changed' => $passwordHash !== null], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 
@@ -254,7 +254,7 @@ class UserController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'reset_user_password', $targetUser, [], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true, 'username' => $targetUser], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 
@@ -303,7 +303,7 @@ class UserController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'set_user_status', $targetUser, ['enabled' => $enabled], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true, 'enabled' => $enabled], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 
@@ -345,7 +345,7 @@ class UserController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'delete_user', $targetUser, [], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.modify_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.modify_failed_detail', 500);
         }
     }
 

@@ -183,7 +183,7 @@ class ConfigController extends BaseAdminController
             $this->opLog()->record($this->currentUser, 'update_build_mode', '', ['modes' => $modes, 'custom_push_enabled' => $cpEnabled], $this->clientIp($request), 'success');
             return $this->output($response, ['success' => true, 'modes' => $modes, 'custom_push_enabled' => $cpEnabled], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.save_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.save_failed_detail', 500);
         }
     }
 
@@ -231,7 +231,7 @@ class ConfigController extends BaseAdminController
                 'api_access_log_cleanup_enabled' => $this->appSettings->getApiAccessLogCleanupEnabled(),
             ], $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
     }
 
@@ -268,9 +268,9 @@ class ConfigController extends BaseAdminController
                 $this->appSettings->setApiAccessLogCleanupEnabled(!empty($body['api_access_log_cleanup_enabled']));
             }
         } catch (\InvalidArgumentException $e) {
-            return $this->jsonError($response, $e->getMessage(), 400);
+            return $this->jsonError($response, 'api.upstream_error', 400, [], ['detail' => $e->getMessage()]);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
 
         return $this->output($response, [

@@ -104,9 +104,9 @@ class GitService
             if ($platformSource === 'manual') {
                 $registered = implode(', ', $this->registry->getRegisteredNames());
                 throw new \RuntimeException(
-                    "Job '{$jobPath}' 在 job_git_map 中指定了 git_platform='{$platform}'，" .
-                    "但该平台尚未配置（已配置的平台: {$registered}）。" .
-                    "请在后台「平台接入状态」里配置该平台的连接（URL 与 Token）。"
+                    "Job '{$jobPath}' in job_git_map specifies git_platform=''{$platform}'，" .
+                    "but the platform is not configured (configured platforms: {$registered}). " .
+                    "In the admin 「Platform Connection Status」 page, configure the platform connection（URL and Token). "
                 );
             }
 
@@ -151,11 +151,11 @@ class GitService
             $message = $failure . ': ' . $e->getMessage();
 
             if ($detectionMethod === 'fallback') {
-                $message .= "。提示：此平台由 DEFAULT_GIT_PLATFORM 兜底识别，"
-                          . "Git remote URL 中不含任何平台关键词。"
-                          . "如果你实际部署的是其他平台（如 Gitea），"
-                          . "请在 .env 中修改 DEFAULT_GIT_PLATFORM 为正确的平台名。"
-                          . "当前已注册平台: " . implode(', ', $this->registry->getRegisteredNames());
+                $message .= ". Note: this platform was inferred from DEFAULT_GIT_PLATFORM; "
+                          . "the Git remote URL contains no platform keyword. "
+                          . "If the actual deployment uses another platform (for example Gitea), "
+                          . "set DEFAULT_GIT_PLATFORM in .env to the correct platform name. "
+                          . "Currently registered platforms: " . implode(', ', $this->registry->getRegisteredNames());
             }
 
             throw new \RuntimeException($message, $e->getCode(), $e);
@@ -172,7 +172,7 @@ class GitService
      */
     private function failureText(string $platform, string $kind): string
     {
-        return $kind === 'tags' ? "{$platform} tag 查询失败" : "{$platform} 分支查询失败";
+        return $kind === 'tags' ? "{$platform} tag query failed" : "{$platform} branch query failed";
     }
 
     private function parseRepositoryPath(string $remoteUrl, string $platform): string

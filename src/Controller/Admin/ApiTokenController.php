@@ -80,9 +80,9 @@ class ApiTokenController extends BaseAdminController
                 'note'       => $body['note'] ?? null,
             ]);
         } catch (\InvalidArgumentException $e) {
-            return $this->jsonError($response, $e->getMessage(), 400);
+            return $this->jsonError($response, 'api.upstream_error', 400, [], ['detail' => $e->getMessage()]);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
 
         $this->opLog()->record($this->currentUser, 'create_api_token', $body['name'] ?? '', ['id' => $created['id'], 'scopes' => $body['scopes'] ?? []], $this->clientIp($request), 'success');
@@ -117,7 +117,7 @@ class ApiTokenController extends BaseAdminController
         } catch (\InvalidArgumentException $e) {
             return $this->jsonError($response, $scopes === [] ? 'api_token.scopes_required' : 'api_token.scopes_invalid', 400);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('build.query_failed') . ': ' . $e->getMessage(), 500);
+            return $this->jsonErrorFrom($response, $e, 'build.query_failed_detail', 500);
         }
         if (!$updated) {
             return $this->jsonError($response, 'api_token.not_found', 404);

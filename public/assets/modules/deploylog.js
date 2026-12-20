@@ -39,7 +39,7 @@ export async function loadDeployLogs(page) {
         const res = await fetch('/api/admin/deploy_logs?' + q.toString(), { headers: authHeaders() });
         if (handle401(res)) return;
         const data = await res.json();
-        if (!res.ok) { toast(data.message || __.t('js.operation_failed'), false, true); return; }
+        if (!res.ok) { toast(__.apiError(data) || __.t('js.operation_failed'), false, true); return; }
         if (!data.available) {
             unavailable.style.display = 'block';
             return;
