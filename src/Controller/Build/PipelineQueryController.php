@@ -48,10 +48,10 @@ final class PipelineQueryController extends BaseBuildController
         [$provider, $projectId] = $this->resolve($path);
 
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured_registered', [
-                '{provider}' => $provider,
-                '{registered}' => implode(', ', $this->registry->getRegisteredNames()),
-            ]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured_registered', 400, [], [
+                'provider' => $provider,
+                'registered' => implode(', ', $this->registry->getRegisteredNames()),
+            ]);
         }
 
         $p = $this->registry->create($provider);
@@ -105,7 +105,7 @@ final class PipelineQueryController extends BaseBuildController
         [$provider, $projectId] = $this->resolve($path);
 
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured', ['{provider}' => $provider]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured', 400, [], ['provider' => $provider]);
         }
 
         $p  = $this->registry->create($provider);
@@ -156,7 +156,7 @@ final class PipelineQueryController extends BaseBuildController
         [$provider, $projectId] = $this->resolve($path);
 
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured', ['{provider}' => $provider]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured', 400, [], ['provider' => $provider]);
         }
 
         $p     = $this->registry->create($provider);
@@ -181,7 +181,7 @@ final class PipelineQueryController extends BaseBuildController
         [$provider, $projectId] = $this->resolve($path);
 
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured', ['{provider}' => $provider]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured', 400, [], ['provider' => $provider]);
         }
 
         $p    = $this->registry->create($provider);
@@ -218,7 +218,7 @@ final class PipelineQueryController extends BaseBuildController
         [$provider, $projectId] = $this->resolve($path);
 
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured', ['{provider}' => $provider]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured', 400, [], ['provider' => $provider]);
         }
 
         $p    = $this->registry->create($provider);
@@ -253,7 +253,7 @@ final class PipelineQueryController extends BaseBuildController
         [$provider, $projectId] = $this->resolve($path);
 
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured', ['{provider}' => $provider]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured', 400, [], ['provider' => $provider]);
         }
 
         $p        = $this->registry->create($provider);

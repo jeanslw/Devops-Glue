@@ -90,7 +90,7 @@ class SystemController extends BaseAdminController
                 }
             }
             if (!$valid) {
-                return $this->jsonError($response, $this->__('sys.display_timezone_invalid'), 400);
+                return $this->jsonError($response, 'sys.display_timezone_invalid', 400);
             }
         }
         $this->appSettings->setDisplayTimezone($tz);

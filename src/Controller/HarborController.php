@@ -43,6 +43,9 @@ class HarborController extends BaseController
         }
 
         $project = $args['project'] ?? '';
+        if (!$this->isValidName($project, false)) {
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $project]);
+        }
         $result = $this->harbor->getRepositories($project);
         return $this->handleResult($response, $result, $request);
     }
@@ -59,6 +62,12 @@ class HarborController extends BaseController
 
         $project    = $args['project'] ?? '';
         $repository = $args['repository'] ?? '';
+        if (!$this->isValidName($project, false)) {
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $project]);
+        }
+        if (!$this->isValidName($repository, true)) {
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $repository]);
+        }
         $result = $this->harbor->getTagDetails($project, $repository);
         if (!isset($result['error'])) {
             $result = $this->paginateList($request, $result);
@@ -79,14 +88,23 @@ class HarborController extends BaseController
         $project    = $args['project'] ?? '';
         $repository = $args['repository'] ?? '';
         $tag        = $args['tag'] ?? '';
+        if (!$this->isValidName($project, false)) {
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $project]);
+        }
+        if (!$this->isValidName($repository, true)) {
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $repository]);
+        }
+        if (!$this->isValidName($tag, false)) {
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $tag]);
+        }
         $result = $this->harbor->scanArtifact($project, $repository, $tag);
 
         if (isset($result['error']) && strpos($result['error'], '412') !== false) {
-            return $this->jsonError($response, $this->__('harbor.scan_not_enabled'), 503);
+            return $this->jsonError($response, 'harbor.scan_not_enabled', 503);
         }
 
         if (isset($result['error']) && strpos($result['error'], '409') !== false) {
-            return $this->jsonError($response, $this->__('harbor.scan_in_progress'), 409);
+            return $this->jsonError($response, 'harbor.scan_in_progress', 409);
         }
 
         return $this->handleResult($response, $result, $request);
@@ -105,10 +123,19 @@ class HarborController extends BaseController
         $project    = $args['project'] ?? '';
         $repository = $args['repository'] ?? '';
         $tag        = $args['tag'] ?? '';
+        if (!$this->isValidName($project, false)) {
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $project]);
+        }
+        if (!$this->isValidName($repository, true)) {
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $repository]);
+        }
+        if (!$this->isValidName($tag, false)) {
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $tag]);
+        }
         $result = $this->harbor->getScanReport($project, $repository, $tag);
 
         if (isset($result['error']) && strpos($result['error'], '412') !== false) {
-            return $this->jsonError($response, $this->__('harbor.scan_report_not_enabled'), 503);
+            return $this->jsonError($response, 'harbor.scan_report_not_enabled', 503);
         }
 
         return $this->handleResult($response, $result, $request);

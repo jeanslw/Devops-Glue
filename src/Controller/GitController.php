@@ -35,7 +35,7 @@ class GitController extends BaseController
             $branches = $this->git->getBranchesForJob($path);
             return $this->output($response, $branches, $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('git.query_failed'), 404);
+            return $this->jsonError($response, 'git.query_failed', 404);
         }
     }
 
@@ -59,7 +59,7 @@ class GitController extends BaseController
         try {
             return $this->output($response, $this->git->getTagsForJob($path), $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('git.query_failed'), 404);
+            return $this->jsonError($response, 'git.query_failed', 404);
         }
     }
 
@@ -82,7 +82,7 @@ class GitController extends BaseController
         try {
             return $this->output($response, $this->git->getRefsForJob($path), $request);
         } catch (\Exception $e) {
-            return $this->jsonError($response, $this->__('git.query_failed'), 404);
+            return $this->jsonError($response, 'git.query_failed', 404);
         }
     }
 }

@@ -152,7 +152,7 @@ class MappingController extends BaseAdminController
 
         foreach ($this->mapping->allMaps() as $item) {
             if (($item['job_name'] ?? '') === $jobName) {
-                return $this->jsonError($response, $this->__('map.already_exists', ['{name}' => $jobName]), 409);
+                return $this->jsonError($response, 'map.already_exists', 409, [], ['name' => $jobName]);
             }
         }
 
@@ -192,7 +192,7 @@ class MappingController extends BaseAdminController
         }
 
         if (!$found) {
-            return $this->jsonError($response, $this->__('map.not_found', ['{name}' => $oldName]), 404);
+            return $this->jsonError($response, 'map.not_found', 404, [], ['name' => $oldName]);
         }
 
         $updatedEntry = $this->buildEntry($body);
@@ -203,10 +203,10 @@ class MappingController extends BaseAdminController
         $merged = array_merge($oldRow, $updatedEntry);
         $result = $this->mapping->renameMap($oldName, $merged);
         if ($result === 'conflict') {
-            return $this->jsonError($response, $this->__('map.rename_conflict', ['{name}' => $newName]), 409);
+            return $this->jsonError($response, 'map.rename_conflict', 409, [], ['name' => $newName]);
         }
         if ($result === 'not_found') {
-            return $this->jsonError($response, $this->__('map.not_found', ['{name}' => $oldName]), 404);
+            return $this->jsonError($response, 'map.not_found', 404, [], ['name' => $oldName]);
         }
         $this->mapping->invalidateMapListCache();
         $this->opLog()->record($this->currentUser, 'update_mapping', $oldName, ['job_name' => $merged['job_name'] ?? $oldName], $this->clientIp($request), 'success');
@@ -238,7 +238,7 @@ class MappingController extends BaseAdminController
         }
 
         if (!$found) {
-            return $this->jsonError($response, $this->__('map.not_found', ['{name}' => $jobName]), 404);
+            return $this->jsonError($response, 'map.not_found', 404, [], ['name' => $jobName]);
         }
 
         $this->mapping->deleteMap($jobName);

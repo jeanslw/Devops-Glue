@@ -106,4 +106,46 @@ class EncryptorErrorMessageTest extends TestCase
 
         $this->assertSame('en', $i18n->detectLocale($request));
     }
+
+    /** 直接传翻译键时 i18n_key 保持精确键，不退化成 api.upstream_error。 */
+    public function testExactKeyIsPreserved(): void
+    {
+        $i18n = new I18nService(__DIR__ . '/../../lang');
+        $controller = new class ($i18n) extends BaseController {
+            public function error(Response $response, string $key, array $params = []): Response
+            {
+                return $this->jsonError($response, $key, 400, [], $params);
+            }
+        };
+
+        $response = $controller->error(
+            (new ResponseFactory())->createResponse(),
+            'build.commit_status_missing_fields'
+        );
+        $body = (array) json_decode((string) $response->getBody(), true);
+
+        $this->assertSame('build.commit_status_missing_fields', $body['i18n_key']);
+    }
+
+    /** 结构化参数键以无花括号形式下发，供前端 t() 替换占位符。 */
+    public function testParamsUseBareKeys(): void
+    {
+        $i18n = new I18nService(__DIR__ . '/../../lang');
+        $controller = new class ($i18n) extends BaseController {
+            public function error(Response $response, string $key, array $params = []): Response
+            {
+                return $this->jsonError($response, $key, 400, [], $params);
+            }
+        };
+
+        $response = $controller->error(
+            (new ResponseFactory())->createResponse(),
+            'build.provider_not_configured',
+            ['provider' => 'jenkins']
+        );
+        $body = (array) json_decode((string) $response->getBody(), true);
+
+        $this->assertSame('build.provider_not_configured', $body['i18n_key']);
+        $this->assertSame(['provider' => 'jenkins'], $body['params']);
+    }
 }

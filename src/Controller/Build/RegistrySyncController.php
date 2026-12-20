@@ -58,7 +58,7 @@ final class RegistrySyncController extends BaseBuildController
             return $resp;
         }
         if ($this->registrySync === null) {
-            return $this->jsonError($response, $this->__('build.registry_not_configured'), 503);
+            return $this->jsonError($response, 'build.registry_not_configured', 503);
         }
 
         $parsedBody = $request->getParsedBody();

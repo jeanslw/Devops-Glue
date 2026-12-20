@@ -68,7 +68,7 @@ final class BuildReportController extends BaseBuildController
         $pipelineId  = trim((string)($body['pipeline_iid'] ?? ''));
 
         if (empty($sha) || empty($state) || empty($context) || empty($description)) {
-            return $this->jsonError($response, $this->__('build.commit_status_missing_fields'), 400);
+            return $this->jsonError($response, 'build.commit_status_missing_fields', 400);
         }
 
         // MySQL DDL 里 context 是 VARCHAR(255) NOT NULL：超长会在 strict mode 下让入队 500，
@@ -79,7 +79,7 @@ final class BuildReportController extends BaseBuildController
 
         $validStates = ['pending', 'success', 'failed', 'error'];
         if (!in_array($state, $validStates, true)) {
-            return $this->jsonError($response, $this->__('build.commit_status_invalid_state', ['states' => implode(', ', $validStates)]), 400);
+            return $this->jsonError($response, 'build.commit_status_invalid_state', 400, [], ['states' => implode(', ', $validStates)]);
         }
 
         if (!preg_match('/^[0-9a-fA-F]{7,64}$/', $sha)) {
@@ -92,11 +92,11 @@ final class BuildReportController extends BaseBuildController
         $gitCurrentPath = (string) ($row['current_path'] ?? '');
 
         if (empty($gitPlatform)) {
-            return $this->jsonError($response, $this->__('build.commit_status_no_git_platform', ['path' => $path]), 400);
+            return $this->jsonError($response, 'build.commit_status_no_git_platform', 400, [], ['path' => $path]);
         }
 
         if (!$this->gitRegistry->isRegistered($gitPlatform)) {
-            return $this->jsonError($response, $this->__('build.git_platform_not_available', ['platform' => $gitPlatform]), 400);
+            return $this->jsonError($response, 'build.git_platform_not_available', 400, [], ['platform' => $gitPlatform]);
         }
 
         // 异步回写：仅入队，不在此请求内调用 Git 平台。
@@ -125,7 +125,7 @@ final class BuildReportController extends BaseBuildController
             // DB 异常（表未迁移/连接耗尽）不能变成裸 500：CI 回调方会重试，且原本同步版本
             // 对 Git 侧失败是容错的。这里明确返回 503 让 CI 稍后重试入队。
             \App\Helper\Log::exception($e);
-            return $this->jsonError($response, $this->__('build.writeback_enqueue_failed'), 503);
+            return $this->jsonError($response, 'build.writeback_enqueue_failed', 503);
         }
 
         $payload = [
@@ -188,39 +188,30 @@ final class BuildReportController extends BaseBuildController
         if ($finishedAt === '') {
             return $this->jsonError($response, 'build.report_missing_finished_at', 400);
         }
-        $isIso   = preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/', $finishedAt) === 1;
-        $isEpoch = ctype_digit($finishedAt);
-        if (!$isIso && !$isEpoch) {
+        $normalizedFinished = $this->normalizeUtcTimestamp($finishedAt);
+        if ($normalizedFinished === null) {
             return $this->jsonError($response, 'build.report_invalid_finished_at', 400);
         }
-        if ($isEpoch) {
-            $ts = (int) $finishedAt;
-            if (strlen($finishedAt) > 11) {
-                $ts = intdiv($ts, 1000);
-            }
-            if ($ts < 946684800 || $ts > 32503680000) {
-                return $this->jsonError($response, 'build.report_invalid_finished_at', 400);
-            }
-            $finishedAt = gmdate('Y-m-d H:i:s', $ts);
-        } elseif (@strtotime($finishedAt) === false) {
-            return $this->jsonError($response, 'build.report_invalid_finished_at', 400);
-        } else {
-            $ts = strtotime($finishedAt);
-            if ($ts === false) {
-                return $this->jsonError($response, 'build.report_invalid_finished_at', 400);
-            }
-            $finishedAt = gmdate('Y-m-d H:i:s', $ts);
-        }
+        $finishedAt = $normalizedFinished;
         // 规范化值写回 $body：让 provider 内部写入与 SQL 时序守卫看到同一格式/时区，
-        // 避免库存 ISO、新来 epoch 时字符串比较结论相反而把合法较新上报静默丢弃（与全库本地口径一致）。
+        // 避免库存 ISO、新来 epoch 时字符串比较结论相反而把合法较新上报静默丢弃（与全库 UTC 口径一致）。
         $body['finished_at'] = $finishedAt;
+
+        $startedAt = trim((string) ($body['started_at'] ?? ''));
+        if ($startedAt !== '') {
+            $normalizedStarted = $this->normalizeUtcTimestamp($startedAt);
+            if ($normalizedStarted === null) {
+                return $this->jsonError($response, 'build.report_invalid_started_at', 400);
+            }
+            $body['started_at'] = $normalizedStarted;
+        }
         if ($status === 'success' && $tag === '') {
             return $this->jsonError($response, 'build.report_success_requires_tag', 400);
         }
 
         [$provider, $projectId] = $this->resolve($path);
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured', ['{provider}' => $provider]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured', 400, [], ['provider' => $provider]);
         }
 
         $p = $this->registry->create($provider);
@@ -457,5 +448,33 @@ final class BuildReportController extends BaseBuildController
             (string) $identity->pipelineIid,
             $identity->storageKey()
         );
+    }
+
+    /**
+     * 将 ISO 8601 / 日期时间 / 秒或毫秒时间戳归一为 UTC 的 Y-m-d H:i:s。
+     * 非法或越界返回 null。
+     */
+    private function normalizeUtcTimestamp(string $value): ?string
+    {
+        $isIso = preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/', $value) === 1;
+        $isEpoch = ctype_digit($value);
+        if (!$isIso && !$isEpoch) {
+            return null;
+        }
+        if ($isEpoch) {
+            $ts = (int) $value;
+            if (strlen($value) > 11) {
+                $ts = intdiv($ts, 1000);
+            }
+            if ($ts < 946684800 || $ts > 32503680000) {
+                return null;
+            }
+            return gmdate('Y-m-d H:i:s', $ts);
+        }
+        $ts = @strtotime($value);
+        if ($ts === false) {
+            return null;
+        }
+        return gmdate('Y-m-d H:i:s', $ts);
     }
 }

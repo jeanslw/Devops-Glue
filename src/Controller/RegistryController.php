@@ -40,7 +40,7 @@ class RegistryController extends BaseController
             return $resp;
         }
         if ($this->registryProvider === null) {
-            return $this->jsonError($response, $this->__('build.registry_not_configured'), 409);
+            return $this->jsonError($response, 'build.registry_not_configured', 409);
         }
 
         return $this->handleResult($response, $this->registryProvider->getProjects(), $request);
@@ -60,12 +60,12 @@ class RegistryController extends BaseController
             return $resp;
         }
         if ($this->registryProvider === null) {
-            return $this->jsonError($response, $this->__('build.registry_not_configured'), 409);
+            return $this->jsonError($response, 'build.registry_not_configured', 409);
         }
 
         $project = $args['project'] ?? '';
         if (!$this->isValidName($project, false)) {
-            return $this->jsonError($response, $this->__('build.registry_name_invalid', ['name' => $project]), 400);
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $project]);
         }
 
         return $this->handleResult($response, $this->registryProvider->getRepositories($project), $request);
@@ -80,10 +80,9 @@ class RegistryController extends BaseController
      *
      * 编码→取值链路（已用真实分派实测，勿再误判为「$args 里是字面量 a%2Fb」）：
      *   1) Bootstrap 只把 `%2F` 还原成 `/`（`str_replace`），`%252F` 原样保留；
-     *   2) Slim\Routing\RouteResolver 对整条路径 rawurldecode 一次：`%252F` → `%2F`（仍是单段，能匹配 `{repository}`）；
-     *   3) FastRoute 不再解码，捕获值是 `a%2Fb`；
-     *   4) RoutingMiddleware 用默认 urlDecode=true 调 RoutingResults::getRouteArguments()，
-     *      对捕获值再 rawurldecode 一次：`a%2Fb` → `a/b`。
+     *   2) Slim 4.16 的 RouteResolver 对整条路径 rawurldecode 一次：`%252F` → `%2F`（仍是单段，能匹配 `{repository}`）；
+     *   3) RoutingResults::getRouteArguments() 不再二次解码，捕获值是 `a%2Fb`；
+     *   4) RouteArgsDecodeMiddleware 对白名单参数 `repository` 再 rawurldecode 一次：`a%2Fb` → `a/b`。
      * 所以本方法拿到的 $repository 已经是还原后的短名（`a/b`），直接拼 `project/repository` 即可；
      * 提供方侧（DockerRegistryProvider::tagsPath）按 `/` 分段 rawurlencode，最终请求 `/v2/mycode/a/b/tags/list`。
      * 回归测试：tests/Unit/RegistryTagsRoutingDecodeTest.php。
@@ -97,16 +96,16 @@ class RegistryController extends BaseController
             return $resp;
         }
         if ($this->registryProvider === null) {
-            return $this->jsonError($response, $this->__('build.registry_not_configured'), 409);
+            return $this->jsonError($response, 'build.registry_not_configured', 409);
         }
 
         $project    = $args['project'] ?? '';
         $repository = $args['repository'] ?? '';
         if (!$this->isValidName($project, false)) {
-            return $this->jsonError($response, $this->__('build.registry_name_invalid', ['name' => $project]), 400);
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $project]);
         }
         if (!$this->isValidName($repository, true)) {
-            return $this->jsonError($response, $this->__('build.registry_name_invalid', ['name' => $repository]), 400);
+            return $this->jsonError($response, 'build.registry_name_invalid', 400, [], ['name' => $repository]);
         }
 
         $result = $this->registryProvider->getTagDetails($project . '/' . $repository);
@@ -127,20 +126,6 @@ class RegistryController extends BaseController
      *
      * @param bool $allowSlash 是否允许 `/` 分段（仓库短名允许；项目名只允许单段）
      */
-    private function isValidName(string $name, bool $allowSlash): bool
-    {
-        if ($name === '' || (!$allowSlash && str_contains($name, '/'))) {
-            return false;
-        }
-        foreach (explode('/', $name) as $segment) {
-            if (!preg_match('#^[A-Za-z0-9][A-Za-z0-9._-]*$#', $segment)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     // ---------- 统一响应处理 ----------
     /**
      * @param array<int|string,mixed> $data 提供方返回结果（键可能含整数）

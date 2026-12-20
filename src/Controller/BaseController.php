@@ -191,14 +191,8 @@ class BaseController
         $isKey = $this->i18n->hasKey($message);
 
         if ($isKey) {
-            $payload = $this->i18n->errorPayload($message, $params);
+            $payload = $this->i18n->errorPayload($message, $params, $locale);
         } else {
-            if (str_contains($message, '.') && !str_contains($message, ' ')) {
-                $translated = $this->i18n->trans($message, [], $locale);
-                if ($translated !== $message) {
-                    $message = $translated;
-                }
-            }
             foreach (\App\Service\Encryptor::MESSAGE_KEYS as $needle => $key) {
                 if (!str_contains($message, $needle)) {
                     continue;
@@ -216,7 +210,7 @@ class BaseController
             if (!isset($params['detail'])) {
                 $params['detail'] = $message;
             }
-            $payload = $this->i18n->errorPayload('api.upstream_error', $params);
+            $payload = $this->i18n->errorPayload('api.upstream_error', $params, $locale);
         }
 
         $response->getBody()->write((string) json_encode(array_merge(['code' => $code], $payload, $extra)));
@@ -234,6 +228,23 @@ class BaseController
             return $this->jsonError($response, $e->getI18nKey(), $e->getStatusCode(), $extra, $e->getParams());
         }
         return $this->jsonError($response, $fallbackKey, $code, $extra, ['detail' => $e->getMessage()]);
+    }
+
+    /**
+     * 校验项目名 / 仓库短名 / tag：拒绝空段、`..` 与非法字符。
+     * @param bool $allowSlash 是否允许含 `/` 的多段短名
+     */
+    protected function isValidName(string $name, bool $allowSlash): bool
+    {
+        if ($name === '' || (!$allowSlash && str_contains($name, '/'))) {
+            return false;
+        }
+        foreach (explode('/', $name) as $segment) {
+            if (!preg_match('#^[A-Za-z0-9][A-Za-z0-9._-]*$#', $segment)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
