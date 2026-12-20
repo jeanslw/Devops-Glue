@@ -112,26 +112,34 @@ class AuthMiddleware implements MiddlewareInterface
         } catch (\Throwable $e) {
             if ($e instanceof ApiException) {
                 $statusCode = $e->getStatusCode();
+                $locale = $this->i18n->detectLocale($request);
+                if ($e->getI18nKey() !== '') {
+                    $payload = $this->i18n->errorPayload($e->getI18nKey(), $e->getParams(), $locale);
+                } else {
+                    $errorKey = 'error.' . $statusCode;
+                    $payload = $this->i18n->errorPayload(
+                        $this->i18n->hasKey($errorKey) ? $errorKey : 'error.500',
+                        [],
+                        $locale
+                    );
+                }
             } elseif ($e instanceof \RuntimeException) {
                 $statusCode = 502;
+                $locale = $this->i18n->detectLocale($request);
+                $payload = $this->i18n->errorPayload('error.502', ['detail' => $e->getMessage()], $locale);
             } else {
-                $statusCode = 500;
+                throw $e;
             }
 
-
-            $handled = $e instanceof \RuntimeException;
             $errorResponse = $this->responseFactory
                 ->createResponse($statusCode)
                 ->withHeader('Content-Type', 'application/json');
-            $errorResponse->getBody()->write((string) json_encode([
-                'code'    => $statusCode,
-                'message' => $handled ? $e->getMessage() : 'Internal Server Error',
-            ], JSON_UNESCAPED_UNICODE));
+            $errorResponse->getBody()->write((string) json_encode(
+                array_merge(['code' => $statusCode], $payload),
+                JSON_UNESCAPED_UNICODE
+            ));
             $this->recordAccess($request, $errorResponse, $startedAt, $api, 'exception:' . $e->getMessage());
-            if ($handled) {
-                return $errorResponse;
-            }
-            throw $e;
+            return $errorResponse;
         }
 
         $this->recordAccess($request, $response, $startedAt, $api, null);
@@ -223,20 +231,20 @@ class AuthMiddleware implements MiddlewareInterface
     private function unauthorized(Request $request, string $messageKey): Response
     {
         $locale = $this->i18n->detectLocale($request);
-        $message = $this->i18n->trans($messageKey, [], $locale);
+        $payload = $this->i18n->errorPayload($messageKey, [], $locale);
 
         $response = $this->responseFactory->createResponse();
-        $response->getBody()->write((string) json_encode(['code' => 401, 'message' => $message], JSON_UNESCAPED_UNICODE));
+        $response->getBody()->write((string) json_encode(array_merge(['code' => 401], $payload), JSON_UNESCAPED_UNICODE));
         return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
 
     private function forbidden(Request $request, string $messageKey): Response
     {
         $locale = $this->i18n->detectLocale($request);
-        $message = $this->i18n->trans($messageKey, [], $locale);
+        $payload = $this->i18n->errorPayload($messageKey, [], $locale);
 
         $response = $this->responseFactory->createResponse();
-        $response->getBody()->write((string) json_encode(['code' => 403, 'message' => $message], JSON_UNESCAPED_UNICODE));
+        $response->getBody()->write((string) json_encode(array_merge(['code' => 403], $payload), JSON_UNESCAPED_UNICODE));
         return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
     }
 }

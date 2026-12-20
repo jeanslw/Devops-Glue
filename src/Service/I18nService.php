@@ -187,14 +187,15 @@ class I18nService
     /**
      * 构建结构化错误载荷。
      *
-     * message 固定按 en 渲染，供不使用界面语言的第三方消费者；i18n_key 与 params
-     * 下发给前端按界面语言翻译。params.detail 统一截断。
+     * i18n_key 与 params 下发给前端按界面语言翻译；兼容 message 按请求语言渲染，
+     * 仅在兼容开关开启时附带。params.detail 统一截断。
      *
      * @param string $id 翻译键
      * @param array<string,mixed> $params 替换参数
+     * @param string|null $locale 兼容 message 的渲染语言
      * @return array<string,mixed>
      */
-    public function errorPayload(string $id, array $params = []): array
+    public function errorPayload(string $id, array $params = [], ?string $locale = null): array
     {
         if (isset($params['detail']) && is_string($params['detail'])) {
             $params['detail'] = $this->sanitizeDetail($params['detail']);
@@ -204,7 +205,7 @@ class I18nService
             'params'    => $params,
         ];
         if ($this->messageCompatEnabled()) {
-            $payload['message'] = $this->trans($id, $params, 'en');
+            $payload['message'] = $this->trans($id, $params, $locale);
         }
         return $payload;
     }

@@ -246,4 +246,36 @@ class HarborTagDetailsTest extends TestCase
 
         $this->assertArrayHasKey('error', $details);
     }
+
+    public function testV2ScanDoubleEncodesMultiSegmentShortName(): void
+    {
+        $mock = new MockHandler([
+            self::v2Probe(),
+            new Response(202, [], ''),
+        ]);
+
+        $this->service($mock)->scanArtifact('mycode', 'a/b', 'v1');
+
+        $this->assertSame(
+            '/api/v2.0/projects/mycode/repositories/a%252Fb/artifacts/v1/scan',
+            $this->history[1]['request']->getUri()->getPath(),
+            '扫描端点仓库名必须双重编码，与 tag 列表一致'
+        );
+    }
+
+    public function testV2ScanReportDoubleEncodesMultiSegmentShortName(): void
+    {
+        $mock = new MockHandler([
+            self::v2Probe(),
+            new Response(200, [], (string) json_encode([])),
+        ]);
+
+        $this->service($mock)->getScanReport('mycode', 'a/b', 'v1');
+
+        $this->assertSame(
+            '/api/v2.0/projects/mycode/repositories/a%252Fb/artifacts/v1/additions/vulnerabilities',
+            $this->history[1]['request']->getUri()->getPath(),
+            '漏洞报告端点仓库名必须双重编码，与 tag 列表一致'
+        );
+    }
 }

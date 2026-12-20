@@ -528,9 +528,7 @@ class HarborService
         $maxPages = 20;
 
         if ($version === 'v2') {
-            $encodedProject = rawurlencode($project);
-            $encodedRepo = rawurlencode(rawurlencode($repository));
-            $path = "/api/v2.0/projects/{$encodedProject}/repositories/{$encodedRepo}/artifacts";
+            $path = $this->encodeV2RepoPath($project, $repository, 'artifacts');
             $extraQuery = ['with_tag' => 'true', 'with_scan_overview' => 'true'];
             $details = $this->paginatedGet($path, $pageSize, $maxPages, function ($page) {
                 $tags = [];
@@ -589,6 +587,21 @@ class HarborService
     }
 
     /**
+     * 构造 v2 仓库路径：项目单次编码，仓库名双重编码，tag 单次编码。
+     * 仓库名进入控制器时已由路由解码还原为含 `/` 的短名，Harbor v2 要求双重编码。
+     */
+    private function encodeV2RepoPath(string $project, string $repository, string $suffix = ''): string
+    {
+        $encodedProject = rawurlencode($project);
+        $encodedRepo = rawurlencode(rawurlencode($repository));
+        $path = "/api/v2.0/projects/{$encodedProject}/repositories/{$encodedRepo}";
+        if ($suffix !== '') {
+            $path .= '/' . $suffix;
+        }
+        return $path;
+    }
+
+    /**
      * 提取 artifact 的扫描概览：状态 / 严重度 / 各级漏洞数与可修复数；未扫描时全部留空
      *
      * @param array<string,mixed> $artifact
@@ -630,10 +643,8 @@ class HarborService
     {
         $version = $this->detectApiVersion();
         if ($version === 'v2') {
-            $encodedProject = rawurlencode($project);
-            $encodedRepo = rawurlencode($repository);
-            $encodedTag  = rawurlencode($tag);
-            $path = "/api/v2.0/projects/{$encodedProject}/repositories/{$encodedRepo}/artifacts/{$encodedTag}/scan";
+            $encodedTag = rawurlencode($tag);
+            $path = $this->encodeV2RepoPath($project, $repository, "artifacts/{$encodedTag}/scan");
             return $this->request('POST', $path);
         }
 
@@ -651,10 +662,8 @@ class HarborService
     {
         $version = $this->detectApiVersion();
         if ($version === 'v2') {
-            $encodedProject = rawurlencode($project);
-            $encodedRepo = rawurlencode($repository);
-            $encodedTag  = rawurlencode($tag);
-            $path = "/api/v2.0/projects/{$encodedProject}/repositories/{$encodedRepo}/artifacts/{$encodedTag}/additions/vulnerabilities";
+            $encodedTag = rawurlencode($tag);
+            $path = $this->encodeV2RepoPath($project, $repository, "artifacts/{$encodedTag}/additions/vulnerabilities");
             $data = $this->request('GET', $path);
             if (isset($data['error'])) {
                 return $data;

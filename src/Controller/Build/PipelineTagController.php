@@ -129,12 +129,12 @@ final class PipelineTagController extends BaseBuildController
         $sha        = trim((string) ($body['sha'] ?? ''));
         $force      = (bool) ($body['force'] ?? false);
         if ($pipelineId <= 0) {
-            return $this->jsonError($response, $this->__('build.resolve_tag_missing_id'), 400);
+            return $this->jsonError($response, 'build.resolve_tag_missing_id', 400);
         }
 
         [$provider, $projectId] = $this->resolve($path);
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured', ['{provider}' => $provider]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured', 400, [], ['provider' => $provider]);
         }
 
         // canonical 解析：与 $this->resolve($path) 保持同一条 active 映射，

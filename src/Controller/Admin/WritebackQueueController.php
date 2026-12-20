@@ -67,7 +67,7 @@ final class WritebackQueueController extends BaseAdminController
         }
         $id = (string)($args['id'] ?? '');
         if (!ctype_digit($id)) {
-            return $this->jsonError($response, $this->__('build.writeback_retry_invalid_id'), 400);
+            return $this->jsonError($response, 'build.writeback_retry_invalid_id', 400);
         }
         try {
             $ok = $this->queue->requeueDead($id);
@@ -80,7 +80,7 @@ final class WritebackQueueController extends BaseAdminController
                 $ok ? 'success' : 'failure'
             );
             if (!$ok) {
-                return $this->jsonError($response, $this->__('build.writeback_retry_not_dead'), 409);
+                return $this->jsonError($response, 'build.writeback_retry_not_dead', 409);
             }
             return $this->output($response, ['success' => true, 'id' => $id], $request);
         } catch (\Throwable $e) {

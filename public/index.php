@@ -72,7 +72,7 @@ $isApiRequest = function ($request): bool {
         || strtolower($request->getHeaderLine('X-Requested-With')) === 'xmlhttprequest';
 };
 
-// ── 错误文案语言检测：界面语言 X-DG-Lang > URL ?lang= > Accept-Language > 默认中文 ──
+// ── 错误文案语言检测：界面语言 X-DG-Lang > URL ?lang= > Accept-Language > 默认英文 ──
 $resolveErrorLocale = function ($request) use ($i18n): string {
     return $i18n->detectLocale($request);
 };

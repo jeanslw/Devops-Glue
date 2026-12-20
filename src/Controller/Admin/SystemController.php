@@ -90,7 +90,7 @@ class SystemController extends BaseAdminController
                 }
             }
             if (!$valid) {
-                return $this->jsonError($response, $this->__('sys.display_timezone_invalid'), 400);
+                return $this->jsonError($response, 'sys.display_timezone_invalid', 400);
             }
         }
         $this->appSettings->setDisplayTimezone($tz);
@@ -211,12 +211,13 @@ class SystemController extends BaseAdminController
 
             $tables = \App\Service\Database::lastTableBuildLog();
             if ($kind === 'ddl_denied') {
+                $detail = $this->__('sys.migrate_denied_hint') . ' [' . mb_substr($e->getMessage(), 0, 300) . ']';
                 return $this->jsonError(
                     $response,
-                    $this->__('sys.migrate_denied') . ' ' . $this->__('sys.migrate_denied_hint')
-                        . ' [' . mb_substr($e->getMessage(), 0, 300) . ']',
+                    'sys.migrate_denied',
                     409,
-                    ['tables' => $tables]
+                    ['tables' => $tables],
+                    ['detail' => $detail]
                 );
             }
             return $this->jsonErrorFrom($response, $e, 'sys.migrate_failed_detail', 500, ['tables' => $tables]);

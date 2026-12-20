@@ -603,8 +603,7 @@ class MainController extends BaseController
     public function openapiJson(Request $request, Response $response): Response
     {
         if (!$this->checkDocsAuth($request)) {
-            $response->getBody()->write((string) json_encode(['code' => 401, 'message' => $this->__('auth.please_login_first')]));
-            return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
+            return $this->jsonError($response, 'auth.please_login_first', 401);
         }
 
         $lang = $request->getQueryParams()['lang'] ?? '';
@@ -628,11 +627,7 @@ class MainController extends BaseController
         } else {
             $json = file_get_contents($specFile);
             if ($json === false) {
-                $response->getBody()->write((string) json_encode([
-                    'code'    => 500,
-                    'message' => 'Unable to read OpenAPI spec file',
-                ]));
-                return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+                return $this->jsonError($response, 'error.500', 500);
             }
             $spec = json_decode($json, true);
         }

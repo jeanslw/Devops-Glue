@@ -459,7 +459,12 @@ class CustomPushBuildProvider implements BuildProviderInterface
         );
         $stmt->execute([$ref, $sha, $varsJson, $status, $exitCode, $logUrl, $webUrl, $startedAt, $finishedAt, $jobName, $pipelineIid, 'success', $finishedAt]);
         $record = $this->findByIid($jobName, $pipelineIid);
-        $action = $stmt->rowCount() === 0 ? 'ignored_terminal' : 'updated';
+        // MySQL 的 rowCount 是实际改变行数：内容相同的重放返回 0，会被误判为终态冲突。
+        // 以更新后的记录是否已落成本次值判断，幂等重放同样视为 updated。
+        $applied = $record !== null
+            && (string) ($record['finished_at'] ?? '') === $finishedAt
+            && (string) ($record['status'] ?? '') === $status;
+        $action = $applied ? 'updated' : 'ignored_terminal';
 
         return [
             'success'      => true,

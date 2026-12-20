@@ -47,7 +47,7 @@ final class BuildActionController extends BaseBuildController
         [$provider, $projectId] = $this->resolve($path);
 
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured', ['{provider}' => $provider]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured', 400, [], ['provider' => $provider]);
         }
 
         $ref  = $body['ref'] ?? $qs['ref'] ?? '';
@@ -101,7 +101,7 @@ final class BuildActionController extends BaseBuildController
         [$provider, $projectId] = $this->resolve($path);
 
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured', ['{provider}' => $provider]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured', 400, [], ['provider' => $provider]);
         }
 
         $p      = $this->registry->create($provider);
@@ -139,7 +139,7 @@ final class BuildActionController extends BaseBuildController
         [$provider, $projectId] = $this->resolve($path);
 
         if (!$this->registry->isRegistered($provider)) {
-            return $this->jsonError($response, $this->__('build.provider_not_configured', ['{provider}' => $provider]), 400);
+            return $this->jsonError($response, 'build.provider_not_configured', 400, [], ['provider' => $provider]);
         }
 
         $p      = $this->registry->create($provider);
