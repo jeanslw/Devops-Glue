@@ -109,7 +109,7 @@ Without Docker/supervisord, deployment has two parts:
 
 Notes:
 
-- **Switches default off**: both jobs are gated by `stale_tag_cleanup_enabled` / `backfill_tag_enabled` (default off); enable them on the platform-config page first, otherwise the CLI prints "skip" and exits 0.
+- **Switches default off**: both jobs are gated by `stale_tag_cleanup_enabled` / `backfill_tag_enabled` (default off); enable them on the **System Setup** page first, otherwise the CLI prints "skip" and exits 0.
 - **Run user**: use the same user as the web process (php-fpm, e.g. `www-data`); otherwise root running first creates a root-owned SQLite file and the web side fails to write.
 - **env loading**: the CLI auto-loads `config/app.env` via `cli/bootstrap.php` (paths relative to `__DIR__`, no cwd dependence), so no `cd` is needed in crontab.
 - **Distributed lock safety**: the CLI has a built-in `ci_cache`-table lease lock, so even misconfigured duplicate crons (or mixing with a container worker) run at most one instance at a time; losing the lock just exits 0.
