@@ -178,28 +178,28 @@ How to enable:
 >
 > The closed loop: **3.6 keyword** decides what counts as a successful push in a log and produces candidate tags → **3.5 backfill** verifies candidates against the registry and promotes them to authoritative records (written only when the registry explicitly confirms the tag exists; never overwrites write-back results) → **3.4 cleanup** removes authoritative records whose tags the registry has already deleted, so the deployment layer never reads a dead tag. All three treat the **image registry as the single source of truth**; their switches are independent of one another.
 
-The **System Settings → Platform Management** page has a **🧹 Enable stale tag cleanup** switch.
+The **System Setup** page has a **🧹 Stale Tag Cleanup** switch.
 
 - **What problem it solves**: internal tag records go "stale" as Harbor prunes images (retention policies, manual deletion) — the record still exists but the image is gone. A stale tag read by the deployment layer is a release that is guaranteed to fail. This feature treats **Harbor as the source of truth** and removes internal tag records that no longer exist in Harbor (the authoritative tag table and the related build-log rows are deleted in one transaction — never half-way).
 - **When to use**: when Harbor prunes tags routinely (e.g. a "keep last N tags" retention policy) or images are deleted manually. **A static repository with no retention does not need it** — its internal records never go stale.
 - **How to use**:
   - **Automatic**: with the switch on, the system compares and cleans at suitable moments (e.g. while handling build records) — no per-tag manual deletion;
-  - **Manual**: once the switch is on, the **▶ Clean up now** button runs a cleanup immediately (equivalent to running `php cli/cleanup-pipeline-tags.php`, for deployments without cron / CLI access); each run is recorded in the operation log under the action `cleanup_pipeline_tags`.
+  - **Manual**: once the switch is on, the **▶ Run now** button runs a cleanup immediately (equivalent to running `php cli/cleanup-pipeline-tags.php`, for deployments without cron / CLI access); each run is recorded in the operation log under the action `cleanup_pipeline_tags`.
 - **Safety boundary**: if Harbor is temporarily unreachable during a comparison, the whole batch is **skipped, not deleted** (better stale data than acting on incomplete information); records with missing fields are skipped as unverifiable. The only way to wrongly delete is "Harbor itself returns a wrong tag list", which normal operations never produce.
 
 ### 3.5 Backfilling image tags from build logs
 
-The **System Settings → Platform Management** page has a **🔄 Enable image tag backfill** switch and a **▶ Backfill now** button.
+The **System Setup** page has a **🔄 Image Tag Log Backfill** switch and a **▶ Run now** button.
 
 - **What problem it solves**: scan write-back (3.2) requires the Harbor scan callback to actually arrive — and real life has gaps: no callback configured, an unreachable callback URL, or the scanner being down at that moment. The result: **the image was pushed successfully but the authoritative record has no tag**, so the deployment layer cannot see that version. "Backfill" takes log-derived candidate tags (see 3.6), **verifies each one exists in Harbor**, and then writes them into the authoritative records — a safety net for scan write-back, so versions that were "pushed but whose callback was lost" do not vanish from the system.
 - **Trust boundary (why it is still safe to promote)**: a tag is written **only when the registry explicitly reports it as existing** — the same trust level as scan-sync, never a blind trust in log regexes. It is also written **only for CI-success candidates** and **never overwrites write-back sources** like scan-sync. The registry's current digest is the source of truth: a candidate with the same tag and digest as the registry is written; a different digest updates to the registry's current digest, so an existing same-name tag is no longer blindly skipped; identical entries are skipped naturally — safe to re-run.
-- **When to use**: right after onboarding, when historical builds had no scan callbacks — enable the switch and click **Backfill now** once to bulk-recover historical versions. Afterwards you can leave it on for automatic coverage, or run it manually only when needed.
+- **When to use**: right after onboarding, when historical builds had no scan callbacks — enable the switch and click **Run now** once to bulk-recover historical versions. Afterwards you can leave it on for automatic coverage, or run it manually only when needed.
 - **Reading the result**: `Backfill complete: checked {checked} candidates, backfilled {promoted}; skipped {skipped} (already same tag & digest), {unreachable} (Harbor unreachable), {unverifiable} (incomplete fields)` — `promoted` is what was actually written or updated; `unreachable` usually means Harbor was briefly down, just re-run later; the run is recorded in the operation log under the action `tag_backfill`.
 - **Note**: backfill depends on candidate tags being derivable from build logs (a 3.6 keyword hit). If your CI log format is unusual and nothing is derived, adjust the 3.6 keyword and re-run the backfill.
 
 ### 3.6 Build-log image keyword
 
-The **System Settings → Platform Management** page has a **🔍 Build-log image keyword** input (default `digest|Writing manifest`).
+The **System Setup** page has a **🔍 Image Tag Log Keyword** input (default `digest|Writing manifest`).
 
 - **What problem it solves**: the biggest risk of log-derived tags is "treating a failed build as a successful one" — a log line mentioning the image does not mean the push succeeded (it may be an echo right before a push error). The keyword is the **criterion for push success**: a candidate tag (`repo:tag` / `-t TAG`) is extracted only when the build log **first hits the keyword** (interpreted as "the push really succeeded") **and contains this project's repository path**. The default covers the `docker push` line (`digest: sha256:...`) and the Podman push line (`Writing manifest to image destination` / `Writing manifest list to image destination`).
 - **Configuration**: separate multiple keywords with `|` (any hit counts), case-insensitive; **empty = no filtering** (extract whenever the log contains the repository path — advisable only if your logs never echo failed pushes).
@@ -208,7 +208,7 @@ The **System Settings → Platform Management** page has a **🔍 Build-log imag
 
 ### 3.7 Log settings (API access logs / operation logs)
 
-The **System Settings → Platform Management** page has a **📋 Log Settings** card with three items: **write level**, **retention days**, and **scheduled cleanup**.
+The **System Setup** page has a **📋 Log Settings** row with three items: **write level**, **retention**, and **scheduled cleanup**.
 
 - **What problem it solves**: API access logs are stored per request (one row per API call); under heavy traffic the table grows without bound and eventually slows queries and fills the disk. Log settings turn "what to record" and "how long to keep" into adjustable policies, so log volume matches your audit needs instead of unconditionally keeping everything forever.
 - **Write level** (governs only what **API access logs** are persisted; file logs are always complete):
