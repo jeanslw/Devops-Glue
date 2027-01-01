@@ -6,17 +6,26 @@
   - API error responses now carry a translation key and parameters; clients render messages in the current UI language.
   - Added translation entries for build, registry, platform connection, OIDC and backup error scenarios.
   - Added API_ERROR_MESSAGE_COMPAT to restore the plain-text message field for unmigrated clients; it is disabled by default.
+  - Admin system settings are split into three menus: Platform Management, System Setup and Data Management; a new System Setup page permission implies both Platform Management and Data Management permissions.
+  - Role permission selection cascades in both directions between parent and child menus and recursively follows implied permission targets; unticking removes only permissions no longer implied by other selected permissions.
+  - Startup detects changes to builtin permission, role and role-description definitions and fills missing entries into the database.
+  - The combined deployment compose declares the CD data volume and log rotation settings, so the CD log directory is writable and container log size is bounded.
 - **Fixed**
   - Error details are no longer HTML-escaped on the server; clients display the original characters as plain text. Details are still truncated to 500 characters.
   - Build record pages now render failure text from structured errors, keeping a readable reason when the upstream plain-text message is absent.
   - HTTP exception responses now carry the translation key for their status code, so a readable message is available by default.
   - Jenkins path validation, Jenkins availability, Harbor pagination and GitLab/Gitea/GitHub platform scan errors now carry translation keys and render in the current UI language.
+  - Corrected quotation marks and punctuation in the error message for an unconfigured Git platform.
+  - Upgraded Slim and Laravel Serializable Closure to fix security advisories.
 - **Improved**
   - Runtime notices, logs and exception messages in the source now use English; the UI selects the language through translation keys.
   - Requests without an explicit UI language now default to English messages.
   - Role descriptions now use English display names.
   - Direct API exceptions now carry specific translation keys instead of falling back to plain text.
   - OpenAPI documents now describe the translation key and parameters in error responses.
+  - Slashes in application logs, operation logs and structured logs are no longer escaped.
+  - System info and display timezone settings now live on the System Setup page; stale tag cleanup, build-log tag backfill, image keyword and API access log settings are flat settings rows; Data Management keeps tables, schema sync and backup only.
+  - English and Chinese architecture, deployment and user documentation now describe the new admin menus and settings page.
 - **Changed**
   - API error responses no longer include the plain-text `message` field by default; clients must use `i18n_key` and `params`; the matching CD version is 1.6.5.
 
