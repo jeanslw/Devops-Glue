@@ -238,6 +238,16 @@ class AppConfigTest extends TestCase
         $this->assertCount(count(array_unique($keys)), $keys, 'DEFAULT_PERMISSIONS 里不能有重复 key');
     }
 
+    public function testSystemSetupPermissionInDefaults(): void
+    {
+        $key = AppConfig::PERM_CI_SYSTEM_SETUP;
+        $this->assertSame('ci.system-setup', $key);
+        $this->assertArrayHasKey($key, AppConfig::DEFAULT_PERMISSIONS, '新增角色权限列表应包含系统设置页权限');
+        $this->assertSame(AppConfig::PERM_CI_SETTINGS, $this->extractParent(AppConfig::DEFAULT_PERMISSIONS, $key));
+        $this->assertContains(AppConfig::PERM_CI_PLATFORM_CONFIG, AppConfig::IMPLIED_PERMISSIONS[$key]);
+        $this->assertContains(AppConfig::PERM_CI_SYSTEM, AppConfig::IMPLIED_PERMISSIONS[$key]);
+    }
+
     private function extractParent(array $defaults, string $key): mixed
     {
         $def = $defaults[$key];

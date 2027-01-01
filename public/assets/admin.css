@@ -561,38 +561,41 @@
             gap:16px;
             margin-top:8px;
         }
-        /* 平台配置：tag 功能卡片并排（4 列）+ 开关紧凑居左 */
-        /* 与上方 OIDC / 平台接入状态同宽对齐，用分隔线区隔 */
-        .pc-tag-cards {
-            grid-template-columns:repeat(4, 1fr); gap:12px;
-        }
-        /* 划分线 + 小节标题：区分 OIDC 区与下方运维设置卡片 */
+        /* 划分线 + 小节标题 */
         .pc-section-title { border-top:1px solid #e5e7eb; padding-top:16px; }
-        .pc-tag-cards .mode-card-toggle { flex:0 0 auto; }
-        .pc-tag-cards .mode-save-status { margin-left:0; }
-        /* 四列后卡片变窄：标题允许换行，文本框/下拉框不再撑破卡片 */
-        .pc-tag-cards .mode-card-title { white-space:normal; }
-        .pc-tag-cards select,
-        .pc-tag-cards input[type="text"],
-        .pc-tag-cards input[type="number"] { width:100%; min-width:0; box-sizing:border-box; }
-        /* 手动立即执行（清理 / 回填）：按钮贴卡片底部，执行结果就地显示在按钮右侧 */
-        .pc-tag-cards .mode-card-actions {
+        /* 系统设置：横向行式平铺，无卡片边框与背景 */
+        .setup-flat { display:flex; flex-direction:column; }
+        .setup-row {
+            display:flex; flex-direction:column; gap:6px;
+            padding:12px 4px; border-bottom:1px solid var(--line); min-width:0;
+        }
+        #setup-settings-section > .setup-row:last-child { border-bottom:0; }
+        #setup-settings-section.setup-tz-hidden #setup-settings-rows > .setup-row:last-child { border-bottom:0; }
+        .setup-row-main {
+            display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0;
+        }
+        .setup-row .mode-card-title {
+            flex:0 0 220px; white-space:normal; font-size:13.5px; font-weight:700; color:#1f2937;
+        }
+        .setup-row .mode-card-toggle { flex:0 0 auto; font-size:13px; }
+        .setup-row .mode-save-status { margin-left:0; white-space:normal; flex-shrink:1; min-width:0; }
+        .setup-row .mode-card-actions {
             display:flex; align-items:center; gap:8px; flex-wrap:wrap;
-            margin-top:auto; padding-top:12px; border-top:1px dashed #e5e7eb;
+            margin:0 0 0 auto; padding:0; border:0;
         }
-        .pc-tag-cards .mode-card-actions .btn { padding:7px 12px; font-size:12.5px; }
-        .pc-tag-cards .mode-card-actions .mode-save-status {
-            margin-left:0; line-height:1.5;
-            /* 执行结果是一整句长文本：必须允许换行并可收缩，
-               否则 nowrap + flex-shrink:0 会把卡片内容最小宽度撑爆，
-               grid 的 1fr 列（min-width:auto）跟着被撑宽，挤瘪右侧卡片 */
-            white-space:normal; flex-shrink:1; min-width:0;
+        .setup-row .mode-card-actions .btn { padding:6px 12px; font-size:12.5px; }
+        .setup-row .mode-card-actions .btn:disabled { opacity:.5; cursor:not-allowed; }
+        .setup-row input[type="text"] { width:240px; max-width:100%; padding:6px 10px; }
+        .setup-row-fields {
+            display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1 1 auto; min-width:0;
         }
-        .pc-tag-cards .mode-card-actions .btn:disabled { opacity:.5; cursor:not-allowed; }
-        /* 四个 cron 任务卡片缩小：紧凑内边距 + 去掉最小高度 + 收紧间距 */
-        /* min-width:0：网格项不把内容最小宽度传给 grid 轨道（长文本/输入框都不再撑破四列布局） */
-        .pc-tag-cards .mode-card { padding:12px; min-height:0; gap:8px; min-width:0; }
-        .pc-tag-cards .mode-card-hd { font-size:13px; }
+        .setup-row-fields label:not(.mode-card-toggle) {
+            display:inline; margin:0; font-size:12.5px; font-weight:600; white-space:nowrap;
+        }
+        .setup-row-fields select { width:auto; min-width:150px; flex:0 1 auto; }
+        .setup-row-fields input[type="number"] { width:100px; padding:6px 8px; }
+        .setup-row .mode-card-notes { padding-left:0; list-style:none; font-size:11.5px; line-height:1.6; }
+        .setup-row .mode-card-notes li { margin:1px 0; }
         .mode-card {
             display:flex; flex-direction:column; gap:12px;
             border:1px solid #e5e7eb; border-radius:8px;
@@ -912,6 +915,7 @@
 [data-theme="dark"] .pc-section-title { border-top-color:#334155; }
 [data-theme="dark"] .pc-grid input { background:#0f172a; color:#e5e7eb; border-color:#475569; }
 [data-theme="dark"] .mode-card-actions { border-top-color:#334155; }
+[data-theme="dark"] .setup-row .mode-card-title { color:#e5e7eb; }
 [data-theme="dark"] #build-mode-value { background:#334155; color:#e5e7eb; }
 
 [data-theme="dark"] .mf-node.git { background:#334155; border-color:#475569; }

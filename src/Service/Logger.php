@@ -121,7 +121,7 @@ class Logger
             $entry['context'] = $context;
         }
 
-        $line = json_encode($entry, JSON_UNESCAPED_UNICODE) . "\n";
+        $line = json_encode($entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
         $file = $this->logPath . 'app-' . gmdate('Y-m-d') . '.log';
         @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
 

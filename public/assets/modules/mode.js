@@ -389,7 +389,7 @@ export async function onBackfillTagToggle() {
     }
 }
 
-// 平台管理页填充 tag 相关设置（清理 / 回填 / 日志关键字），并同步共享 state。
+// 系统设置页填充 tag 相关设置（清理 / 回填 / 日志关键字），并同步共享 state。
 export function applyTagSettings(data) {
     const staleToggle = document.getElementById('stale-tag-cleanup-toggle');
     const backfillToggle = document.getElementById('backfill-tag-toggle');
@@ -404,7 +404,7 @@ export function applyTagSettings(data) {
 
 // ── 日志设置（API 调用日志 + 操作日志统一策略；部署日志暂不清理）──
 
-// 平台管理页填充日志设置（写入级别 / 保留天数 / 清理开关）
+// 系统设置页填充日志设置（写入级别 / 保留天数 / 清理开关）
 export function applyApiLogSettings(data) {
     const levelSel = document.getElementById('apilog-set-level');
     const retainSel = document.getElementById('apilog-set-retain');

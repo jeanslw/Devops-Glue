@@ -110,6 +110,7 @@ final class AppConfig
     public const PERM_CI_DEPLOY_LOGS      = 'ci.deploy-logs';
     public const PERM_CI_API_LOGS         = 'ci.api-logs';
     public const PERM_CI_SETTINGS         = 'ci.settings';
+    public const PERM_CI_SYSTEM_SETUP     = 'ci.system-setup';
     public const PERM_CI_SYSTEM           = 'ci.system';
     public const PERM_CI_PLATFORM_CONFIG  = 'ci.platform-config';
     public const PERM_CD_BUILD   = 'cd.build-manage';
@@ -149,6 +150,7 @@ final class AppConfig
         self::PERM_CI_DEPLOY_LOGS        => ['name' => 'Deploy Logs', 'parent' => self::PERM_CI_LOGS],
         self::PERM_CI_API_LOGS           => ['name' => 'API Access Logs', 'parent' => self::PERM_CI_LOGS],
         self::PERM_CI_SETTINGS           => ['name' => 'System Settings', 'parent' => null],
+        self::PERM_CI_SYSTEM_SETUP       => ['name' => 'System Setup', 'parent' => self::PERM_CI_SETTINGS],
         self::PERM_CI_PLATFORM_CONFIG    => ['name' => 'Platform Management', 'parent' => self::PERM_CI_SETTINGS],
         self::PERM_CI_SYSTEM             => ['name' => 'Data Management', 'parent' => self::PERM_CI_SETTINGS],
         self::PERM_CD_BUILD              => ['name' => 'Build Management', 'parent' => null],
@@ -203,6 +205,7 @@ final class AppConfig
         self::PERM_CI_API_LOGS       => [self::PERM_CI_LOGS],
         self::PERM_CI_PLATFORM_CONFIG => [self::PERM_CI_SETTINGS],
         self::PERM_CI_SYSTEM          => [self::PERM_CI_SETTINGS],
+        self::PERM_CI_SYSTEM_SETUP    => [self::PERM_CI_SETTINGS, self::PERM_CI_PLATFORM_CONFIG, self::PERM_CI_SYSTEM],
     ];
 
     //默认角色种子数据

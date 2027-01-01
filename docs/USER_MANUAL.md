@@ -368,7 +368,7 @@ Above the token list there is also an **🔌 Integrated services** card; current
 - **CD's authorization self-check**: CD can skip reading the shared database and use the narrow endpoint `GET /api/integration/services/cd` to learn whether it is authorized and with which provisioning mode (requires the `build.read` scope, already included in CD's service token; not enabled returns 200 + `enabled=false`, while only a mistyped service name returns 404 — the two must never be conflated). Both channels read the same contract data, so switching does not affect the card's state display.
 
 ---
-## 7. Admin Pages Overview (Version Compatibility / Security Audit / Monitor Overview / Build Records / Platform Management / Log Center / Data Management)
+## 7. Admin Pages Overview (Version Compatibility / Security Audit / Monitor Overview / Build Records / Platform Management / System Setup / Log Center / Data Management)
 
 These pages are mostly **for viewing**. Here is a brief overview of each; details are in the Admin Configuration Manual.
 
@@ -413,14 +413,21 @@ This page centralizes "which external systems the CI platform integrates, and in
 - **Stored in the DB (`ci_app_settings` / `ci_oauth_clients`) and encrypted with `DATA_ENC_KEY`**. On a fresh empty client table, non-empty env values seed it once; existing rows are not overwritten and there is no runtime env fallback. The signing private key stays in env / files and is not maintained here.
 - **To let Devops-CD sign in with a Glue account**: this card is only the first of four gates — see [9. Signing into Devops-CD with a Glue account](#9-signing-into-devops-cd-with-a-glue-account-fresh-db-to-working) for the full click-through (issuer, the `cd` client, a user's "Access Systems", the integrated service, CD's env) and the error cross-reference table.
 
-**④ Other settings cards** — each with its own permission
+**④ Other notes**
 - `ci.build-records.push` controls access to the **push records** query page; it is not a job-reporting allowlist. Build-state reporting via `POST /api/build/{path}/report` requires `ci.trigger` for an interactive session or the `build.report` API-token scope.
-- Platform-level setting cards such as **stale tag cleanup / build-log backfill / log keyword / log settings** also live on this page (see sections 3.4–3.7).
+- **Stale image tag cleanup / build-log tag backfill / build-log image keyword / API access log settings** live on the **System Setup** page (see 3.4–3.7).
+
+### 7.6 System Setup Page (`system-setup`)
+
+> Path: sidebar **System Settings → System Setup** (page ID: `system-setup`).
+
+- **Four flat settings rows** (requires `ci.platform-config`): stale image tag cleanup, build-log tag backfill, build-log image keyword, and API access log settings (see 3.4–3.7).
+- **System Info** (requires `ci.system`): DB driver, schema version and status, **Migration Mode** (effective `DB_AUTO_MIGRATE`: auto = the app creates tables; manual = amber hint "tables are provisioned via database/*.sql or cli/migrate.php; the app only seeds"), table consistency, column consistency, PHP version, display timezone.
 
 
 ---
 
-### 7.6 The Three Log Pages (Log Center group)
+### 7.7 The Three Log Pages (Log Center group)
 
 > Path: sidebar **Log Center**: Operation Logs / Deploy Logs / API Access Logs. The three pages have different data sources and field semantics. When troubleshooting, start with the operation log for "who did what and when", then use deploy logs or API access logs for the corresponding technical details. CI build output itself is fetched live from the selected CI provider.
 
@@ -437,21 +444,17 @@ This page centralizes "which external systems the CI platform integrates, and in
 - A call ledger for the public REST API: time / client / path / status code / duration / caller IP. It answers "have my downstream systems or bots been calling, and how many failed"; combined with rate limiting (429) it helps locate abuse.
 - Retention is likewise controlled by "Log Settings"; `cli/cleanup-api-access-logs.php` (a worker cron job in the distributed variant) performs the offline cleanup.
 
-### 7.7 Data Management Page (Backup / Tables / Migration Mode)
+### 7.8 Data Management Page (Backup / Tables / Sync Schema)
 
-> Path: sidebar **Data Management** (page ID: `system-info`). **Every button on this page is `super_admin` only**; a normal admin sees only the table list and statistics, not the action buttons.
+> Path: sidebar **Data Management** (page ID: `system-info`; system info is on the **System Setup** page, see 7.6). **Every button on this page is `super_admin` only**; a normal admin sees only the table list and statistics, not the action buttons.
 
-The page has three blocks for three different kinds of operations — do not mix them up:
+**① Table list (read-only)** — each of the 21 business tables is probed for existence and row count, quickly revealing "which table is missing" (the diagnostic entry for empty or half-initialized databases).
 
-**① System info card (read-only, `ci.system` permission)** — app version / schema version / seed version / **Migration Mode** (the effective `DB_AUTO_MIGRATE` value: auto = the app creates tables itself; manual = amber hint "tables are provisioned via database/*.sql or cli/migrate.php; the app only seeds") / **Table Consistency** (`schema_list_drift`: green "consistent (with the table definitions in the code)" normally; if it names tables in red, this instance's AppConfig table constants and the table-list probe list are out of sync (an upgrade or hand-patched build bypassed CI), which shows up as **the list missing tables / failing to report a missing table** — upgrade to a build with the fix; table creation and normal operation are unaffected) / database driver / time of the last schema sync. **This card is the first stop when deciding whether a migration is needed.**
-
-**② Table list (read-only)** — each of the 21 business tables is probed for existence and row count, quickly revealing "which table is missing" (the diagnostic entry for empty or half-initialized databases).
-
-**③ Backup & restore (`super_admin`, write operations)**
+**② Backup & restore (`super_admin`, write operations)**
 - "Backup Database": a full export-style backup (zip), recorded in the operation log; `php cli/backup-db.php --force` is the equivalent CLI (use it for cron).
 - "Restore" is an **offline operation** — restore is not an online button; the zip artifact must be applied with `bin/restore.php` on the server (not shipped in the image, to prevent accidental clicks). The UI only lists and downloads backup artifacts.
 
-**④ Sync Schema (`super_admin`)** — creates missing tables, adds missing columns and indexes, and converges the RBAC seed to the current code definitions (prune). If the app's DB account lacks DDL privileges the click returns 409 with an actionable hint (use `php cli/migrate.php` instead). **Do not** treat "Sync Schema" as a routine maintenance button — after a normal upgrade it happens automatically (in auto mode, on the first request); manual clicks are only for explicitly converging permissions or aligning after a rollback.
+**③ Sync Schema (`super_admin`)** — creates missing tables, adds missing columns and indexes, and converges the RBAC seed to the current code definitions (prune). If the app's DB account lacks DDL privileges the click returns 409 with an actionable hint (use `php cli/migrate.php` instead). **Do not** treat "Sync Schema" as a routine maintenance button — after a normal upgrade it happens automatically (in auto mode, on the first request); manual clicks are only for explicitly converging permissions or aligning after a rollback.
 
 
 

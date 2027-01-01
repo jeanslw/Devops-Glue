@@ -39,6 +39,14 @@ class LoggerEnvelopeTest extends TestCase
         return json_decode((string) end($lines), true);
     }
 
+    private function lastLine(): string
+    {
+        $files = glob($this->dir . '/app-*.log') ?: [];
+        $this->assertNotEmpty($files, '日志文件未生成');
+        $lines = file($files[0], FILE_IGNORE_NEW_LINES);
+        return (string) end($lines);
+    }
+
     public function testRequestContextAutoAttached(): void
     {
         Logger::setRequestContext('req-1', '/api/build/x/report', 'POST');
@@ -84,5 +92,21 @@ class LoggerEnvelopeTest extends TestCase
 
         $entry = $this->lastEntry();
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $entry['timestamp']);
+    }
+
+    public function testSlashesAreNotEscaped(): void
+    {
+        Logger::setRequestContext('req-slash', '/api/health', 'GET');
+        (new Logger($this->dir, 'debug', 0))->error(
+            'neither the /api/v2.0/systeminfo nor the /api/systeminfo candidate endpoint is available',
+            ['url' => 'http://192.168.137.5:8083/api/v4']
+        );
+
+        $line = $this->lastLine();
+        $this->assertStringNotContainsString('\\/', $line);
+        $this->assertStringContainsString('"path":"/api/health"', $line);
+        $this->assertStringContainsString('"url":"http://192.168.137.5:8083/api/v4"', $line);
+        $entry = json_decode($line, true);
+        $this->assertStringContainsString('/api/v2.0/systeminfo', (string) $entry['message']);
     }
 }

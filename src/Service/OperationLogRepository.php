@@ -40,7 +40,7 @@ class OperationLogRepository
                 $username,
                 $action,
                 $target,
-                $detail === [] ? null : json_encode($detail, JSON_UNESCAPED_UNICODE),
+                $detail === [] ? null : json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 $ip,
                 $operatorType,
                 $result,

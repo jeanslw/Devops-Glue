@@ -9,7 +9,7 @@ function applyTzToUI(tz) {
     if (input) input.value = window.DG_TZ;
 }
 import { toast, confirmDialog } from '../core/toast.js';
-import { getRole } from '../core/auth.js';
+import { getRole, hasPermission } from '../core/auth.js';
 import { applyTagSettings, applyApiLogSettings } from './mode.js';
 import { loadApiTokens } from './apiTokens.js';
 import { loadOidcConfig } from './oidc.js';
@@ -282,8 +282,6 @@ export async function loadPlatformConfig() {
         if (handle401(res)) return;
         const d = await res.json();
         if (!res.ok) { toast(__.apiError(d) || 'load failed', false); loading.style.display = 'none'; return; }
-        applyTagSettings(d);
-        applyApiLogSettings(d);
         loadOidcConfig();
         loadPlatformConnections();
         loading.style.display = 'none';
@@ -292,6 +290,33 @@ export async function loadPlatformConfig() {
         toast(__.t('js.network_error') + ': ' + e.message, false);
         loading.style.display = 'none';
     }
+}
+
+export async function loadSystemSetup() {
+    const settingsSection = document.getElementById('setup-settings-section');
+    const settingsRows = document.getElementById('setup-settings-rows');
+    const infoSection = document.getElementById('setup-system-info-section');
+    const timezoneRow = document.getElementById('setup-timezone-row');
+    const setupOk = hasPermission('ci.system-setup');
+    const platformOk = hasPermission('ci.platform-config') || setupOk;
+    const systemOk = hasPermission('ci.system') || setupOk;
+    if (settingsSection) settingsSection.style.display = (platformOk || systemOk) ? '' : 'none';
+    if (settingsSection) settingsSection.classList.toggle('setup-tz-hidden', !systemOk);
+    if (settingsRows) settingsRows.style.display = platformOk ? '' : 'none';
+    if (infoSection) infoSection.style.display = systemOk ? '' : 'none';
+    if (timezoneRow) timezoneRow.style.display = systemOk ? '' : 'none';
+    if (platformOk) {
+        try {
+            const res = await fetch('/api/admin/platform_config', { headers: authHeaders() });
+            if (handle401(res)) return;
+            const d = await res.json();
+            if (!res.ok) { toast(__.apiError(d) || 'load failed', false); }
+            else { applyTagSettings(d); applyApiLogSettings(d); }
+        } catch (e) {
+            toast(__.t('js.network_error') + ': ' + e.message, false);
+        }
+    }
+    if (systemOk) loadSystemInfo();
 }
 
 export function toggleSysTables() {

@@ -28,6 +28,7 @@ export const ROUTES = {
   'logs-group':     { title: 'log.center', icon: '📝', parent: null },
 
   'platform-config': { title: 'sys.tab_platform', parent: 'settings-group' },
+  'system-setup':    { title: 'sys.tab_setup', parent: 'settings-group' },
   'system-info':     { title: 'sys.tab_system_info', parent: 'settings-group' },
   'settings-group':  { title: 'sys.menu', icon: '⚙️', parent: null },
 };
