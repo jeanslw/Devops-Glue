@@ -691,6 +691,7 @@ return [
     'role.perm_ci_deploy-logs'        => '部署日志',
     'role.perm_ci_api-logs'           => 'API 调用日志',
     'role.perm_ci_settings'           => '系统设置',
+    'role.perm_ci_system-setup'       => '系统设置页',
     'role.perm_ci_platform-config'    => '平台管理',
     'role.perm_ci_system'             => '数据管理',
     'role.perm_cd_build-manage'       => '构建管理',
@@ -1032,6 +1033,7 @@ return [
     // 系统信息面板
     'sys.menu'            => '系统设置',
     'sys.tab_platform'    => '🔌 平台管理',
+    'sys.tab_setup'       => '⚙️ 系统设置',
     'sys.tab_system_info' => '🗄️ 数据管理',
     'sys.panel_system_info' => '🖥️ 系统信息',
     'sys.display_timezone' => '显示时区',

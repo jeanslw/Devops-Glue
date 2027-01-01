@@ -17,6 +17,7 @@ class Database
     public const BOOT_WARN_KEY_PREFIX = 'boot_warn_';
     public const OIDC_ENV_SEED_KEY = 'oidc_env_seed_done';
     public const SEED_VERSION_KEY = 'seed_version';
+    public const BUILTIN_RBAC_HASH_KEY = 'builtin_rbac_hash';
     public const SEED_MODE_PRUNE = 'prune';
     public const SEED_MODE_MERGE = 'merge';
     public const ACTION_SCHEMA_INIT = 'schema_init';

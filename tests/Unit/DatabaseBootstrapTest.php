@@ -133,6 +133,38 @@ class DatabaseBootstrapTest extends TestCase
         $this->assertSame($before - 1, $after, '同版本重复 bootstrap 不应重新写入种子');
     }
 
+    public function testBootstrapSyncsBuiltinRbacWhenHashMissing(): void
+    {
+        Database::init(['driver' => 'sqlite', 'auto_migrate' => true]);
+        $pdo = $this->createMemoryPdo();
+        Database::bootstrap($pdo);
+
+        $pdo->exec('DELETE FROM ' . AppConfig::TABLE_APP_SETTINGS . ' WHERE setting_key = ' . $pdo->quote(Database::BUILTIN_RBAC_HASH_KEY));
+        $pdo->exec('DELETE FROM ' . AppConfig::TABLE_PERMISSIONS . ' WHERE perm_key = ' . $pdo->quote(AppConfig::PERM_CI_SYSTEM_SETUP));
+        $pdo->exec('DELETE FROM ' . AppConfig::TABLE_ROLE_PERMISSIONS . ' WHERE perm_key = ' . $pdo->quote(AppConfig::PERM_CI_SYSTEM_SETUP));
+        $pdo->exec('DELETE FROM ' . AppConfig::TABLE_IMPLIED_RULES . ' WHERE source_key = ' . $pdo->quote(AppConfig::PERM_CI_SYSTEM_SETUP));
+
+        $this->reBootstrap($pdo, true);
+
+        $stmt = $pdo->prepare('SELECT parent_key FROM ' . AppConfig::TABLE_PERMISSIONS . ' WHERE perm_key = ?');
+        $stmt->execute([AppConfig::PERM_CI_SYSTEM_SETUP]);
+        $this->assertSame(AppConfig::PERM_CI_SETTINGS, $stmt->fetchColumn(), '同版本引导应补齐内置权限');
+
+        $ruleStmt = $pdo->prepare('SELECT target_key FROM ' . AppConfig::TABLE_IMPLIED_RULES . ' WHERE source_key = ?');
+        $ruleStmt->execute([AppConfig::PERM_CI_SYSTEM_SETUP]);
+        $this->assertEqualsCanonicalizing(
+            AppConfig::IMPLIED_PERMISSIONS[AppConfig::PERM_CI_SYSTEM_SETUP],
+            $ruleStmt->fetchAll(\PDO::FETCH_COLUMN),
+            '同版本引导应补齐内置隐含规则'
+        );
+        $this->assertNotEmpty(Database::readAppSetting($pdo, Database::BUILTIN_RBAC_HASH_KEY), '应记录内置权限指纹');
+
+        $pdo->exec('DELETE FROM ' . AppConfig::TABLE_PERMISSIONS . ' WHERE perm_key = ' . $pdo->quote(AppConfig::PERM_CI_SYSTEM_SETUP));
+        $this->reBootstrap($pdo, true);
+        $stmt->execute([AppConfig::PERM_CI_SYSTEM_SETUP]);
+        $this->assertFalse($stmt->fetchColumn(), '指纹未变化时不应重跑种子');
+    }
+
     public function testBootstrapThrowsWhenRbacSeedMissing(): void
     {
         

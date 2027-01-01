@@ -180,6 +180,9 @@
                     <div class="menu-item submenu-item" data-tab="system-info" onclick="switchTab('system-info')">
                         <span data-i18n="sys.tab_system_info">🗄️ 数据管理</span>
                     </div>
+                    <div class="menu-item submenu-item" data-tab="system-setup" onclick="switchTab('system-setup')">
+                        <span data-i18n="sys.tab_setup">⚙️ 系统设置</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1206,9 +1209,9 @@
                 </div>
             </div>
 
-            <!-- ═══ 平台配置 Tab ═══ -->
+            <!-- ═══ 平台管理 Tab ═══ -->
             <div id="tab-platform-config" style="display:none;">
-                <div class="toolbar"><h3 data-i18n="sys.tab_platform">🔌 平台配置</h3></div>
+                <div class="toolbar"><h3 data-i18n="sys.tab_platform">🔌 平台管理</h3></div>
                 <div class="monitor-card">
                     <div id="pc-loading" style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="common.loading">加载中…</div>
                     <div id="pc-body" style="display:none;">
@@ -1221,106 +1224,16 @@
                             </div>
                             <div id="oidc-body"></div>
                         </div>
-                        <h4 data-i18n="sys.settings_section" class="pc-section-title" style="margin:16px 0 12px;">系统设置</h4>
-                        <div class="mode-cards pc-tag-cards">
-                            <div class="mode-card">
-                                <div class="mode-card-hd switch-row" style="flex-wrap:wrap;">
-                                    <span class="mode-card-title" data-i18n="build.stale_tag_cleanup_title" style="flex:0 0 100%;">🧹 过期镜像标签</span>
-                                    <label class="mode-card-toggle" for="stale-tag-cleanup-toggle">
-                                        <input type="checkbox" id="stale-tag-cleanup-toggle" onchange="onStaleTagCleanupToggle()">
-                                        <span data-i18n="build.stale_tag_cleanup_toggle">启用</span>
-                                    </label>
-                                    <span id="stale-tag-status" class="mode-save-status" data-i18n="build.mode_saved">✅ 已保存</span>
-                                </div>
-                                <ul class="mode-card-notes">
-                                    <li data-i18n="build.stale_cleanup_note_on">启用：将以 Harbor 为准，删除系统中已不存在的 tag 记录，Harbor 库的 tag 不会删除。</li>
-                                    <li data-i18n="build.stale_cleanup_note_off">关闭：停止清理，系统中可能有 tag 实际不存在的情况。</li>
-                                </ul>
-                                <div class="mode-card-actions">
-                                    <button id="stale-tag-run-btn" class="btn btn-pri" onclick="runStaleTagCleanup()" disabled
-                                            data-i18n="build.stale_tag_cleanup_run_btn">▶ 立即执行</button>
-                                    <span id="stale-tag-run-status" class="mode-save-status"></span>
-                                </div>
-                            </div>
-                            <div class="mode-card">
-                                <div class="mode-card-hd switch-row" style="flex-wrap:wrap;">
-                                    <span class="mode-card-title" data-i18n="build.tag_backfill_title" style="flex:0 0 100%;">🔄 构建日志回填镜像标签</span>
-                                    <label class="mode-card-toggle" for="backfill-tag-toggle">
-                                        <input type="checkbox" id="backfill-tag-toggle" onchange="onBackfillTagToggle()">
-                                        <span data-i18n="build.backfill_tag_toggle">启用</span>
-                                    </label>
-                                    <span id="backfill-tag-status" class="mode-save-status" data-i18n="build.mode_saved">✅ 已保存</span>
-                                </div>
-                                <ul class="mode-card-notes">
-                                    <li data-i18n="build.backfill_note_on">启用：回填 cron 将把日志推导的 tag（经 Harbor 校验存在）补写进产物 tag 记录，仅补缺失项，不覆盖扫描结果。</li>
-                                    <li data-i18n="build.backfill_note_off">关闭：仅懒加载展示，不回写产物 tag 记录。</li>
-                                </ul>
-                                <div class="mode-card-actions">
-                                    <button id="backfill-tag-run-btn" class="btn btn-pri" onclick="runTagBackfill()" disabled
-                                            data-i18n="build.tag_backfill_run_btn">▶ 立即执行</button>
-                                    <span id="backfill-tag-run-status" class="mode-save-status"></span>
-                                </div>
-                            </div>
-                            <div class="mode-card">
-                                <div class="mode-card-hd" style="flex-wrap:wrap;">
-                                    <span class="mode-card-title" data-i18n="build.tag_log_keyword_title" style="flex:0 0 100%;">🔍 构建日志镜像关键字</span>
-                                    <input type="text" id="tag-log-keyword" onchange="onTagLogKeywordChange()" placeholder="digest|pushed"
-                                           style="flex:1 1 120px;min-width:0;padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;">
-                                    <span id="tag-log-keyword-status" class="mode-save-status" data-i18n="build.mode_saved">✅ 已保存</span>
-                                </div>
-                                <ul class="mode-card-notes">
-                                    <li data-i18n="build.tag_log_keyword_note">拉取式记录「镜像 Tag」列未命中扫描回写时，用该关键字在构建日志中匹配推送成功片段（大小写不敏感，`|` 分隔多个，留空恢复默认 digest）。</li>
-                                </ul>
-                            </div>
-                            <div class="mode-card">
-                                <div class="mode-card-hd">
-                                    <span class="mode-card-title" data-i18n="apilog.settings_title">📋 API 调用日志设置</span>
-                                    <span id="apilog-settings-status" class="mode-save-status"></span>
-                                </div>
-                                <div style="display:flex;flex-direction:column;gap:10px;padding:4px 0;">
-                                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                        <label for="apilog-set-level" style="min-width:72px;font-size:13px;white-space:nowrap;" data-i18n="apilog.level_label">写入级别</label>
-                                        <select id="apilog-set-level" onchange="saveApiLogSettings()" style="width:100%;min-width:0;">
-                                            <option value="all" data-i18n="apilog.level_all">全部（成功+拒绝+失败）</option>
-                                            <option value="warning" data-i18n="apilog.level_warning">仅拒绝+失败</option>
-                                            <option value="error" data-i18n="apilog.level_error">仅失败</option>
-                                            <option value="off" data-i18n="apilog.level_off">关闭（不写数据表）</option>
-                                        </select>
-                                    </div>
-                                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                        <label for="apilog-set-retain" style="min-width:72px;font-size:13px;white-space:nowrap;" data-i18n="apilog.retain_label">保留天数</label>
-                                        <select id="apilog-set-retain" onchange="onApiLogRetainChange()" style="width:100%;min-width:0;">
-                                            <option value="90" data-i18n="apilog.retain_90">90 天</option>
-                                            <option value="60" data-i18n="apilog.retain_60">60 天</option>
-                                            <option value="30" data-i18n="apilog.retain_30">30 天</option>
-                                            <option value="custom" data-i18n="apilog.retain_custom">自定义</option>
-                                        </select>
-                                        <input type="number" id="apilog-set-retain-custom" min="1" max="3650" placeholder="1-3650"
-                                               onchange="saveApiLogSettings()" style="display:none;width:100%;max-width:100px;">
-                                    </div>
-                                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                        <span style="min-width:72px;font-size:13px;white-space:nowrap;" data-i18n="apilog.cleanup_label">定时清理</span>
-                                        <label class="mode-card-toggle" for="apilog-cleanup-toggle">
-                                            <input type="checkbox" id="apilog-cleanup-toggle" onchange="onApiLogCleanupToggle()">
-                                            <span data-i18n="apilog.cleanup_toggle">启用</span>
-                                        </label>
-                                    </div>
-                                </div>
-                                <ul class="mode-card-notes">
-                                    <li data-i18n="apilog.level_note">写入级别控制哪些结果写入数据表；文件日志始终全量记录。</li>
-                                    <li data-i18n="apilog.cleanup_note">定时清理每天执行一次，仅删除早于保留天数的记录；关闭后日志将无限保留。</li>
-                                </ul>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- ═══ 数据管理 Tab ═══ -->
-            <div id="tab-system-info" style="display:none;">
-                <div class="toolbar"><h3 data-i18n="sys.tab_system_info">🗄️ 数据管理</h3></div>
+            <!-- ═══ 系统设置 Tab ═══ -->
+            <div id="tab-system-setup" style="display:none;">
+                <div class="toolbar"><h3 data-i18n="sys.tab_setup">⚙️ 系统设置</h3></div>
                 <div class="monitor-card">
-                    <h4 data-i18n="sys.panel_system_info">🖥️ 系统信息</h4>
+                    <div id="setup-system-info-section">
+                    <h4 data-i18n="sys.panel_system_info" style="margin:0 0 8px;">🖥️ 系统信息</h4>
                     <div id="sys-loading" style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="common.loading">加载中…</div>
                     <div id="sys-body" style="display:none;">
                         <table>
@@ -1332,7 +1245,99 @@
                                 <tr><td data-i18n="sys.schema_list">数据表一致性</td><td id="sys-schema-list">-</td></tr>
                                 <tr><td data-i18n="sys.column_drift">列结构一致性</td><td id="sys-column-drift">-</td></tr>
                                 <tr><td data-i18n="sys.php_version">PHP 版本</td><td id="sys-php-version">-</td></tr>
-                                <tr><td data-i18n="sys.display_timezone">显示时区</td><td>
+                            </tbody>
+                        </table>
+                    </div>
+                    </div>
+                    <div id="setup-settings-section">
+                    <h4 data-i18n="sys.settings_section" class="pc-section-title" style="margin:16px 0 4px;">系统设置</h4>
+                    <div id="setup-settings-rows" class="setup-flat">
+                        <div class="setup-row">
+                            <div class="setup-row-main">
+                                <span class="mode-card-title" data-i18n="build.stale_tag_cleanup_title">🧹 过期镜像标签</span>
+                                <label class="mode-card-toggle" for="stale-tag-cleanup-toggle">
+                                    <input type="checkbox" id="stale-tag-cleanup-toggle" onchange="onStaleTagCleanupToggle()">
+                                    <span data-i18n="build.stale_tag_cleanup_toggle">启用</span>
+                                </label>
+                                <span id="stale-tag-status" class="mode-save-status" data-i18n="build.mode_saved">✅ 已保存</span>
+                                <div class="mode-card-actions">
+                                    <button id="stale-tag-run-btn" class="btn btn-pri" onclick="runStaleTagCleanup()" disabled
+                                            data-i18n="build.stale_tag_cleanup_run_btn">▶ 立即执行</button>
+                                    <span id="stale-tag-run-status" class="mode-save-status"></span>
+                                </div>
+                            </div>
+                            <ul class="mode-card-notes">
+                                <li data-i18n="build.stale_cleanup_note_on">启用：将以 Harbor 为准，删除系统中已不存在的 tag 记录，Harbor 库的 tag 不会删除。</li>
+                                <li data-i18n="build.stale_cleanup_note_off">关闭：停止清理，系统中可能有 tag 实际不存在的情况。</li>
+                            </ul>
+                        </div>
+                        <div class="setup-row">
+                            <div class="setup-row-main">
+                                <span class="mode-card-title" data-i18n="build.tag_backfill_title">🔄 构建日志回填镜像标签</span>
+                                <label class="mode-card-toggle" for="backfill-tag-toggle">
+                                    <input type="checkbox" id="backfill-tag-toggle" onchange="onBackfillTagToggle()">
+                                    <span data-i18n="build.backfill_tag_toggle">启用</span>
+                                </label>
+                                <span id="backfill-tag-status" class="mode-save-status" data-i18n="build.mode_saved">✅ 已保存</span>
+                                <div class="mode-card-actions">
+                                    <button id="backfill-tag-run-btn" class="btn btn-pri" onclick="runTagBackfill()" disabled
+                                            data-i18n="build.tag_backfill_run_btn">▶ 立即执行</button>
+                                    <span id="backfill-tag-run-status" class="mode-save-status"></span>
+                                </div>
+                            </div>
+                            <ul class="mode-card-notes">
+                                <li data-i18n="build.backfill_note_on">启用：回填 cron 将把日志推导的 tag（经 Harbor 校验存在）补写进产物 tag 记录，仅补缺失项，不覆盖扫描结果。</li>
+                                <li data-i18n="build.backfill_note_off">关闭：仅懒加载展示，不回写产物 tag 记录。</li>
+                            </ul>
+                        </div>
+                        <div class="setup-row">
+                            <div class="setup-row-main">
+                                <span class="mode-card-title" data-i18n="build.tag_log_keyword_title">🔍 构建日志镜像关键字</span>
+                                <input type="text" id="tag-log-keyword" onchange="onTagLogKeywordChange()" placeholder="digest|pushed">
+                                <span id="tag-log-keyword-status" class="mode-save-status" data-i18n="build.mode_saved">✅ 已保存</span>
+                            </div>
+                            <ul class="mode-card-notes">
+                                <li data-i18n="build.tag_log_keyword_note">拉取式记录「镜像 Tag」列未命中扫描回写时，用该关键字在构建日志中匹配推送成功片段（大小写不敏感，`|` 分隔多个，留空恢复默认 digest）。</li>
+                            </ul>
+                        </div>
+                        <div class="setup-row">
+                            <div class="setup-row-main">
+                                <span class="mode-card-title" data-i18n="apilog.settings_title">📋 API 调用日志设置</span>
+                                <div class="setup-row-fields">
+                                    <label for="apilog-set-level" data-i18n="apilog.level_label">写入级别</label>
+                                    <select id="apilog-set-level" onchange="saveApiLogSettings()">
+                                        <option value="all" data-i18n="apilog.level_all">全部（成功+拒绝+失败）</option>
+                                        <option value="warning" data-i18n="apilog.level_warning">仅拒绝+失败</option>
+                                        <option value="error" data-i18n="apilog.level_error">仅失败</option>
+                                        <option value="off" data-i18n="apilog.level_off">关闭（不写数据表）</option>
+                                    </select>
+                                    <label for="apilog-set-retain" data-i18n="apilog.retain_label">保留天数</label>
+                                    <select id="apilog-set-retain" onchange="onApiLogRetainChange()">
+                                        <option value="90" data-i18n="apilog.retain_90">90 天</option>
+                                        <option value="60" data-i18n="apilog.retain_60">60 天</option>
+                                        <option value="30" data-i18n="apilog.retain_30">30 天</option>
+                                        <option value="custom" data-i18n="apilog.retain_custom">自定义</option>
+                                    </select>
+                                    <input type="number" id="apilog-set-retain-custom" min="1" max="3650" placeholder="1-3650"
+                                           onchange="saveApiLogSettings()" style="display:none;">
+                                    <label for="apilog-cleanup-toggle" data-i18n="apilog.cleanup_label">定时清理</label>
+                                    <label class="mode-card-toggle" for="apilog-cleanup-toggle">
+                                        <input type="checkbox" id="apilog-cleanup-toggle" onchange="onApiLogCleanupToggle()">
+                                        <span data-i18n="apilog.cleanup_toggle">启用</span>
+                                    </label>
+                                    <span id="apilog-settings-status" class="mode-save-status"></span>
+                                </div>
+                            </div>
+                            <ul class="mode-card-notes">
+                                <li data-i18n="apilog.level_note">写入级别控制哪些结果写入数据表；文件日志始终全量记录。</li>
+                                <li data-i18n="apilog.cleanup_note">定时清理每天执行一次，仅删除早于保留天数的记录；关闭后日志将无限保留。</li>
+                            </ul>
+                        </div>
+                    </div>
+                        <div id="setup-timezone-row" class="setup-row">
+                            <div class="setup-row-main">
+                                <span class="mode-card-title" data-i18n="sys.display_timezone">显示时区</span>
+                                <div class="setup-row-fields">
                                     <!-- 单个输入框 + datalist：既可下拉选预设时区，也可直接输入任意 IANA 时区名。
                                          option 的 value 是真实时区 ID，label 是友好名（下拉显示 label，选中后输入框填 value）。 -->
                                     <input id="sys-tz-input" type="text" list="tz-options" style="width:280px;padding:4px 6px;box-sizing:border-box;" autocomplete="off" spellcheck="false">
@@ -1376,13 +1381,18 @@
                                         <option value="Australia/Sydney" label="Australia/Sydney (Sydney)"></option>
                                         <option value="Pacific/Auckland" label="Pacific/Auckland (Auckland)"></option>
                                     </datalist>
-                                    <button id="sys-tz-save" class="btn btn-pri" style="margin-left:6px;" data-i18n="sys.display_timezone_save">保存时区</button>
+                                    <button id="sys-tz-save" class="btn btn-pri" data-i18n="sys.display_timezone_save">保存时区</button>
                                     <span id="sys-tz-status" class="mode-save-status"></span>
-                                </td></tr>
-                            </tbody>
-                        </table>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- ═══ 数据管理 Tab ═══ -->
+            <div id="tab-system-info" style="display:none;">
+                <div class="toolbar"><h3 data-i18n="sys.tab_system_info">🗄️ 数据管理</h3></div>
                 <div class="monitor-card">
                     <h4 data-i18n="sys.panel_database">🗄️ 数据库</h4>
                     <div class="sys-actions">
@@ -1442,13 +1452,13 @@
         // API 管理：仅 super_admin（与 applyApiTokenMenuVisibility 一致）
         var api = document.getElementById('menu-api-tokens');
         if (api && sessionStorage.getItem('admin_role') !== 'super_admin') api.style.display = 'none';
-        // 系统设置：平台配置或数据管理权限
+        // 系统设置：平台管理、系统设置页或数据管理权限
         var g3 = document.getElementById('menu-group-settings');
-        if (g3 && !any(['ci.platform-config','ci.system'])) g3.style.display = 'none';
+        if (g3 && !any(['ci.platform-config','ci.system-setup','ci.system'])) g3.style.display = 'none';
     } catch (e) {}
 })();</script>
 <!-- 见 <head> 顶部说明：资源引用必须带 ?v={{APP_VERSION}} -->
-<!-- 全局注入显示时区：后台所有页面加载即生效，避免未访问「数据管理」页时 window.DG_TZ 为空导致时间回退浏览器时区（空配置=默认 UTC） -->
+<!-- 全局注入显示时区：后台所有页面加载即生效，避免未访问「系统设置」页时 window.DG_TZ 为空导致时间回退浏览器时区（空配置=默认 UTC） -->
 <script>window.DG_TZ = {{DISPLAY_TIMEZONE}};</script>
 <script src="/assets/i18n.js?v={{APP_VERSION}}"></script>
 <script type="module" src="/assets/admin.js?v={{APP_VERSION}}"></script>

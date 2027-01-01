@@ -86,7 +86,7 @@ class Log
                 return;
             }
 
-            $suffix = empty($context) ? '' : ' ' . json_encode($context, JSON_UNESCAPED_UNICODE);
+            $suffix = empty($context) ? '' : ' ' . json_encode($context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             error_log($message . $suffix);
         } catch (\Throwable $inner) {
             error_log($message);

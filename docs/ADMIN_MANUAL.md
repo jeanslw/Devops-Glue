@@ -228,7 +228,7 @@ The admin panel sidebar contains the following modules:
 | Operation Log | Admin operation audit log (paginated + filterable, permission `ci.operation-logs`) |
 | Deploy Log | CD-side deployment record audit (paginated + filterable, permission `ci.deploy-logs`) |
 | API Access Log | API token invocation audit (paginated + filterable, permission `ci.api-logs`) |
-| System Settings | Platform Config (sanitized access status + tag auto-cleanup/backfill and API access log toggles, permission `ci.platform-config`); System Info (version/environment/schema/data management & backup, permission `ci.system`, backup visible to `super_admin` only) |
+| System Settings | Platform Management (sanitized access status + OIDC/SSO config, permission `ci.platform-config`); System Setup (flat rows for stale tag cleanup, build-log tag backfill, image keyword and API access log settings, permission `ci.platform-config`; System Info with version/environment/schema/display timezone, permission `ci.system`; page permission `ci.system-setup` implies both); Data Management (tables, sync schema and backup, permission `ci.system`, write actions `super_admin` only) |
 
 ### 8.1 External LDAP / AD Logins (Optional)
 
@@ -402,7 +402,7 @@ The "Image Tag" column of pull records is determined in this order:
 1. **Primary source (registry write-back)**: after the artifact is pushed to the registry, the write-back success (`ci_security_checks` rows where `check_type` is `harbor-scan` or `registry-sync` and `writeback_status='success'`) yields `sha→tag` directly.
 2. **Log fallback (log-derived tag)**: when the primary source misses, Devops-Glue fetches the build log and extracts the tag by the configured **log keyword** + this project's `registry_repository` path (`repo:tag` or `-t/--tag`), **preferring the tag whose trailing number equals the current build number** (to avoid picking the previous build's tag). The result is cached in `ci_build_tag_cache` (`source='log'`) so subsequent lists hit the cache without re-fetching logs.
 
-The related settings live on the **System Settings → Platform Config** page:
+The related settings live on the **System Setup** page:
 
 - **Log keyword** (`tag_log_keyword`): the keyword used to identify a successful push and locate the tag, default `digest|Writing manifest`; supports `|`-separated multiple keywords (e.g. `digest|pushed`), any hit counts as a push log; empty means no keyword filtering.
 - **Enable stale-tag cleanup** (`stale_tag_cleanup_enabled`): periodically removes tags from `ci_pipeline_artifacts` that no longer exist in Harbor (Harbor is the source of truth; an unreachable/unconfigured Harbor is skipped safely — never a wrong delete).
@@ -410,7 +410,7 @@ The related settings live on the **System Settings → Platform Config** page:
 
 Both cron jobs are driven by the worker container's supervisord sleep-loop (no system cron needed); their intervals are overridable via the root `app.env` vars `TAG_CLEANUP_INTERVAL` (default 3600s) / `TAG_BACKFILL_INTERVAL` (default 1800s). **On bare metal** (no supervisord), schedule the two CLIs with system cron instead — see the "Bare-metal Deployment" section in the architecture doc.
 
-Both cards also expose **▶ Clean up now** / **▶ Backfill now** buttons so you can run either job immediately without waiting for the next cycle (handy on deployments without cron or CLI access). They call `POST /api/admin/tag_cleanup` / `POST /api/admin/tag_backfill`, which use the exact same `PipelineTagService` path and safety invariants as the CLIs: the run is refused when the matching switch is off or Harbor is unconfigured (the button is greyed out too), and rows with an unreachable Harbor or incomplete info are always skipped. The run is idempotent and repeatable; the stats are shown inline and recorded in the operation log (`cleanup_pipeline_tags` / `backfill_pipeline_tags`).
+Both settings rows also expose **▶ Run now** buttons so you can run either job immediately without waiting for the next cycle (handy on deployments without cron or CLI access). They call `POST /api/admin/tag_cleanup` / `POST /api/admin/tag_backfill`, which use the exact same `PipelineTagService` path and safety invariants as the CLIs: the run is refused when the matching switch is off or Harbor is unconfigured (the button is greyed out too), and rows with an unreachable Harbor or incomplete info are always skipped. The run is idempotent and repeatable; the stats are shown inline and recorded in the operation log (`cleanup_pipeline_tags` / `backfill_pipeline_tags`).
 
 > **Runtime note:** the manual run is a **synchronous long task** (Harbor is probed repository by repository) and the code does its best with `set_time_limit(0)`. If your host (shared hosting / FastCGI) caps a single request in php.ini or at the gateway, the request may be cut short; simply click again in batches — the job is idempotent, so repeats never delete or write wrongly.
 

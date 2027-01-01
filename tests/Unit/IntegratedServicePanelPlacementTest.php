@@ -78,7 +78,10 @@ class IntegratedServicePanelPlacementTest extends TestCase
         $this->assertStringNotContainsString('isvc-', $sysTab, '数据管理页不应再残留任何 isvc-* 节点');
         
         $this->assertStringContainsString('data-i18n="sys.panel_database"', $sysTab);
-        $this->assertStringContainsString('data-i18n="sys.migrate_mode"', $sysTab);
+
+        $setupTab = $this->tabSection('system-setup', 'system-info');
+        $this->assertStringContainsString('data-i18n="sys.panel_system_info"', $setupTab);
+        $this->assertStringContainsString('data-i18n="sys.migrate_mode"', $setupTab);
     }
 
     public function testAdminJsLoadsThePanelOnTheApiTokensTab(): void

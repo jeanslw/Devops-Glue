@@ -888,12 +888,12 @@ The system uses a role-based access control (RBAC) model with **all tables store
 - One special rule: `cd.build-manage` → `ci.trigger` (Build Mgmt implies Trigger Build)
 
 **Database seeding & fallback:**
-- On first boot, `seedAdmin()` UPSERTs `AppConfig::DEFAULT_PERMISSIONS` and `IMPLIED_PERMISSIONS` into DB
+- On first boot and whenever built-in permissions, implied rules, or default role definitions change, built-in seeds are merged into DB, adding new entries without revoking existing grants
 - **All read paths go through DB** (permission list, implied-relation expansion, role permissions); only when DB is broken do we fall back to the PHP constants (avoid hard failures)
 - Dynamically-registered permissions (via admin UI) go into DB the same way; built-in keys (in `DEFAULT_PERMISSIONS`) are protected and cannot be deleted
 - When CD adds a new menu permission:
   - Way 1 (preferred): Admin UI → Permission Registration → Implied Rules page add child→parent → done (**zero code change**)
-  - Way 2 (persistent seed): Update `AppConfig.php` constants + sync i18n `role.perm_{key}` in `lang/*/messages.php` (dots become underscores), restart backend for auto-UPSERT
+  - Way 2 (persistent seed): Update `AppConfig.php` constants + sync i18n `role.perm_{key}` in `lang/*/messages.php` (dots become underscores), restart backend to automatically fill in new DB entries
 
 **API endpoints (v2.4, grouped under RBAC tag in Swagger UI):**
 

@@ -6,8 +6,15 @@ import { toast, confirmDialog } from '../core/toast.js';
 let _allPerms = null;
 let _permDescMap = {};
 let IMPLIED_PERMISSIONS = {};
+let PERM_PARENT_MAP = {};
+let PERM_CHILDREN_MAP = {};
 
-export function resetPermsCache() { _allPerms = null; }
+export function resetPermsCache() {
+    _allPerms = null;
+    IMPLIED_PERMISSIONS = {};
+    PERM_PARENT_MAP = {};
+    PERM_CHILDREN_MAP = {};
+}
 
 async function loadAllPerms() {
     if (_allPerms) return _allPerms;
@@ -18,10 +25,24 @@ async function loadAllPerms() {
         if (Array.isArray(data)) _allPerms = data;
         else {
             _allPerms = data.permissions || [];
-            IMPLIED_PERMISSIONS = data.implied || {};
+            const merged = Object.assign({}, data.builtin_implied || {});
+            const dbImplied = data.implied || {};
+            Object.keys(dbImplied).forEach(function(k) {
+                merged[k] = Array.from(new Set((merged[k] || []).concat(dbImplied[k])));
+            });
+            IMPLIED_PERMISSIONS = merged;
         }
         _permDescMap = {};
-        _allPerms.forEach(function(p) { _permDescMap[p.perm_key] = p.description || ''; });
+        PERM_PARENT_MAP = {};
+        PERM_CHILDREN_MAP = {};
+        _allPerms.forEach(function(p) {
+            _permDescMap[p.perm_key] = p.description || '';
+            if (p.parent_key) {
+                PERM_PARENT_MAP[p.perm_key] = p.parent_key;
+                if (!PERM_CHILDREN_MAP[p.parent_key]) PERM_CHILDREN_MAP[p.parent_key] = [];
+                PERM_CHILDREN_MAP[p.parent_key].push(p.perm_key);
+            }
+        });
         return _allPerms;
     } catch (e) { return []; }
 }
@@ -33,24 +54,63 @@ function permLabel(key) {
     return _permDescMap[key] || key;
 }
 
+function setPermChecked(rootContainer, key, checked) {
+    const cb = rootContainer.querySelector('input[value="' + key + '"]');
+    if (!cb) return;
+    cb.checked = checked;
+    const label = cb.closest('.perm-check');
+    if (label) label.classList.toggle('checked', checked);
+}
+
+function cascadeTreeCheck(sourceKey, checked, rootContainer, visited) {
+    const seen = visited || new Set();
+    if (seen.has(sourceKey)) return;
+    seen.add(sourceKey);
+    if (checked && PERM_PARENT_MAP[sourceKey]) {
+        setPermChecked(rootContainer, PERM_PARENT_MAP[sourceKey], true);
+    }
+    (PERM_CHILDREN_MAP[sourceKey] || []).forEach(function(childKey) {
+        setPermChecked(rootContainer, childKey, checked);
+        cascadeTreeCheck(childKey, checked, rootContainer, seen);
+    });
+}
+
 function cascadeImpliedCheck(sourceKey, checked, rootContainer) {
     const targets = IMPLIED_PERMISSIONS[sourceKey];
     if (!targets) return;
-    targets.forEach(function(targetKey) {
-        if (!checked) {
+    if (!checked) {
+        const unsetKeys = new Set([sourceKey]);
+        const queue = [sourceKey];
+        while (queue.length) {
+            (IMPLIED_PERMISSIONS[queue.shift()] || []).forEach(function(t) {
+                if (!unsetKeys.has(t)) { unsetKeys.add(t); queue.push(t); }
+            });
+        }
+        targets.forEach(function(targetKey) {
             const hasOtherSource = Object.keys(IMPLIED_PERMISSIONS).some(function(otherKey) {
-                if (otherKey === sourceKey) return false;
+                if (unsetKeys.has(otherKey)) return false;
                 if (IMPLIED_PERMISSIONS[otherKey].indexOf(targetKey) < 0) return false;
                 const otherCb = rootContainer.querySelector('input[value="' + otherKey + '"]');
                 return otherCb && otherCb.checked;
             });
-            if (hasOtherSource) return;
-        }
-        const targetCb = rootContainer.querySelector('input[value="' + targetKey + '"]');
-        if (!targetCb) return;
-        targetCb.checked = checked;
-        const label = targetCb.closest('.perm-check');
-        if (label) label.classList.toggle('checked', checked);
+            if (!hasOtherSource) setPermChecked(rootContainer, targetKey, false);
+        });
+        return;
+    }
+    targets.forEach(function(targetKey) {
+        setPermChecked(rootContainer, targetKey, true);
+    });
+}
+
+function cascadeCheck(sourceKey, checked, rootContainer, visited) {
+    const seen = visited || new Set();
+    if (seen.has(sourceKey)) return;
+    seen.add(sourceKey);
+    cascadeTreeCheck(sourceKey, checked, rootContainer);
+    cascadeImpliedCheck(sourceKey, checked, rootContainer);
+    if (!checked) return;
+    (IMPLIED_PERMISSIONS[sourceKey] || []).forEach(function(targetKey) {
+        cascadeCheck(targetKey, true, rootContainer, seen);
     });
 }
 
@@ -96,7 +156,7 @@ export function togglePermGroup(containerId, btn) {
     const target = !allChecked;
     cbs.forEach(function(cb) {
         cb.checked = target;
-        cascadeImpliedCheck(cb.value, target, rootContainer || container);
+        cascadeCheck(cb.value, target, rootContainer || container);
     });
     container.querySelectorAll('.perm-check').forEach(el => el.classList.toggle('checked', target));
     if (rootContainer) {
@@ -208,14 +268,14 @@ export async function showRoleForm(id, name, desc, perms) {
             const cb = this.querySelector('input');
             cb.checked = !cb.checked;
             this.classList.toggle('checked', cb.checked);
-            cascadeImpliedCheck(cb.value, cb.checked, container);
+            cascadeCheck(cb.value, cb.checked, container);
         });
     });
     container.querySelectorAll('.perm-check input').forEach(function(cb) {
         cb.addEventListener('change', function() {
             const label = this.closest('.perm-check');
             if (label) label.classList.toggle('checked', this.checked);
-            cascadeImpliedCheck(this.value, this.checked, container);
+            cascadeCheck(this.value, this.checked, container);
         });
     });
 }

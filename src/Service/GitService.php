@@ -104,9 +104,9 @@ class GitService
             if ($platformSource === 'manual') {
                 $registered = implode(', ', $this->registry->getRegisteredNames());
                 throw new \RuntimeException(
-                    "Job '{$jobPath}' in job_git_map specifies git_platform=''{$platform}'，" .
+                    "Job '{$jobPath}' in job_git_map specifies git_platform='{$platform}', " .
                     "but the platform is not configured (configured platforms: {$registered}). " .
-                    "In the admin 「Platform Connection Status」 page, configure the platform connection（URL and Token). "
+                    "In the admin \"Platform Connection Status\" page, configure the platform connection (URL and Token)."
                 );
             }
 

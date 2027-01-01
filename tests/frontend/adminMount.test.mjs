@@ -54,6 +54,85 @@ test('system-info tab 切换时会加载回写队列', () => {
     const line = src.split('\n').find(l => /if \(name === 'system-info'\)/.test(l));
     assert.ok(line, '应能找到 doSwitch 的 system-info 分支');
     assert.match(line, /loadWritebackQueue\(/, '切到数据管理 tab 必须调用 loadWritebackQueue');
+    assert.match(line, /loadSystemInfo\(/, '数据表清单、备份列表与操作按钮显隐依赖 loadSystemInfo');
+    const i18nLine = src.split('\n').find(l => /else if \(tabName === 'system-info'\)/.test(l));
+    assert.ok(i18nLine, '应能找到 i18n-changed 的 system-info 分支');
+    assert.match(i18nLine, /loadSystemInfo\(/, '语言切换时同样需要刷新数据管理页');
+    assert.match(i18nLine, /loadWritebackQueue\(/, '语言切换时同样需要刷新回写队列');
+});
+
+test('system-setup tab 包含平铺设置行与系统信息', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
+    const start = html.indexOf('<div id="tab-system-setup"');
+    assert.ok(start > 0, 'admin.html 应有 #tab-system-setup');
+    const end = html.indexOf('<div id="tab-system-info"', start);
+    const tab = html.slice(start, end);
+    assert.equal((tab.match(/class="setup-row"/g) || []).length, 5, '应有 5 项平铺设置行（含显示时区）');
+    for (const id of ['stale-tag-cleanup-toggle', 'backfill-tag-toggle', 'tag-log-keyword',
+        'apilog-set-level', 'sys-tz-input', 'sys-migrate-mode']) {
+        assert.ok(tab.includes('id="' + id + '"'), '系统设置页缺少 #' + id);
+    }
+    const infoPos = tab.indexOf('id="setup-system-info-section"');
+    const settingsPos = tab.indexOf('id="setup-settings-section"');
+    const tzPos = tab.indexOf('id="setup-timezone-row"');
+    assert.ok(infoPos > 0 && settingsPos > infoPos, '系统信息区域应在系统设置区域上方');
+    assert.ok(tzPos > settingsPos, '显示时区应并入系统设置区域');
+    const platformStart = html.indexOf('<div id="tab-platform-config"');
+    const platformTab = html.slice(platformStart, start);
+    assert.ok(!platformTab.includes('stale-tag-cleanup-toggle'), '平台管理页不应残留系统设置控件');
+    const infoTab = html.slice(end);
+    assert.ok(!infoTab.includes('sys-tz-input'), '数据管理页不应残留系统信息表');
+    assert.ok(infoTab.includes('sys.panel_database'), '数据管理页应保留数据库面板');
+});
+
+test('system-setup tab 切换时会加载平台配置与系统信息', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'public/assets/admin.js'), 'utf8');
+    const line = src.split('\n').find(l => /if \(name === 'system-setup'\)/.test(l));
+    assert.ok(line, '应能找到 doSwitch 的 system-setup 分支');
+    assert.match(line, /loadSystemSetup\(/, '切到系统设置 tab 必须调用 loadSystemSetup');
+});
+
+test('ci.system-setup 权限接入菜单与页面显隐', () => {
+    const admin = fs.readFileSync(path.join(ROOT, 'public/assets/admin.js'), 'utf8');
+    const system = fs.readFileSync(path.join(ROOT, 'public/assets/modules/system.js'), 'utf8');
+    assert.match(admin, /hasPermission\('ci\.system-setup'\)/, '菜单显隐需识别 ci.system-setup');
+    assert.match(system, /hasPermission\('ci\.system-setup'\)/, '页面区块显隐需识别 ci.system-setup');
+});
+
+test('侧栏系统设置位于数据管理下方', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
+    const platform = html.indexOf('data-tab="platform-config"');
+    const info = html.indexOf('data-tab="system-info"');
+    const setup = html.indexOf('data-tab="system-setup"');
+    assert.ok(platform > 0 && info > platform && setup > info, '侧栏顺序应为平台管理、数据管理、系统设置');
+});
+
+test('角色表单合并内置隐含规则与数据库隐含规则', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/roles.js'), 'utf8');
+    assert.match(src, /data\.builtin_implied/, '角色表单应读取 builtin_implied');
+    assert.match(src, /dbImplied/, '角色表单应合并数据库 implied');
+});
+
+test('角色表单父子权限双向级联', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/roles.js'), 'utf8');
+    assert.match(src, /PERM_PARENT_MAP/, '应维护子权限到父权限的映射');
+    assert.match(src, /PERM_CHILDREN_MAP/, '应维护父权限到子权限的映射');
+    assert.match(src, /function cascadeTreeCheck/, '应实现父子权限级联');
+    assert.match(src, /cascadeCheck\(targetKey, true, rootContainer, seen\)/, '隐含规则目标应继续递归级联');
+    assert.equal((src.match(/cascadeCheck\(/g) || []).length, 5, '勾选入口应统一调用双向级联并递归隐含目标');
+});
+
+test('系统设置页面包屑与显示时区权限', () => {
+    const router = fs.readFileSync(path.join(ROOT, 'public/assets/core/router.js'), 'utf8');
+    const system = fs.readFileSync(path.join(ROOT, 'public/assets/modules/system.js'), 'utf8');
+    const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'public/assets/admin.css'), 'utf8');
+    assert.match(router, /'system-setup':\s*\{ title: 'sys\.tab_setup', parent: 'settings-group' \}/, '系统设置面包屑应挂载到设置组');
+    assert.ok(html.includes('id="setup-settings-rows"'), '四项设置行应有独立容器');
+    assert.match(system, /settingsSection\.style\.display = \(platformOk \|\| systemOk\)/, '系统设置区应对平台管理与数据管理权限均可见');
+    assert.match(system, /settingsRows\.style\.display = platformOk/, '四项设置行应受平台管理权限控制');
+    assert.match(system, /timezoneRow\.style\.display = systemOk/, '显示时区应受数据管理权限控制');
+    assert.match(css, /\.setup-row \.mode-save-status \{[^}]*flex-shrink:1; min-width:0;/, '长状态文本应允许收缩换行');
 });
 
 test('队列徽标 inline onclick 拼接出的 JS 可被解析', () => {

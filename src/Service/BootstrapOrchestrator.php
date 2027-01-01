@@ -32,6 +32,7 @@ class BootstrapOrchestrator
         $versionKey  = $autoMigrate ? Database::SCHEMA_VERSION_KEY : Database::SEED_VERSION_KEY;
         $recorded    = $this->migrator->recordedVersion($versionKey);
         $seedMode    = Database::SEED_MODE_PRUNE;
+        $seeded      = false;
 
         if (! $this->migrator->isVersionCurrent($recorded)) {
             $seedMode = $this->migrator->isVersionAhead($recorded) ? Database::SEED_MODE_MERGE : Database::SEED_MODE_PRUNE;
@@ -63,12 +64,37 @@ class BootstrapOrchestrator
                     $this->migrator->noteVersionTransition(Database::SEED_VERSION_KEY, $recorded, $seedMode, 'seed');
                 }
             });
+            $seeded = true;
         }
 
+        $this->syncBuiltinRbac($versionKey, $seeded);
         $this->seeder->seedOidcConfigFromEnvIfEmpty();
         $this->assertDataEncKeyPresent($this->pdo);
         $this->warnDeprecatedEnvKeys();
         $this->warnOidcSigningKeyIssues();
+    }
+
+    private function syncBuiltinRbac(string $versionKey, bool $seeded): void
+    {
+        $hash = sha1((string)json_encode([
+            \App\Config\AppConfig::DEFAULT_PERMISSIONS,
+            \App\Config\AppConfig::IMPLIED_PERMISSIONS,
+            \App\Config\AppConfig::DEFAULT_ROLES,
+            \App\Config\AppConfig::DEFAULT_ROLE_DESCRIPTIONS,
+            \App\Config\AppConfig::DEFAULT_SYSTEM_ROLES,
+        ], JSON_UNESCAPED_SLASHES));
+        if (Database::readAppSetting($this->pdo, Database::BUILTIN_RBAC_HASH_KEY) === $hash) {
+            return;
+        }
+        $this->lock->runExclusively($versionKey, function () use ($hash, $seeded): void {
+            if (Database::readAppSetting($this->pdo, Database::BUILTIN_RBAC_HASH_KEY) === $hash) {
+                return;
+            }
+            if (! $seeded) {
+                $this->seeder->seedRbac(Database::SEED_MODE_MERGE);
+            }
+            Database::writeAppSetting($this->pdo, Database::BUILTIN_RBAC_HASH_KEY, $hash);
+        });
     }
 
     private function warnDeprecatedEnvKeys(): void

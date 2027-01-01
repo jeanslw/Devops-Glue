@@ -693,6 +693,7 @@ return [
     'role.perm_ci_deploy-logs'        => 'Deploy Logs',
     'role.perm_ci_api-logs'           => 'API Access Logs',
     'role.perm_ci_settings'           => 'System Settings',
+    'role.perm_ci_system-setup'       => 'System Setup Page',
     'role.perm_ci_platform-config'    => 'Platform Management',
     'role.perm_ci_system'             => 'Data Management',
     'role.perm_cd_build-manage'       => 'Build Management',
@@ -1034,6 +1035,7 @@ return [
     // System info panel
     'sys.menu'            => 'System Settings',
     'sys.tab_platform'    => '🔌 Platform Management',
+    'sys.tab_setup'       => '⚙️ System Settings',
     'sys.tab_system_info' => '🗄️ Data Management',
     'sys.panel_system_info' => '🖥️ System Info',
     'sys.display_timezone' => 'Display Timezone',
