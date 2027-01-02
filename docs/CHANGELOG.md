@@ -11,7 +11,7 @@
   - Selecting a permission in the role form checks implied permissions and their parent menus only, without checking other sub-permissions of those menus.
   - The monitoring page now shows API Unreachable when the Jenkins or integration service probe fails, matching other probe failures.
   - The change-password page now shows its status messages next to the password form instead of writing them into a hidden dialog.
-  - On the Data Management page, the migrate and backup buttons and timezone save keep working when the system info request fails.
+  - On the System Setup page, the migrate and backup buttons and timezone save keep working when the system info request fails.
   - Startup detects changes to builtin permission, role and role-description definitions and fills missing entries into the database.
   - The combined deployment compose declares the CD data volume and log rotation settings, so the CD log directory is writable and container log size is bounded.
 - **Fixed**
@@ -32,13 +32,13 @@
   - Direct API exceptions now carry specific translation keys instead of falling back to plain text.
   - OpenAPI documents now describe the translation key and parameters in error responses.
   - Slashes in application logs, operation logs and structured logs are no longer escaped.
-  - System info and display timezone settings now live on the System Setup page; stale tag cleanup, build-log tag backfill, image keyword and API access log settings are flat settings rows; Data Management keeps tables, schema sync and backup only.
+  - System info and display timezone settings now live on the System Setup page; stale tag cleanup, build-log tag backfill, image keyword and API access log settings are flat settings rows; Data Management keeps tables, schema sync, backup and the write-back queue panel.
   - The OIDC / SSO configuration card on the Platform Management page is expanded by default and can be collapsed from its header.
   - The result message shown after running stale image tag cleanup or build-log tag backfill appears below the button, so the button no longer shifts left.
   - English and Chinese architecture, deployment and user documentation now describe the new admin menus and settings page.
 - **Changed**
   - API error responses no longer include the plain-text `message` field by default; clients must use `i18n_key` and `params`; the matching CD version is 1.6.5.
-  - The Data Management page id and its API path are renamed from system-info to data-config; page addresses, translation keys and documentation are updated accordingly.
+  - The Data Management page id is renamed from system-info to data-config and its admin API path to data_config; page addresses, translation keys and documentation are updated accordingly.
   - The top-level admin menu "System Settings" is renamed to "System Configuration".
   - Visiting the old #/system-info address shows the Data Management page.
 

@@ -21,7 +21,7 @@ Devops-Glue 是面向现有工具链的集成与追溯 API，基于 Slim4 为小
 - **构建物与 Git 可追溯**：关联构建所使用的 Git 仓库和源码提交。
 - **构建物与制品库关联**：将构建结果关联到 OCI/Harbor 镜像仓库及 Tag 或 Digest。
 - **构建物与部署连续追溯**：配合 Devops-CD，在统一的链路中查看部署来源。
-- **支持单套或多套 CI**：可以只接入 Jenkins、GitLab CI、Gitea Actions 或自定义 CI；支持多套 CI只是扩大覆盖范围。
+- **支持单套或多套 CI**：可以只接入 Jenkins、GitLab CI、Gitea Actions、GitHub Actions 或自定义 CI；支持多套 CI 只是扩大覆盖范围。
 - **支持多 Git 平台**：接入 GitLab、GitHub、Gitee、Gitea，以及自定义 Git 平台。
 - **非侵入式集成**：通过 API 和映射接入，无需重写现有 CI 配置。
 - **统一审计视图**：聚合构建记录、日志、权限操作、制品信息和部署信息。
@@ -43,7 +43,7 @@ flowchart LR
     B["3rd Party Scan<br><span style='font-size:10px; font-weight:normal;'>Commit Status Write-back</span>"]:::orange
     C["Builder"]:::green
     D["Image<br>Registry"]:::purple
-    E["Trimy Scan<br><span style='font-size:10px; font-weight:normal;'>Ayc Scan Write-back</span>"]:::red
+    E["Trivy Scan<br><span style='font-size:10px; font-weight:normal;'>Ayc Scan Write-back</span>"]:::red
     F["Deploy"]:::cyan
     G["Notification<br><span style='font-size:10px; font-weight:normal;'>Webhook / Bot</span>"]:::gray
 
@@ -105,7 +105,7 @@ Podman 部署请用 `podman compose version` 核对 provider。正式版 `podman
 | 数据库 | SQLite / MySQL 8.0+ / MariaDB 10.4+ | 自建或 SaaS |
 | Jenkins | v2.60+ | 自建 |
 | GitLab | v9.0+（API v4） | 自建 |
-| Gitea | v1.27.x（API v1） | 自建 |
+| Gitea | 1.x 系列（API v1） | 自建 |
 | GitHub | API v3 | SaaS |
 | Gitee | API v5 | SaaS |
 | Harbor | v1.10.1 / v2.x | 自建 |
@@ -121,7 +121,7 @@ Podman 部署请用 `podman compose version` 核对 provider。正式版 `podman
 | [用户配置手册](docs/用户配置手册.md) | 中文 | 用户使用配置手册 |
 | [单点登录](docs/单点登录.md) | 中文 | Jenkins / Harbor / GitLab 用 Glue 账号单点登录（OAuth2 / OIDC） |
 | [技术文档](docs/技术文档.md) | 中文 | 架构设计、数据库设计、数据流程、故障排查（中文） |
-| [对接服务版本兼容性说明](docs/对接服务版本兼容性说明.md) | 中文 | Jenkins / GitLab / Gitea / Harbor 版本支持情况与边界 |
+| [对接服务版本兼容性说明](docs/对接服务版本兼容性说明.md) | 中文 | Jenkins / GitLab / Gitea / Harbor / Registry 版本支持情况与边界 |
 | [常见问题](docs/常见问题.md) | 中文 | 常见问题与排查指南（中文） |
 | [更新日志](docs/更新日志.md) | 中文 | 版本发布记录 |
 | [贡献指南](CONTRIBUTING_ZH-CN.md) | 中文 | 中英文档编写 / 翻译 / 同步维护规范 |

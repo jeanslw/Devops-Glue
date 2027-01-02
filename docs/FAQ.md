@@ -30,7 +30,7 @@
 cp config/app.env.example config/app.env
 # Edit app.env — at minimum the DB connection and the seed admin credentials.
 # Git / Harbor / Jenkins connections live in the DB: configure them on the
-# admin "Platform Connections" page after first login.
+# admin "System Configuration → Platform Management → Platform Connections" page after first login.
 composer install --no-dev
 php -S 0.0.0.0:8080 -t public/
 ```
@@ -144,24 +144,24 @@ Effective priority: `app.env.local` > real environment variables (Docker `env_fi
 - Some config (e.g., `build_mode`, mapping data) is persisted to the database on first boot, and the DB takes precedence thereafter
 - Runtime configuration can be modified in the admin panel instead of editing `app.env`
 - If you must reload from `app.env`, delete the corresponding row in `ci_app_settings` and restart
-- **Since v2.10.0**, the Git / Harbor / Jenkins connections and OIDC/SSO config are moved into the DB (`ci_platform_connections` / `ci_oauth_clients` / `ci_app_settings`): the application **no longer reads** the `*_BASE_URL` / `*_TOKEN` / `HARBOR_*` / `JENKINS_*` / `*_OIDC_*` connection env keys, so changing them naturally does nothing. To change a connection, go to the admin "Platform Connections" / "OIDC / SSO Config" page, or run `cli/migrate-*` to migrate old values (see "Configuration migration" below).
+- **Since v2.10.0**, the Git / Harbor / Jenkins connections and OIDC/SSO config are moved into the DB (`ci_platform_connections` / `ci_oauth_clients` / `ci_app_settings`): the application **no longer reads** the `*_BASE_URL` / `*_TOKEN` / `HARBOR_*` / `JENKINS_*` / `*_OIDC_*` connection env keys, so changing them naturally does nothing. To change a connection, go to the admin "System Configuration → Platform Management → Platform Connections" / "OIDC / SSO Config" page, or run `cli/migrate-*` to migrate old values (see "Configuration migration" below).
 
 ### Q: Docker deployment: why don't changes to HARBOR_* in `config/app.env` take effect?
 
-> **Since v2.10.0**: the Harbor connection (`HARBOR_BASE_URL` / `HARBOR_USER` / `HARBOR_PASSWORD`) has moved into the DB (`ci_platform_connections`) and the app no longer reads env, so the "root `.env` override" described here no longer applies to the Harbor connection keys — edit Harbor on the "Platform Connections" page. The explanation below only applies to keys still read from env (`DB_*`, `SECRET_KEY`, `CI_API_TOKEN`, `DATA_ENC_KEY`, etc.).
+> **Since v2.10.0**: the Harbor connection (~~`HARBOR_BASE_URL`~~ / ~~`HARBOR_USER`~~ / ~~`HARBOR_PASSWORD`~~) has moved into the DB (`ci_platform_connections`) and the app no longer reads env, so the "root `.env` override" described here no longer applies to the Harbor connection keys — edit Harbor on the "System Configuration → Platform Management → Platform Connections" page. The explanation below only applies to keys still read from env (`DB_*`, `SECRET_KEY`, `CI_API_TOKEN`, `DATA_ENC_KEY`, etc.).
 
-Root `app.env` is the Docker Compose shared variable file; `env_file` injects it into the container as **real environment variables**, and the app gives OS env vars priority (layer 1 of `src/Support/EnvFileLoader.php` uses `Dotenv::createImmutable`), which **overrides same-name keys in `config/app.env`**. Therefore:
+Root `.env` is the Docker Compose shared variable file; `env_file` injects it into the container as **real environment variables**, and the app gives OS env vars priority (layer 1 of `src/Support/EnvFileLoader.php` uses `Dotenv::createImmutable`), which **overrides same-name keys in `config/app.env`**. Therefore:
 
-- Under Docker, the keys still read from env (`SECRET_KEY` / `CI_API_TOKEN` / `DB_*`, etc.) always follow the **root `app.env`**; same-name entries in `config/app.env` are silently overridden;
+- Under Docker, the keys still read from env (`SECRET_KEY` / `CI_API_TOKEN` / `DB_*`, etc.) always follow the **root `.env`**; same-name entries in `config/app.env` are silently overridden;
 - Exception: if `config/app.env.local` exists inside the project, the keys it defines win over everything — **including the real environment variables injected by `env_file`** (that file is gitignored and normally absent from the image);
-- Placeholder values left unchanged in root `app.env` (e.g. `CD_BASE_URL=http://YOUR_CD_URL`) take effect too — if CD calls hit `YOUR_CD_URL`, check whether root `app.env` was updated;
+- Placeholder values left unchanged in root `.env` (e.g. `CD_BASE_URL=http://YOUR_CD_URL`) take effect too — if CD calls hit `YOUR_CD_URL`, check whether root `app.env` was updated;
 - Bare-metal deployments have no `env_file` injection, so editing `config/app.env` is enough.
 
 ### Q: After upgrading to v2.10.0, the Git / Harbor / Jenkins / OIDC config moved from env to DB — how do I migrate?
 
 Since v2.10.0 the **DB is the single source of truth** for these connection settings; the app no longer reads env:
 
-- Git / Harbor / Jenkins (six platforms) → `ci_platform_connections` (admin "Platform Connections" page)
+- Git / Harbor / Jenkins (six platforms) → `ci_platform_connections` (admin "System Configuration → Platform Management → Platform Connections" page)
 - OIDC client whitelist → `ci_oauth_clients`; issuer / id_token_ttl → `ci_app_settings` (admin "OIDC / SSO Config" page)
 
 After upgrading to v2.10.0, run each offline migration script once to move the old env values into the DB:
@@ -171,7 +171,7 @@ php cli/migrate-platform-connections.php   # env → ci_platform_connections
 php cli/migrate-oidc.php                   # env → ci_app_settings + ci_oauth_clients
 ```
 
-Both scripts are **idempotent and non-destructive**: existing DB values / rows are not overwritten, only "env has a value, DB has none" items are filled in; at the end they also encrypt any remaining plaintext sensitive columns. Exit code 0 = done (including "nothing to migrate"), 1 = fatal (DB unreachable, table missing, missing `DATA_ENC_KEY`, etc.). Once the values are visible in the admin panel, you may delete these connection keys from `config/app.env` (the app will never read them again) — with **two exceptions**: `CD_OIDC_SECRET` / `CD_OIDC_REDIRECT_URI` must **stay** because the CD container reads them in a joint deployment, while `CD_OIDC_SYSTEM` is not even read by CD and should **never** live in a config file (set ownership in the console). For the full order and cleanup checklist see User Manual section 10, "Migrating from env vars to the console".
+Both scripts are **idempotent and non-destructive**: existing DB values / rows are not overwritten, only "env has a value, DB has none" items are filled in; at the end they also encrypt any remaining plaintext sensitive columns. Exit code 0 = done (including "nothing to migrate"), 1 = fatal (DB unreachable, table missing, missing `DATA_ENC_KEY`, etc.). Once the values are visible in the admin panel, you may delete these connection keys from `config/app.env` (the app will never read them again) — with **two exceptions**: `CD_OIDC_SECRET` / `CD_OIDC_REDIRECT_URI` must **stay** because the CD container reads them in a joint deployment, while `CD_OIDC_SYSTEM` is optional for fresh-DB seeding only and read by neither CD nor Glue at runtime — delete it after migration (set ownership in the console). For the full order and cleanup checklist see User Manual section 10, "Migrating from env vars to the console".
 
 > Note: the signing private key `OIDC_RSA_PRIVATE_KEY` / `OIDC_KEY_FILE` is **not** migrated — it is always env / file; multi-replica deployments must still inject the same private key.
 
@@ -191,7 +191,7 @@ The same dedupe covers the other per-request bootstrap notices: a non-PEM privat
 
 ### Q: This is a brand-new deployment with a brand-new database — do I still have to run a migration by hand?
 
-**No.** Since v2.11.2 the app seeds it during bootstrap: when `ci_oauth_clients` is still an **empty table** (= never configured), `Database::bootstrap()` writes the issuer and the client rows from whatever env already holds (`OIDC_ISSUER` / `OIDC_ID_TOKEN_TTL` / `CD_OIDC_SECRET` / `CD_OIDC_REDIRECT_URI`, plus `JENKINS_OIDC_*`), and logs `检测到 ci_oauth_clients 为空（全新库）：已按 env 自动播种 OIDC 配置`.
+**No.** Since v2.11.2 the app seeds it during bootstrap: when `ci_oauth_clients` is still an **empty table** (= never configured), `Database::bootstrap()` writes the issuer and the client rows from whatever env already holds (`OIDC_ISSUER` / `OIDC_ID_TOKEN_TTL` / `CD_OIDC_SECRET` / `CD_OIDC_REDIRECT_URI`, plus `JENKINS_OIDC_*`), and logs `Detected empty ci_oauth_clients (fresh database): auto-seeded OIDC configuration from env`.
 
 So a joint deployment (CD signing in through Glue) no longer runs into the old "env is perfectly filled in, yet nothing can sign in after deployment (`/oauth/authorize` returns 400)".
 
@@ -362,10 +362,11 @@ If an old container stored the DB in the writable layer and you are adding the `
 
 Devops-Glue integrates via two complementary CI modes, so **theoretically all CI systems are supported**:
 
-- **Pull-based CI (built-in)**: controlled by the enabled CI source set, with built-in support for **Jenkins**, **GitLab CI**, and **Gitea Actions**:
+- **Pull-based CI (built-in)**: controlled by the enabled CI source set, with built-in support for **Jenkins**, **GitLab CI**, **Gitea Actions**, and **GitHub Actions**:
   - `jenkins` — Jenkins
   - `gitlab_ci` — GitLab CI
   - `gitea_ci` — Gitea Actions
+  - `github_actions` — GitHub Actions
   - (multi-select, stored as a comma-separated set)
 - **Push-based CI (Custom_Push)**: controlled by the independent `custom_push_enabled` switch. Users report build results by calling `/api/build/{path}/report` from their own CI scripts, so **any CI tool** (GitHub Actions, Drone, Gitee Go, Travis CI, CircleCI, self-hosted scripts, etc.) can be integrated.
 
@@ -422,7 +423,7 @@ Custom_Push is a push-based CI mode where users push build status, log URL, and 
 
 ### Q: How does Custom_Push differ from Jenkins/GitLab CI?
 
-Jenkins/GitLab CI are pull-based CI where Devops-Glue calls CI APIs to trigger builds and fetch status. Custom_Push is push-based CI where user CI pushes status to Devops-Glue. Both can be enabled simultaneously (orthogonal design): `build_mode` controls pull-based CI, `custom_push_enabled` independently controls push-based CI.
+Jenkins/GitLab CI/Gitea Actions/GitHub Actions are pull-based CI where Devops-Glue calls CI APIs to trigger builds and fetch status. Custom_Push is push-based CI where user CI pushes status to Devops-Glue. Both can be enabled simultaneously (orthogonal design): `build_mode` controls pull-based CI, `custom_push_enabled` independently controls push-based CI.
 
 ### Q: Why doesn't Custom_Push store build logs?
 
@@ -506,54 +507,41 @@ The login endpoint `POST /api/admin/login` returns a 64-character hex token vali
 
 ### Q: What roles are available?
 
-The system has a role-based access control (RBAC) system. **Everything is data-driven: permission keys and implied rules are stored in DB and fully manageable from the admin UI.** There is only one built-in system role:
+The system uses role-based access control (RBAC). **Everything is data-driven: permission keys, implied rules and system roles are stored in the DB and manageable from the admin UI.** Two built-in system roles are seeded:
 
 | Role | Type | Editable | Description |
 |---|---|---|---|
-| `super_admin` | System | No | Full access to all CI and CD features, including user and role management |
+| `super_admin` | System | No | Wildcard `'*'` — full access to all CI and CD features, including user and role management |
+| `viewer` | System | No | Read-only access to build records, logs and CD build / monitor / approval views |
 
-All other roles are custom roles created by administrators. You can create any number of roles and assign permissions to them.
+All other roles are custom roles created by administrators. `ci.system-setup` (System Setup page) is **super-admin-only**: its checkbox is hidden in role forms for non-super-admins, updates from them preserve existing permissions they cannot manage, and they cannot grant it. Checkboxes derived from a `ci.system-setup` permission already held by the role are disabled with a hint that they follow the System Setup permission.
 
 ### Q: How are permissions organized?
 
-Permissions are divided into **CI** and **CD** categories with a two-level hierarchy (parent/child menus):
+`AppConfig::DEFAULT_PERMISSIONS` seeds **44 built-in permissions**: **25 CI** and **19 CD**, each with an optional parent key for the two-level menu hierarchy.
 
-**CI (8 permissions — no hierarchy):**
-- Full Admin Access, User Management, Manage Admin Accounts
-- Edit Mappings, Edit Platform Versions, Modify Build Mode
-- Auto Discovery, Trigger Build
+**CI (25 permissions)** cover user/role management (`ci.users.*`, `ci.permissions.*`), mapping and platform editing (`ci.mapping.edit`, `ci.platform.edit`, `ci.mode.edit`, `ci.discover`, `ci.trigger`), build records (`ci.build-records.*`), log center (`ci.logs`, `ci.operation-logs`, `ci.deploy-logs`, `ci.api-logs`), and the System Configuration menu (`ci.settings`, with sub-permissions `ci.system-setup`, `ci.platform-config`, `ci.system`):
+- `ci.settings` (System Configuration) is the top-level menu permission
+- `ci.system-setup` (System Setup) implies only its parent `ci.settings`, and is super-admin-only
+- `ci.platform-config` (Platform Management) and `ci.system` (Data Management) each imply `ci.settings`
 
-**CD Level 1 (8 permissions — top-level menus):**
-- Build Management, Deploy Management, Server Management
-- Web Shell, Deploy Records, Image Registry
-- Resource Monitor, Notification Management
+**CD (19 permissions)** cover `cd.build-manage`, `cd.deploy-manage` (+ `cd.deploy.single` / `cd.deploy.docker` / `cd.deploy.k8s`), `cd.server-manage`, `cd.webshell`, `cd.deploy-record`, `cd.image-registry`, `cd.resource-monitor` (+ 4 `cd.monitor.*`), `cd.notification-manage` (+ `cd.bot`, `cd.webhook`), `cd.approval-center` and `cd.deploy.approve`.
 
-**CD Level 2 (9 permissions — sub-items):**
-- Deploy: Single Machine, Docker, K8S
-- Monitor: App Resources, System Resources, Custom Resources, Alert Rules
-- Notification: Bot Config (`cd.bot`), WebHook Config (`cd.webhook`)
+**26 built-in implied rules** are seeded from `AppConfig::IMPLIED_PERMISSIONS`. Adding a new permission can be done two ways:
 
-Total: **25 built-in permissions**. The permission system is fully data-driven. Adding a new CD menu permission can be done two ways:
-
-- **Recommended (no code):** Admin UI → Permission Registration → fill in `perm_key` + `description` + `parent_key` → on Implied Rules page add a child→parent rule → done, not a single line of code changed
+- **Recommended (no code):** Admin UI → Permission Registration → fill in `perm_key` + `description` + `parent_key` → on Implied Rules page add the needed child→parent rule → done, not a single line of code changed
 - **Persistent seed (with code):** Update `DEFAULT_PERMISSIONS` + `IMPLIED_PERMISSIONS` in `AppConfig.php` + i18n `role.perm_{key}` (dots become underscores) in both `lang/*/messages.php`, restart backend for auto-UPSERT
 
 ### Q: What are "implied permissions"?
 
-Implied rules live in the dedicated `ci_implied_rules` table (`source_key` → `target_key`), meaning "having A automatically grants B". Direction **MUST strictly follow**:
+Implied rules live in the dedicated `ci_implied_rules` table (`source_key` → `target_key`), meaning "having A automatically grants B". Two directions are in use:
 
-- ✅ **Child → Parent**: e.g. having `cd.bot` automatically shows the parent `cd.notification-manage` menu
-- ❌ **Parent → Child (prohibited)**: adding this direction causes a reverse-dependency bug: "child permissions cannot be revoked while the parent menu is retained"
+- ✅ **Child → Parent**: e.g. having `ci.platform-config` grants `ci.settings` so the parent menu is shown; having `cd.bot` grants `cd.notification-manage`
+- **Business associations**: e.g. `cd.build-manage` → `ci.trigger`, `ci.mapping.edit` → `ci.build-records.pull`
 
-**Built-in implied rules:**
-- All `cd.deploy.*` → `cd.deploy-manage`
-- All `cd.monitor.*` → `cd.resource-monitor`
-- `cd.bot` / `cd.webhook` → `cd.notification-manage`
-- `cd.build-manage` → `ci.trigger` (Build Management implies Trigger Build — a special cross-module rule)
+In the role form, checking a permission expands only its implied keys and their parent menus, never other sub-permissions of those menus; unchecking a sub-permission reclaims parent/implied permissions no longer supported by other selected keys.
 
-Implied rules can be added/removed dynamically via the Admin UI → Implied Rules page. No code changes required.
-
-> **Note:** The **built-in implied rules above are seeded with the system and cannot be deleted** (shown with 🔒). Only rules added by a user via the Implied Rules page can be deleted.
+**Built-in implied rules (26)** are seeded with the system and cannot be deleted (shown with 🔒). `AppConfig::OBSOLETE_IMPLIED_RULES` lists retired rules (including ~~`ci.system-setup → ci.platform-config`~~ and ~~`ci.system-setup → ci.system`~~, removed in v2.11.8) that seed synchronization prunes from the DB. Only rules added by a user via the Implied Rules page can be deleted.
 
 ### Q: What does the "Type" column (Built-in / Registered) in the permission list mean?
 
@@ -578,14 +566,14 @@ Both conditions must be met: ① the permission is "Registered" (built-in permis
 2. Go to "Role Management"
 3. Click "Create Role", enter a role name and description, check the permissions you want to grant
 4. Save — the backend **auto-expands implied permissions** before writing; the role appears immediately in the role list and user creation dropdown
-5. When updating later, any `permissions` array (even empty) passed in fully replaces the role's permission set
+5. Super-admin updates replace the role's permission set with the submitted `permissions` array (even empty); non-super-admin updates preserve existing permissions they cannot manage and cannot grant `ci.system-setup`
 
 ### Q: Why can't I edit or delete the super_admin role?
 
 `super_admin` is a system role (`is_system=1`). System roles:
 - Cannot be edited or deleted from the UI (locked with a padlock icon)
 - Have `'*'` as their permission set (always includes all permissions — no need to list every key)
-- Their description is rendered via i18n (`user.role_super_admin`), not stored in the database
+- Their description is seeded into `roles.description` (`Super Admin` / `Read-only`) as the display name for CD; Glue's UI renders the system role name via i18n (`user.role_super_admin`)
 
 ### Q: Why does a role show `user.role_xxx` instead of a readable name?
 
@@ -637,7 +625,7 @@ After that, the new permission appears in Role Edit screens and you can assign i
 
 ### Q: Can't access Swagger UI (/api/docs)?
 
-The docs page requires authentication. Visiting `/api/docs` auto-redirects to the login page. If `ADMIN_PASSWORD` in `app.env` is empty, access is granted directly.
+The `/api/docs` UI page is served directly and embeds its own login form when no credentials are present; the OpenAPI spec (`/api/openapi.json`) and Try-it-out requests require authentication (`ADMIN_USER` / `ADMIN_PASSWORD`).
 
 ---
 
@@ -651,17 +639,17 @@ The docs page requires authentication. Visiting `/api/docs` auto-redirects to th
 2. **Verify** tag against the registry tag list (if the registry is reachable); a mismatch only logs, it does not block the audit record
 3. **Parse** pipeline identity: `pipeline_iid` + `sha` from request body, or fallback to latest CI pipeline
 4. **Check `ci_status`** (required, no legacy compatibility): `success` / `failed` / `running` — gates the artifact write (the audit record is ungated and always written)
-5. **Fetch scan report** (only when the registry supports scanning, i.e. Harbor): `success` = clean, `failed` = vulns, `pending` = scan not enabled; otherwise `scan_state` stays `unknown`
+5. **Fetch scan report** (only when the registry supports scanning, i.e. Harbor): `success` = clean, `failed` = vulns, `pending` = scan not enabled; otherwise `scan_state` in the response stays `unknown`
 6. **Write commit status** to Git platform (if Git provider registered): state mirrors the scan conclusion; when there is no scan conclusion (registry:2 or scan unavailable) it derives from `ci_status` (`success`→success, `running`→pending, `failed`→failed)
 7. **Record** (the artifact write is gated, the audit record is not):
    - `ci_pipeline_artifacts`: **only when `ci_status=success`** (failed/running pipelines must not produce deployable artifacts, so they can never be projected as a successful push)
-   - `ci_security_checks`: **every `ci_status` is written** (the audit trail must not be lost — same as the commit-status endpoint) — `writeback_status=success` marks the push fact (`ci_status=success`), `skipped` marks a CI that did not succeed (`failed` / `running`: recorded for audit, never counted as a push); `scan_state` (Harbor conclusion) and `writeback_message` (`ci_status` + commit-status result + artifact write status) are stored alongside
+   - `ci_security_checks`: **every `ci_status` is written** (the audit trail must not be lost — same as the commit-status endpoint) — `writeback_status=success` marks the push fact (`ci_status=success`), `skipped` marks a CI that did not succeed (`failed` / `running`: recorded for audit, never counted as a push); `state` / `description` (Harbor conclusion) and `writeback_message` (`ci_status` + commit-status result + artifact write status) are stored alongside
 
 Three dimensions are independent:
 | Dimension | Value | Meaning |
 |---|---|---|
 | `writeback_status` (security_checks column) | `success` / `skipped` | `success` = push fact (tag + repository received and `ci_status=success`); `skipped` = audit-only record for a CI that did not succeed (failed/running) — no artifact, never projected as a push. The projection only trusts `success` |
-| `scanState` (security_checks column) | `success` / `failed` / `pending` / `unknown` | scan conclusion (unknown when scanning is unavailable) |
+| `scan_state` (API response field) | `success` / `failed` / `pending` / `unknown` | scan conclusion (unknown when scanning is unavailable); stored in the audit record's `state` / `description` / `writeback_message` |
 | `ci_status` (writeback_message prefix) | caller-supplied | CI pipeline final outcome; gates artifact write |
 
 ### Q: Deploying a standard `registry:2` (no scanning) — how do I write the tag back after CI pushes the image?
@@ -678,7 +666,7 @@ curl "http://URL/api/registry/mycode/repositories" -H "Authorization: Bearer $TO
 curl "http://URL/api/registry/mycode/repositories/<short-name>/tags" -H "Authorization: Bearer $TOKEN"
 ```
 
-- The project list is derived from `/v2/_catalog`: when that endpoint is disabled on the registry (the default in most production setups) you get `500` + `message`; in that case query tags directly by full repository name.
+- The project list is derived from `/v2/_catalog`: when that endpoint is disabled on the registry (the default in most production setups) you get `500` + `i18n_key` + `params` (unless `API_ERROR_MESSAGE_COMPAT` is enabled, in which case `message` is also included); in that case query tags directly by full repository name.
 - Repository names come back as **short names with the project prefix stripped** (same convention as `/api/harbor`); when a short name contains `/` (e.g. `a/b` for `mycode/a/b`) it must be double-encoded as `%252F`.
 - Tag order is decided by the registry (only Harbor puts the most recently pushed tag first); do not rely on the order when you need the newest tag.
 - `/api/harbor/*` still supports Harbor only (scan trigger / scan report are Harbor features) — use `/api/registry/*` on a `registry:2` deployment.
@@ -730,7 +718,7 @@ The result is stored in the `writeback_status` / `writeback_message` fields of `
 
 ### Q: What fields does a security audit record contain?
 
-The `ci_security_checks` table records: `project`, `sha` (commit), `check_type` (scan type, defaults to `context`), `state` (result status), `context` (check name, e.g. `harbor-scan` / `secret-scan` / `sast` / `sca` / `iac-audit`), `description`, `tag`, `writeback_status` (write-back result), and `created_at`.
+The `ci_security_checks` table records: `project`, `sha` (commit), `check_type` (scan type, defaults to `context`), `state` (result status), `context` (check name, e.g. `harbor-scan` / `secret-scan` / `sast` / `sca` / `iac-audit`), `description`, `tag`, `writeback_status` (write-back result), `writeback_message`, `pipeline_id`, `pipeline_key`, and `created_at`.
 
 ### Q: The "Status / Write-back" column shows English keys instead of Chinese?
 
@@ -759,9 +747,9 @@ This was an i18n gap in earlier versions, fixed in v2.5.1 (now translated lazily
 
 ### Q: I clicked "Sync Schema" but nothing happened — can it change column types or drop columns?
 
-No, by design. The **🔧 Sync Schema** button on the "Data Management → 🗄️ Database" card (equivalent to `php cli/migrate.php`) is **idempotent and additive plus legacy cleanup only**: missing tables via `CREATE TABLE IF NOT EXISTS`, missing columns via `$columnMigrations` (`columnExists` → `ALTER ADD COLUMN`), missing indexes, the retired legacy table dropped, the built-in permission/role seed refreshed, and `schema_version` marked current once `verifySeed()` passes. It **never** renames or drops columns and never changes column types or primary keys — so after changing a column type, dropping a column or changing a primary key, clicking the button changes nothing. The button is not broken.
+No, by design. The **🔧 Sync Schema** button on the "System Configuration → Data Management → 🗄️ Database" card (equivalent to `php cli/migrate.php`) is **idempotent and additive plus legacy cleanup only**: missing tables via `CREATE TABLE IF NOT EXISTS`, missing columns via `$columnMigrations` (`columnExists` → `ALTER ADD COLUMN`), missing indexes, the retired legacy table dropped, the built-in permission/role seed refreshed, and `schema_version` marked current once `verifySeed()` passes. It **never** renames or drops columns and never changes column types or primary keys — so after changing a column type, dropping a column or changing a primary key, clicking the button changes nothing. The button is not broken.
 
-Such changes are a "manual migration": **stop the service → back up (the "Back up database" button or `cli/backup-db.php`) → run the SQL with database tools → run `php cli/migrate.php` (or click the button) to re-verify**, then check that the Schema status on the "Data Management" page is back to "current" (or read `schema_current` from `GET /healthz`).
+Such changes are a "manual migration": **stop the service → back up (the "Back up database" button or `cli/backup-db.php`) → run the SQL with database tools → run `php cli/migrate.php` (or click the button) to re-verify**, then check that the Schema status on the "System Configuration → Data Management" page is back to "current" (or read `schema_current` from `GET /healthz`).
 
 ### Q: "Sync Schema" says the database account lacks DDL privileges — what now?
 
@@ -788,7 +776,7 @@ It means the application's own database account has no `CREATE` / `ALTER` privil
 ### Q: `/healthz` or the admin "System Info" reports a "Table Consistency" mismatch (`tables_list_drift`) — what now?
 
 - **What it is**: the in-code self-check (`Database::schemaListDrift()`, pure reflection, no database involved) found that the `TABLE_*` constants in `AppConfig` and the `Database::schemaTables()` probe list disagree. The most common cause is adding an application table but forgetting to add the matching line to the probe list (the `ci_api_access_logs` omission fixed in v2.8.9 was exactly that); it can also be a hand-written table name in the list (a value that is not a constant).
-- **Impact**: **visibility only** — the admin "Data Management → Tables" list shows one table fewer than the real database (or one phantom table more), and the `/healthz` `tables_missing` list cannot notice that table's absence either. Table creation / column back-fill is unaffected (the DDL authority is `ensureTables()`), so the probe only degrades (**still HTTP 200**) instead of pulling traffic; at the same time an error log line is written at bootstrap (once per process), the admin "System Info → Table Consistency" row names the tables in red, and `cli/migrate.php` prints a warning (exit code untouched).
+- **Impact**: **visibility only** — the admin "System Configuration → Data Management → Tables" list shows one table fewer than the real database (or one phantom table more), and the `/healthz` `tables_missing` list cannot notice that table's absence either. Table creation / column back-fill is unaffected (the DDL authority is `ensureTables()`), so the probe only degrades (**still HTTP 200**) instead of pulling traffic; at the same time an error log line is written at bootstrap (once per process), the admin "System Configuration → System Setup → Table Consistency" row names the tables in red, and `cli/migrate.php` prints a warning (exit code untouched).
 - **What to do**: it means this instance runs code that differs from what CI verified (an image upgrade or a hand-patched build bypassed the CI gate) — update to a build containing the fix. If you are editing the code locally, add the missing table in `Database::schemaTables()` (or verify the names against `AppConfig`) and run `vendor/bin/phpunit`: it names the missing table immediately.
 - **Why the probe never returns 500 and never pulls traffic**: this is a bookkeeping problem, not a data or schema failure; taking the service down over a list typo trades availability away for zero safety. The hard gate lives in the unit test (`DatabaseBootstrapTest::testSchemaProbeListCoversEveryAppOwnedTable`, sharing the same comparison logic as the runtime self-check).
 
@@ -838,7 +826,7 @@ Typical causes: the table was changed by hand to disagree with the code (a dropp
 
 First decide whether the old code can run against the current database. Migrations here are **additive only and there are no down scripts** (`ensureTables()` only does `CREATE TABLE IF NOT EXISTS` and `ALTER ADD COLUMN`):
 
-**1. Back up first**: the "Back up database" button or `php cli/backup-db.php --force` (zip export; restoring is the offline `bin/restore.php`, which is not shipped in the image).
+**1. Back up first**: the "Back up database" button or `php cli/backup-db.php --force` (data-only `.sql` inside a zip; restoring is an offline operation — extract the `.sql` and apply it with your database client).
 
 **2. Decide whether an in-place rollback is possible**: did this upgrade include a "manual migration" (changing a column type, dropping a column, changing a primary key, renaming)? (run `php cli/migrate.php --dry-run` for a read-only pre-check first — it shows which tables/columns the old code would add and writes nothing)
 - Yes → **it will hard-fail**: the old code's SQL no longer matches the old structure, so you must write reverse SQL by hand and rehearse it (no down script is generated).
@@ -870,11 +858,11 @@ First decide whether the old code can run against the current database. Migratio
 |---|---|
 | Mapping list (`map_list_{mode}`) | 30 seconds |
 | Admin Token (`admin_token_{token}`) | 24 hours |
-| Harbor API version detection (`harbor_api_version`) | 1 hour |
+| Harbor API version detection (`harbor_api_version`) | 1 hour (stable result); 120 seconds (unstable result) |
 
 ### Q: A new admin feature is missing after an upgrade (e.g. "Migration Mode" stays `-`)?
 
-The browser has a strongly cached copy of the old JS/CSS. Before v2.8.9, nginx served `/assets/*.js|css` with `expires 30d` + `Cache-Control: public, immutable`, and asset filenames carry no content hash — so after upgrading the image, `admin.html` and the API are new while the browser still runs the old `system.js`, leaving the **"Migration Mode" row under Data Management → System Info at its inline placeholder `-`** (the old JS has no rendering code for it). Any other new front-end feature is equally invisible.
+The browser has a strongly cached copy of the old JS/CSS. Before v2.8.9, nginx served `/assets/*.js|css` with `expires 30d` + `Cache-Control: public, immutable`, and asset filenames carry no content hash — so after upgrading the image, `admin.html` and the API are new while the browser still runs the old `system.js`, leaving the **"Migration Mode" row under System Configuration → System Setup at its inline placeholder `-`** (the old JS has no rendering code for it). Any other new front-end feature is equally invisible.
 
 v2.8.9 fixes this in two layers: JS/CSS are served with `no-cache` (revalidated on every request, 304 when unchanged), and every asset URL in the templates carries `?v={{APP_VERSION}}` (a new URL per release, so the new file is fetched directly). **If you cached the assets during an older release, one manual hard refresh (Ctrl+F5) is enough**; upgrades no longer need it afterwards.
 
@@ -985,16 +973,16 @@ Using Japanese (`ja_JP`) as an example, you need to modify 4 places:
 **1. Register the language in the backend — `src/Service/I18nService.php`**
 
 ```php
-// Line 31: which locale directories to load
+// In loadResources(): which locale directories to load
 $locales = ['zh_CN', 'en', 'ja_JP'];
 
-// Line 73: available locales list
+// In getAvailableLocales(): available locales list
 return ['zh_CN', 'en', 'ja_JP'];
 
-// Line 89: URL param ?lang= whitelist
+// In detectLocale(): URL param ?lang= whitelist
 if (in_array($queryLang, ['zh_CN', 'en', 'ja_JP'])) {
 
-// Accept-Language auto-detection (optional): add after line 97
+// Accept-Language auto-detection (optional): add in detectLocale()
 if ($lang === 'ja') return 'ja_JP';
 ```
 

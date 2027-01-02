@@ -44,7 +44,7 @@ Key features:
   |---|---|---|
   | `sub` / `username` | (always) | user identifier |
   | `name` / `preferred_username` | `profile` | display name |
-  | `role` | `profile` | user role; **under `profile`, not `groups`**, so clients requesting only `openid profile email` still receive `role` |
+  | `role` | `profile` | user role in `userinfo`; **under `profile`, not `groups`**, so clients requesting only `openid profile email` still receive `role`. `id_token` only passes through `OPTIONAL_CLAIMS` (`name` / `preferred_username` / `email` / `email_verified` / `groups`), so `role` is not included in `id_token` |
   | `email` / `email_verified` | `email` | email |
   | `groups` | `groups` | role array (e.g. `["super_admin"]`); returned only when `groups` scope is requested |
 
@@ -63,7 +63,7 @@ Bare metal defaults to `config/data/oidc_rsa.pem`; **the Docker image ENV is `/d
 
 In production, strongly prefer **pinning the key explicitly** so that `kid` and JWKS stay stable across restarts / multiple instances.
 
-> **Since v2.10.0**: the issuer and the id_token lifetime (`OIDC_ID_TOKEN_TTL`) have moved into the DB (maintained on the "System Configuration → Platform Management → OIDC / SSO Config" page; the app no longer reads env — migrate old values once with `php cli/migrate-oidc.php`); **the signing private key stays in env / files**. Of the block below, only `OIDC_RSA_PRIVATE_KEY` / `OIDC_KEY_FILE` are still effective:
+> **Since v2.10.0**: the issuer and the id_token lifetime (`OIDC_ID_TOKEN_TTL`) have moved into the DB (maintained on the "System Configuration → Platform Management → OIDC / SSO Config" page; the app no longer reads ~~`OIDC_ISSUER`~~ / ~~`OIDC_ID_TOKEN_TTL`~~ — migrate old values once with `php cli/migrate-oidc.php`); **the signing private key stays in env / files**. Of the block below, only `OIDC_RSA_PRIVATE_KEY` / `OIDC_KEY_FILE` are still effective:
 
 ```ini
 # id_token signing private key (RS256, RSA >= 2048-bit PEM). Empty = auto-generate and persist to OIDC_KEY_FILE.
@@ -73,8 +73,8 @@ In production, strongly prefer **pinning the key explicitly** so that `kid` and 
 # Persistence path when auto-generating (bare metal: config/data/oidc_rsa.pem; Docker: /data/cache/oidc_rsa.pem)
 # OIDC_KEY_FILE=/data/cache/oidc_rsa.pem
 
-# The two keys below have moved to the DB (v2.10.0); the app no longer reads them —
-# they are consumed only by the one-time cli/migrate-oidc.php migration:
+# The two keys below have moved to the DB (v2.10.0); the running app no longer reads them —
+# they are only inputs to fresh-DB bootstrap auto-seeding or the one-time cli/migrate-oidc.php migration:
 # OIDC_ISSUER=https://glue.example.com   # issuer: maintained on the OIDC / SSO Config page
 # OIDC_ID_TOKEN_TTL=3600                 # id_token lifetime in seconds
 ```
@@ -94,11 +94,11 @@ In production, strongly prefer **pinning the key explicitly** so that `kid` and 
 
 ### 2.2 Register clients
 
-Register one client per system (`client_id` + `secret` + an exactly-matching `redirect_uri`) on the "System Configuration → Platform Management → OIDC / SSO Config" page. Only the `jenkins` and `cd` clients are built in by default (migrated from the old env by `cli/migrate-oidc.php` on upgrade, and also addable/removable on this page):
+Register one client per system (`client_id` + `secret` + an exactly-matching `redirect_uri`) on the "System Configuration → Platform Management → OIDC / SSO Config" page. There are **no built-in default client rows**: the whitelist lives in `ci_oauth_clients`. On a brand-new database (empty `ci_oauth_clients`), `Database::bootstrap()` auto-seeds `jenkins` / `cd` from env (`JENKINS_OIDC_*`, `CD_OIDC_*`), and `cli/migrate-oidc.php` performs the same one-shot import when upgrading:
 
-- **jenkins**: `redirect_uri` defaults to `http://localhost/securityRealm/finishLogin` (change it to the real callback in production).
-- **cd** (Devops-Glue CD): BFF confidential client (`client_secret` stays on CD's backend; the browser only holds CD's own cookie). The callback has no sane default — empty drops the whole client; `system` declares which system the accounts signing in through this client belong to (default `cd`).
-- **harbor / gitlab**: add them as needed; unregistered `client_id`s are rejected fail-closed at authorize.
+- **jenkins**: requires both `JENKINS_OIDC_SECRET` and `JENKINS_OIDC_REDIRECT_URI`; there is no default callback URL, so set the real `http://<jenkins>/securityRealm/finishLogin` callback in production.
+- **cd** (Devops-Glue CD): BFF confidential client (`client_secret` stays on CD's backend; the browser only holds CD's own cookie). Requires both `CD_OIDC_SECRET` and `CD_OIDC_REDIRECT_URI`; an empty callback drops the whole client; `system` declares which system the accounts signing in through this client belong to (defaults to `cd` in both the auto-seeder and the migration script).
+- **harbor / gitlab**: add them as needed on the OIDC / SSO Config page; unregistered `client_id`s are rejected fail-closed at authorize.
 
 > ⚠️ Security convention (fail-closed): a client whose `secret` or `redirect_uri` is empty or whitespace-only is **dropped** (treated as unconfigured).
 > Do not use an empty secret as a default — that would let the token endpoint be bypassed with an empty secret. Every client must have a strong random secret.

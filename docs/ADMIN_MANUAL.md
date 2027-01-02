@@ -1,6 +1,6 @@
 # Devops-Glue API Admin Manual
 
-> This manual is organized in a "from zero to usable" order, covering the installation, initialization, and full configuration of Devops-Glue API. Once you complete it in order, you will be able to: log in to the admin panel, connect CI / Git / Harbor platforms, configure build mode and mapping, manage permissions and roles, issue API tokens, and have the companion Devops-Glue CD call it correctly.   
+> This manual is organized in a "from zero to usable" order, covering the installation, initialization, and full configuration of Devops-Glue API. Once you complete it in order, you will be able to: log in to the admin panel, connect CI / Git / Harbor platforms, configure build mode and mapping, manage permissions and roles, issue API tokens, and have the companion Devops-Glue CD call it correctly.\
 > *Version:v2.11.8 Last updated：2026-12-04*
 
 ## Table of Contents
@@ -108,8 +108,9 @@ Edit `config/app.env` and fill in at least the following key items:
 - **Database**: `DB_DRIVER` / `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASS` (for MySQL); Docker Compose additionally requires `DB_ROOT_PASS` (MySQL root password, used only on first-time volume init)
 - **Sensitive-field encryption key**: `DATA_ENC_KEY` (base64-encoded 32 bytes; fail-closed when missing — see [Appendix A](#appendix-a-environment-variables-reference))
 - **Reverse proxy**: `TRUSTED_PROXY_HOPS` (set 1 behind a reverse proxy such as nginx, 0 for direct access — see Appendix A)
+- **OIDC signing key**: `OIDC_RSA_PRIVATE_KEY` / `OIDC_KEY_FILE` (never migrated to the DB; all replicas must use the same key — see [Appendix A](#appendix-a-environment-variables-reference))
 
-> **Since v2.10.0**: the Jenkins / Git / Harbor connections and the OIDC/SSO configuration are no longer written in env — after logging in, maintain them on the "System Configuration → Platform Management" page (see chapters 9–11). When upgrading from an older version, re-enter the old env values there; no env→DB migration script is shipped.
+> **Since v2.10.0**: the Jenkins / Git / Harbor connections and the OIDC/SSO configuration are no longer written in env — after logging in, maintain them on the "System Configuration → Platform Management" page (see chapters 9–11). When upgrading from an older version, re-enter the old env values there or import them once with `php cli/migrate-platform-connections.php` / `php cli/migrate-oidc.php`.
 
 See [Appendix A](#appendix-a-environment-variables-reference) for the full list and descriptions.
 
@@ -227,7 +228,7 @@ The admin panel sidebar contains the following modules:
 | Operation Log | Admin operation audit log (paginated + filterable, permission `ci.operation-logs`) |
 | Deploy Log | CD-side deployment record audit (paginated + filterable, permission `ci.deploy-logs`) |
 | API Access Log | API token invocation audit (paginated + filterable, permission `ci.api-logs`) |
-| System Configuration | Platform Management (sanitized access status + OIDC/SSO config, permission `ci.platform-config`); System Setup (flat rows for stale tag cleanup, build-log tag backfill, image keyword and API access log settings, permission `ci.platform-config`; System Info with version/environment/schema/display timezone, permission `ci.system`; page entry permission `ci.system-setup`, which implies only its parent menu permission `ci.settings`); Data Management (tables, sync schema and backup, permission `ci.system`, write actions `super_admin` only) |
+| System Configuration | Platform Management (sanitized access status + OIDC/SSO config, permission `ci.platform-config`); System Setup (flat rows for stale tag cleanup, build-log tag backfill, image keyword and API access log settings, permission `ci.platform-config`; System Info with version/environment/schema/display timezone, permission `ci.system`; System Setup page permission `ci.system-setup` (super-admin-only, implies only its parent menu permission `ci.settings`); the four flat settings rows require `ci.platform-config` and System Info requires `ci.system`); Data Management (tables, sync schema, backup and write-back queue panel, permission `ci.system`, write actions `super_admin` only) |
 
 ### 8.1 External LDAP / AD Logins (Optional)
 
@@ -265,7 +266,7 @@ Environment variables: see [Appendix A](#appendix-a-environment-variables-refere
 
 Devops-Glue integrates CI in two complementary ways, so **theoretically all CI systems are supported**: built-in pull-based (Jenkins / GitLab CI / Gitea Actions / GitHub Actions) and push-based Custom_Push (any CI script can report build results).
 
-> **Since v2.10.0, connection config lives in the DB**: the six platform connections (Jenkins / Git / Harbor) and the OIDC/SSO config are maintained on the admin "System Configuration → Platform Management" page — the upper part is **Platform Connections** (addresses and credentials for the six platforms), the card below is **OIDC / SSO Config** (issuer, id_token TTL, client whitelist). Plaintext token/password/secret are never shown, only "configured"; leave a field empty to keep its current value. When upgrading from an older version, re-enter the old env values on this page — the app does not read those env keys at runtime and no env→DB migration script is shipped; sensitive fields are stored encrypted with `DATA_ENC_KEY` (see [Appendix A](#appendix-a-environment-variables-reference)). The signing private key stays in env / files.
+> **Since v2.10.0, connection config lives in the DB**: the six platform connections (Jenkins / Git / Harbor) and the OIDC/SSO config are maintained on the admin "System Configuration → Platform Management" page — the upper part is **Platform Connections** (addresses and credentials for the six platforms), the card below is **OIDC / SSO Config** (issuer, id_token TTL, client whitelist). Plaintext token/password/secret are never shown, only "configured"; leave a field empty to keep its current value. When upgrading from an older version, re-enter the old env values on this page or import them once with `php cli/migrate-platform-connections.php` / `php cli/migrate-oidc.php` — the app does not read those env keys at runtime; sensitive fields are stored encrypted with `DATA_ENC_KEY` (see [Appendix A](#appendix-a-environment-variables-reference)). The signing private key stays in env / files.
 
 **Jenkins**: on "System Configuration → Platform Management → Platform Connections", fill in the Jenkins row's **URL / username / token** (username defaults to `admin`; the token is the API Token generated in Jenkins's personal settings, not the login password).
 
@@ -351,7 +352,7 @@ Jenkins stays in `build_mode` because it has no Git-platform mapping. At read ti
 - `build_mode = 'jenkins'`
 - `git_ci_enabled = 'gitlab,gitea'`
 
-After first boot, use the per-platform **Enable CI** checkboxes on the Platform Connections page to maintain both keys — the "Build Mode" page only displays the result. `BUILD_MODE` in `app.env` is ignored.
+After first boot, use the per-platform **Enable CI** checkboxes on the Platform Connections page to maintain both keys — the "Build Mode" page only displays the pull-provider result, and the Custom_Push switch remains independent. `BUILD_MODE` in `app.env` is ignored.
 
 ### Gitea Actions prerequisites
 
@@ -372,7 +373,7 @@ After first boot, use the per-platform **Enable CI** checkboxes on the Platform 
   - The solution is **GitHub Actions self-hosted runner**: install the `actions-runner` binary on any internal machine (VM / K8s pod / bare metal). The runner connects outbound to github.com on HTTPS 443 to pull jobs — no inbound hole needed on the internal firewall. The runner itself runs inside the internal network, so `docker login harbor.internal && docker push harbor.internal/project/repo:tag` works exactly the same as a Jenkins or GitLab runner.
   - Self-hosted runners are registered at the repo, organization, or enterprise level. Use workflow labels to route jobs: `runs-on: [self-hosted, linux, x64]`.
   - A single internal machine **cannot** act as a shared runner binary across GitHub / GitLab / Gitea simultaneously (each platform has its own runner protocol and binary). However, the same machine can run **all three** as separate processes — `actions-runner`, `gitlab-runner`, and `act_runner` are independent binaries with independent registrations. Docker daemon, image cache, and login credentials are shared.
-- **Push image to Harbor**: identical write-back flow as Jenkins / GitLab CI / Gitea Actions. After the workflow pushes its image to the registry, call `POST /api/build/{owner/repo}/scan-sync` with `{ "tag", "pipeline_iid", "sha" }`; for a `registry:2` connection call `POST /api/build/{owner/repo}/registry-sync` instead.
+- **Push image to Harbor**: identical write-back flow as Jenkins / GitLab CI / Gitea Actions / GitHub Actions. After the workflow pushes its image to the registry, call `POST /api/build/{owner/repo}/scan-sync` with `{ "tag", "pipeline_iid", "sha" }`; for a `registry:2` connection call `POST /api/build/{owner/repo}/registry-sync` instead.
 - **`registry_repository` configured**: the mapping must set `registry_repository` to a path of at least two segments (e.g. `team/project/image`), with no scheme, host or port; otherwise the write-back endpoint returns 400.
 
 ### Pull-based CI vs Push-based CI
@@ -401,7 +402,7 @@ The "Image Tag" column of pull records is determined in this order:
 1. **Primary source (registry write-back)**: after the artifact is pushed to the registry, the write-back success (`ci_security_checks` rows where `check_type` is `harbor-scan` or `registry-sync` and `writeback_status='success'`) yields `sha→tag` directly.
 2. **Log fallback (log-derived tag)**: when the primary source misses, Devops-Glue fetches the build log and extracts the tag by the configured **log keyword** + this project's `registry_repository` path (`repo:tag` or `-t/--tag`), **preferring the tag whose trailing number equals the current build number** (to avoid picking the previous build's tag). The result is cached in `ci_build_tag_cache` (`source='log'`) so subsequent lists hit the cache without re-fetching logs.
 
-The related settings live on the **System Setup** page:
+The related settings live on the **System Configuration → System Setup** page:
 
 - **Log keyword** (`tag_log_keyword`): the keyword used to identify a successful push and locate the tag, default `digest|Writing manifest`; supports `|`-separated multiple keywords (e.g. `digest|pushed`), any hit counts as a push log; empty means no keyword filtering.
 - **Enable stale-tag cleanup** (`stale_tag_cleanup_enabled`): periodically removes tags from `ci_pipeline_artifacts` that no longer exist in Harbor (Harbor is the source of truth; an unreachable/unconfigured Harbor is skipped safely — never a wrong delete).
@@ -844,7 +845,7 @@ curl -H "Authorization: Bearer $CI_API_TOKEN" \
 
 ```bash
 # Legacy mechanism (still supported, but ties CD to the shared schema)
-mysql -h <db> -e "SELECT enabled, provision FROM <db>.integrated_services WHERE service_name='cd'"
+mysql -h <db> -e "SELECT enabled, provision FROM <db>.ci_integrated_services WHERE service_name='cd'"
 ```
 
 ---
@@ -868,7 +869,7 @@ After completing the above steps in order, verify the system is usable:
 
 Copy `config/app.env.example` to `config/app.env` and fill in your real values. Loading priority: `app.env.local` > real environment variables (Docker `env_file` / shell export) > `app.env.{APP_ENV}` > `app.env`; variables load at process start, so restart the service after editing (loading logic in `src/Support/EnvFileLoader.php`).
 
-> **Since v2.10.0**: the Jenkins / Git / Harbor connections and the OIDC issuer / id_token_ttl / client whitelist have moved into the DB (`ci_platform_connections` / `ci_app_settings` / `ci_oauth_clients`), the app no longer reads those env keys, so they are not listed below. Maintain them on the "System Configuration → Platform Management" page; when upgrading from an older version, re-enter the old env values there — no env→DB migration script is shipped. `DATA_ENC_KEY` is a required key.
+> **Since v2.10.0**: the Jenkins / Git / Harbor connections and the OIDC issuer / id_token_ttl / client whitelist have moved into the DB (`ci_platform_connections` / `ci_app_settings` / `ci_oauth_clients`), the app no longer reads those env keys, so they are not listed below. Maintain them on the "System Configuration → Platform Management" page; when upgrading from an older version, re-enter the old env values there or import them once with `php cli/migrate-platform-connections.php` / `php cli/migrate-oidc.php`. `DATA_ENC_KEY` is a required key.
 
 ```ini
 # ============ CI Systems ============
@@ -956,6 +957,7 @@ DB_AUTO_MIGRATE=true          # Auto-create tables; false = run scripts in datab
 # ============ Application ============
 APP_ENV=production            # production / staging / development
 APP_DEBUG=false               # debug mode: true shows detailed errors, false returns a generic 500
+# API_ERROR_MESSAGE_COMPAT=false   # v2.11.8: API errors return i18n_key + params by default; enable only for older clients still expecting the plain-text message field
 API_BASE_URL=http://127.0.0.1:8080   # external API base URL (Swagger UI / OpenAPI docs)
 # CORS_ORIGIN=https://your-frontend.com   # CORS allowed origins (default * = all, comma-separated)
 # SYSTEM_TYPE=ci              # instance type: ci (default) / cd / both, affects login permission checks
@@ -977,7 +979,7 @@ Keys marked `[CD-paired]` are not one-sided Glue settings — they must match th
 
 Symptoms of a pairing mismatch: a cd-client `secret` mismatch → Glue answers `invalid_client` (401) when CD exchanges the token; a `redirect_uri` mismatch → rejected at the authorize step; either value empty → the `cd` client is dropped entirely (fail-closed) and CD cannot sign in via Glue.
 
-> **Owning system `system` (a Glue-internal field; no CD-side counterpart, and it should not live in a config file)**: the cd client must declare `system=cd` — **maintain it on the "Owning system" field of the OIDC / SSO Config page (the DB wins)**. It decides which system's account permission is checked: when missing it falls back to `ci`, so CD accounts (`systems` containing `cd`) are rejected with `auth.no_ci_access`. The env key `CD_OIDC_SYSTEM` has exactly one role — a fresh-DB seeding input read only by the bootstrap seeder (it defaults the `cd` client to `cd`, so it never lands on `ci` by mistake); neither side reads it at runtime.
+> **Owning system `system` (a Glue-internal field; no CD-side counterpart, and it should not live in a config file)**: the cd client must declare `system=cd` — **maintain it on the "Owning system" field of the OIDC / SSO Config page (the DB wins)**. It decides which system's account permission is checked: when missing it falls back to `ci`, so CD accounts (`systems` containing `cd`) are rejected with `auth.no_ci_access`. The ~~`CD_OIDC_SYSTEM`~~ env key has exactly one role — a fresh-DB seeding input read only by the bootstrap seeder (it defaults the `cd` client to `cd`, so it never lands on `ci` by mistake); neither side reads it at runtime.
 
 ### Joint CI+CD deployment: shared vs. per-service variables
 
@@ -1015,7 +1017,7 @@ In one sentence: **shared keys are "configure once, effective for both sides"; p
 
 **First deployment: the cd client is seeded automatically (since v2.11.2), or you can confirm it by hand**
 
-Glue does not read `CD_OIDC_*` at runtime — the cd client only lives in the DB `ci_oauth_clients`. Since v2.11.2 a fresh database seeds it during bootstrap: when `ci_oauth_clients` is empty, the client rows are created from the root `.env` / `config/app.env` values `OIDC_ISSUER` / `CD_OIDC_SECRET` / `CD_OIDC_REDIRECT_URI` (optionally `CD_OIDC_SYSTEM`, defaulting to `cd`), and the log gets a "seeded the OIDC configuration from env" line — **no manual migration needed**, so CD no longer fails with "client_id or redirect_uri mismatch" right after deployment.
+Glue does not read `CD_OIDC_*` at runtime — the cd client only lives in the DB `ci_oauth_clients`. Since v2.11.2 a fresh database seeds it during bootstrap: when `ci_oauth_clients` is empty, the client rows are created from the root `.env` / `config/app.env` values `OIDC_ISSUER` / `CD_OIDC_SECRET` / `CD_OIDC_REDIRECT_URI` (optionally `CD_OIDC_SYSTEM`, defaulting to `cd`), and the log gets `Detected empty ci_oauth_clients (fresh database): auto-seeded OIDC configuration from env` — **no manual migration needed**, so CD no longer fails with "client_id or redirect_uri mismatch" right after deployment.
 
 > **Configuring it in the console is still preferred** (the DB is the single source of truth): those env keys are only "fresh-DB seeding" input and play no part at runtime, so **do not keep them in a config file long term**; `CD_OIDC_SYSTEM` in particular need not be written at all (CD never reads it — change the owning system on the client's "Owning system" field instead). For the order and the cleanup checklist see User Manual section 10, "Migrating from env vars to the console (UI first)".
 

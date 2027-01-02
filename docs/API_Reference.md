@@ -23,9 +23,12 @@ Use the `?format=` query parameter to control output:
 ```json
 {
   "code": 400,
-  "message": "Error description"
+  "i18n_key": "api.upstream_error",
+  "params": {"detail": "Error description"}
 }
 ```
+
+> By default only `i18n_key` and `params` are returned; the ~~plain-text `message`~~ compatibility field is included only when `API_ERROR_MESSAGE_COMPAT` is enabled.
 
 | Status | Meaning |
 |---|---|
@@ -90,9 +93,9 @@ Unauthenticated external probe for Uptime Kuma / cloud load balancers / containe
 {
   "status": "ok",
   "db": true,
-  "app_version": "2.11.2",
-  "schema_version": "2.11.2",
-  "seed_version": "2.11.2",
+  "app_version": "2.11.8",
+  "schema_version": "2.11.8",
+  "seed_version": "2.11.8",
   "schema_current": true,
   "schema_ahead": false,
   "auto_migrate": true,
@@ -143,7 +146,7 @@ Returns connectivity status of Jenkins, Git platforms, and Harbor, plus system s
   "build_modes": ["jenkins", "gitlab_ci", "gitea_ci", "github_actions"],
   "build_mode_source": "database",
   "db_driver": "mysql",
-  "app_version": "2.11.2",
+  "app_version": "2.11.8",
   "app_env": "production",
   "time": "2026-08-10 12:00:00"
 }
@@ -175,7 +178,7 @@ Does not probe external platforms (Jenkins / Git / Harbor). Returns stats + syst
   "custom_push_enabled": true,
   "custom_push_providers": ["custom_push"],
   "db_driver": "mysql",
-  "app_version": "2.11.2",
+  "app_version": "2.11.8",
   "app_env": "production",
   "time": "2026-08-10 12:00:00"
 }
@@ -399,11 +402,11 @@ Status codes (identical to `/api/harbor/*`, so the same endpoint never changes s
 | `400` | Invalid project name / repository short name (`..`, an empty segment or characters other than the path separators); `/api/harbor/*` keeps its existing contract and does not validate |
 | `403` | Current user / token lacks the `ci.build-records.pull` permission |
 | `409` | Registry `url` not configured (a configuration problem, not a service failure) |
-| `500` | Provider business error (project/repository missing, `/v2/_catalog` disabled, upstream auth failure, …); the response carries the original `message` |
+| `500` | Provider business error (project/repository missing, `/v2/_catalog` disabled, upstream auth failure, …); returns `i18n_key` (`api.upstream_error`) and `params.detail` |
 | `502` | Connection-level failure (provider unreachable, mapped uniformly by middleware) |
 
 > **`registry:2` notes:**
-> - The project list depends on `/v2/_catalog`. When it is disabled on the registry (the default in most production setups) the endpoint returns `500` + `message`; in that case query tags directly by full repository name.
+> - The project list depends on `/v2/_catalog`. When it is disabled on the registry (the default in most production setups) the endpoint returns `500` (`i18n_key` is `api.upstream_error`, with the original reason in `params.detail`); in that case query tags directly by full repository name.
 > - Tag order is decided by the registry (it is *not* "most recently pushed first" — only Harbor does that). Do not assume an order; determine the newest tag from the digest/creation time or pass one explicitly.
 > - Single-segment root repositories (e.g. `/v2/static/tags/list`, whose full name has no `/`) are not counted as projects — they have no first segment to attribute.
 
@@ -505,13 +508,18 @@ Token expires in 24 hours. `super_admin` role returns `"*"` for permissions.
 | `/api/admin/job_git_map` | PUT | Update mapping (requires `_original_job_name`) |
 | `/api/admin/job_git_map` | DELETE | Delete mapping (`?job_name=...`) |
 | `/api/admin/discover` | POST | Auto-discover Jenkins jobs |
-| `/api/admin/custom_builds` | GET | Custom_Push build records (supports `?page=&per_page=`; requires `ci.mode.edit`) |
+| `/api/admin/custom_builds` | GET | Custom_Push build records (supports `?page=&per_page=`; requires `ci.build-records.push`) |
 | `/api/admin/security_checks` | GET | Security scan audit records (supports `?project=&check_type=&state=&writeback=&exclude=&page=&per_page=`) |
 | `/api/admin/platform_versions` | GET/PUT | Platform API version config |
-| `/api/admin/platform_versions/probe` | GET | Actually probe Harbor / Jenkins versions (slow, separate endpoint — kept apart from the millisecond config-state list so an unreachable platform doesn't stall the whole page; requires `ci.platform-edit`) |
+| `/api/admin/platform_versions/probe` | GET | Actually probe Harbor / Jenkins versions (slow, separate endpoint — kept apart from the millisecond config-state list so an unreachable platform doesn't stall the whole page; requires `ci.platform.edit`) |
 | `/api/admin/build_mode` | GET/PUT | Build mode (enabled CI source set, e.g. jenkins,gitlab_ci,gitea_ci,github_actions) |
 | `/api/admin/platform_config` | GET/PUT | Platform access status (masked — only each platform's `configured` boolean, never URL/account/credential) + platform-level tag settings (cleanup/backfill switches, log keyword) and API access log settings; PUT updates only keys explicitly present in the body to avoid clobbering each other (requires `ci.platform-config`) |
-| `/api/admin/data_config` | GET | Database schema status (driver / schema version / is_current / migration mode `auto_migrate` (the effective `DB_AUTO_MIGRATE` value) / PHP version / core table presence / probe-list self-check `schema_list_drift` (whether the AppConfig table constants and the probe list agree — the data source of the admin "Table Consistency" row); requires `ci.system`) |
+| `/api/admin/data_config` | GET | Database schema status (renamed from ~~`/api/admin/system_info`~~ in v2.11.8) (driver / schema version / is_current / migration mode `auto_migrate` (the effective `DB_AUTO_MIGRATE` value) / PHP version / core table presence / probe-list self-check `schema_list_drift` (whether the AppConfig table constants and the probe list agree — the data source of the admin "Table Consistency" row); requires `ci.system`) |
+| `/api/admin/platform_connections` | GET/PUT | Platform connection config (six platforms plus registry type switching; addresses and credentials encrypted in `ci_platform_connections`; requires `ci.platform-config`) |
+| `/api/admin/oidc_config` | GET/PUT | OIDC / SSO config (issuer, id_token TTL, client whitelist; requires `ci.platform-config`) |
+| `/api/admin/display_timezone` | GET/POST | Read / save display timezone; requires `ci.system` |
+| `/api/admin/writeback_queue` | GET | List the async Git commit status write-back queue; requires `ci.system` |
+| `/api/admin/writeback_queue/{id}/retry` | POST | Retry one write-back queue item; requires `ci.system` |
 | `/api/admin/migrate` | POST | Manually sync the schema (create missing tables + back-fill columns/indexes + seed permissions + mark schema current; answers 409 pointing at `php cli/migrate.php` when the account lacks DDL privileges; super_admin only) |
 | `/api/admin/backup` | POST | Manually run a database backup (zip archive, keeps the most recent 10; when CD is enabled an extra CD-library archive is produced; super_admin only) |
 | `/api/admin/backups` | GET | List generated database backup files (super_admin only) |
@@ -621,6 +629,7 @@ Token expires in 24 hours. `super_admin` role returns `"*"` for permissions.
 | `/api/admin/api_tokens` | POST | Create a token, returns one-time plaintext |
 | `/api/admin/api_tokens/{id}/scopes` | PUT | **Edit scopes**: metadata only (plaintext and sha256 digest unchanged, **no need to replace the token**, the next request is checked against the new scopes); every scope must come from the catalog and at least one is required (otherwise 400); 404 when the token does not exist |
 | `/api/admin/api_tokens/{id}/revoke` | POST | Revoke (**disable**, keeps the record and its digest; it is **restorable**: an integrated-service credential disabled this way is restored to the *very same* token when that service is enabled again — the original plaintext keeps working), returns `{"ok":true}` |
+| `/api/admin/api_tokens/{id}/scopes` | PUT | Edit a token's scope set (at least one scope required; super_admin only) |
 | `/api/admin/api_tokens/{id}` | DELETE | Delete (**hard delete** the record; the digest goes with it and cannot be recovered → the integrated service can only be given a **newly issued** credential on the next enable), returns `{"ok":true}` |
 | `/api/admin/integrated_services/{service}/enable` | POST | Enable an integrated service: in one transaction it upserts the contract row (provision defaults to auto/manual per the current `DB_AUTO_MIGRATE`, overridable via body) and takes one of three paths — ① first enable: issues a service token restricted to build.read / build.write / git / rbac.user.write / registry.read and returns the plaintext `token` once; ② **restore from freeze**: the row is disabled and the credential was merely disabled (revoked) and is not expired → the **same credential is restored** (its original plaintext becomes valid again, no CD change needed), replying `reused=true` with `token: null`; ③ **re-issue after a burn**: the credential was revoked (while the row stayed enabled) / deleted / expired → the old credential is retired, a new one is issued and re-bound in the same transaction, replying `reissued=true` plus the new plaintext. 409 only when already enabled **with a valid credential**; super_admin only |
 | `/api/admin/integrated_services/{service}/disable` | POST | Disable (freeze): in one transaction sets enabled=0 and **disables** (**not** burns) the bound token — both the credential row and the binding are kept, so enabling again restores the very same token (no CD change; to burn/rotate it, revoke or delete that token first); no tables or data are deleted; 409 when not enabled; super_admin only |
@@ -740,7 +749,7 @@ curl -X DELETE "http://URL/api/admin/api_tokens/1" \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
 
-> **Note:** If a token lacks the required scope for an endpoint, it returns `403` (`{"code":403,"message":"API token lacks permission for this endpoint"}`). Admin endpoints always return 403 for API tokens.
+> **Note:** If a token lacks the required scope for an endpoint, it returns `403` (`{"code":403,"i18n_key":"api_token.scope_forbidden","params":{}}`). Admin endpoints always return 403 for API tokens.
 
 ---
 
