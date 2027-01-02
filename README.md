@@ -15,7 +15,7 @@ Devops-Glue is an integration and traceability API for existing toolchains. Base
 
 > 🔗 **Artifact traceability comes first**: associate build artifacts with CI workflows and Git source code, then extend the same chain to image registries and deployments.  
 > 🔧 **Unified traceability for Jenkins / GitLab CI / Gitea Actions / GitHub Actions / Custom CI**  
-> ✅ It does more than display pipeline status—it answers how a build artifact was produced and which source commit it came from.  
+> ✅ It does more than display pipeline status—it display how a build artifact was produced and which source commit it came from.  
 
 - **Artifact-to-CI traceability**: record which CI workflow and build execution produced an artifact.
 - **Artifact-to-Git traceability**: associate a build with its Git repository and source commit.

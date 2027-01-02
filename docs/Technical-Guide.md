@@ -1,7 +1,6 @@
 # Devops-Glue API Technical Guide
 
-> This document is intended for developers, operations engineers, and troubleshooting. It covers all business logic, data flows, database table structures, and common issues.
-
+> This document is intended for developers, operations engineers, and troubleshooting. It covers all business logic, data flows, database table structures, and common issues.   
 > *Version:v2.11.8 Last updated: 2026-12-04*
 ---
 
