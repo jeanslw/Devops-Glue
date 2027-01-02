@@ -129,6 +129,16 @@ class RoleRepository
         return $id;
     }
 
+    /** @return list<string> 角色当前权限键 */
+    public function permissionsOf(int $roleId): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT perm_key FROM " . AppConfig::TABLE_ROLE_PERMISSIONS . " WHERE role_id = ? ORDER BY perm_key"
+        );
+        $stmt->execute([$roleId]);
+        return array_values(array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN)));
+    }
+
     public function deletePermissions(int $roleId): void
     {
         $this->pdo->prepare("DELETE FROM " . AppConfig::TABLE_ROLE_PERMISSIONS . " WHERE role_id = ?")->execute([$roleId]);

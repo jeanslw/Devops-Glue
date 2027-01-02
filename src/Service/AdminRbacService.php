@@ -22,6 +22,22 @@ class AdminRbacService
     }
 
     /**
+     * 合并提交权限与调用者无权管理的既有权限，保留未被提交覆盖的既有权限。
+     *
+     * @param array<array-key, string> $submitted
+     * @param array<array-key, string> $existing
+     * @param array<array-key, string> $userPermissions
+     *
+     * @return list<string>
+     */
+    public function mergeUnmanagedPermissions(array $submitted, array $existing, array $userPermissions): array
+    {
+        $managed = array_map('strval', array_values($submitted));
+        $unmanaged = array_diff(array_map('strval', array_values($existing)), array_map('strval', array_values($userPermissions)));
+        return array_values(array_unique(array_merge($managed, $unmanaged)));
+    }
+
+    /**
      * 展开权限列表：根据 implied_rules 表自动添加隐含权限
      *
      * @param array<array-key, string> $perms

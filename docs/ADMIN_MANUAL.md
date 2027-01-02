@@ -228,7 +228,7 @@ The admin panel sidebar contains the following modules:
 | Operation Log | Admin operation audit log (paginated + filterable, permission `ci.operation-logs`) |
 | Deploy Log | CD-side deployment record audit (paginated + filterable, permission `ci.deploy-logs`) |
 | API Access Log | API token invocation audit (paginated + filterable, permission `ci.api-logs`) |
-| System Settings | Platform Management (sanitized access status + OIDC/SSO config, permission `ci.platform-config`); System Setup (flat rows for stale tag cleanup, build-log tag backfill, image keyword and API access log settings, permission `ci.platform-config`; System Info with version/environment/schema/display timezone, permission `ci.system`; page permission `ci.system-setup` implies both); Data Management (tables, sync schema and backup, permission `ci.system`, write actions `super_admin` only) |
+| System Settings | Platform Management (sanitized access status + OIDC/SSO config, permission `ci.platform-config`); System Setup (flat rows for stale tag cleanup, build-log tag backfill, image keyword and API access log settings, permission `ci.platform-config`; System Info with version/environment/schema/display timezone, permission `ci.system`; page entry permission `ci.system-setup`, which implies only its parent menu permission `ci.settings`); Data Management (tables, sync schema and backup, permission `ci.system`, write actions `super_admin` only) |
 
 ### 8.1 External LDAP / AD Logins (Optional)
 

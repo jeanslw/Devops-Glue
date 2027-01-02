@@ -244,8 +244,9 @@ class AppConfigTest extends TestCase
         $this->assertSame('ci.system-setup', $key);
         $this->assertArrayHasKey($key, AppConfig::DEFAULT_PERMISSIONS, '新增角色权限列表应包含系统设置页权限');
         $this->assertSame(AppConfig::PERM_CI_SETTINGS, $this->extractParent(AppConfig::DEFAULT_PERMISSIONS, $key));
-        $this->assertContains(AppConfig::PERM_CI_PLATFORM_CONFIG, AppConfig::IMPLIED_PERMISSIONS[$key]);
-        $this->assertContains(AppConfig::PERM_CI_SYSTEM, AppConfig::IMPLIED_PERMISSIONS[$key]);
+        $this->assertSame([AppConfig::PERM_CI_SETTINGS], AppConfig::IMPLIED_PERMISSIONS[$key], '系统设置页只隐含所属一级菜单，不连带同组其他子菜单');
+        $this->assertContains([AppConfig::PERM_CI_SYSTEM_SETUP, AppConfig::PERM_CI_PLATFORM_CONFIG], AppConfig::OBSOLETE_IMPLIED_RULES);
+        $this->assertContains([AppConfig::PERM_CI_SYSTEM_SETUP, AppConfig::PERM_CI_SYSTEM], AppConfig::OBSOLETE_IMPLIED_RULES);
     }
 
     private function extractParent(array $defaults, string $key): mixed

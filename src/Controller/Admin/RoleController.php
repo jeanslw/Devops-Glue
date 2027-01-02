@@ -107,7 +107,7 @@ class RoleController extends BaseAdminController
     }
 
     /**
-     * PUT /api/admin/roles/{id} — 更新角色（权限列表全覆盖）
+     * PUT /api/admin/roles/{id} — 更新角色（超管权限列表全覆盖；非超管仅覆盖自有权限，保留无权管理的既有权限）
      *
      * @param array<string,string> $args
      */
@@ -143,6 +143,11 @@ class RoleController extends BaseAdminController
                 if ($denied !== []) {
                     return $this->jsonError($response, 'user.permission_escalation', 403);
                 }
+                $perms = $this->rbacService->mergeUnmanagedPermissions(
+                    (array) $perms,
+                    $this->roles->permissionsOf($roleId),
+                    $this->userPermissions
+                );
             }
 
             $sets = [];
