@@ -167,10 +167,10 @@
             <div class="menu-item" id="menu-api-tokens" data-tab="api-tokens" onclick="switchTab('api-tokens')">
                 <span class="menu-icon">🔑</span> <span data-i18n="api_token.menu">API 管理</span>
             </div>
-            <div class="menu-group" id="menu-group-settings">
-                <div class="menu-item menu-group-title" onclick="toggleSettingsMenu()">
+            <div class="menu-group" id="menu-group-system-configure">
+                <div class="menu-item menu-group-title" onclick="toggleSystemConfigureMenu()">
                     <span class="menu-icon">⚙️</span>
-                    <span data-i18n="sys.menu">系统设置</span>
+                    <span data-i18n="sys.menu_system_configure">系统配置</span>
                     <span class="menu-arrow">▼</span>
                 </div>
                 <div class="submenu">
@@ -1453,7 +1453,7 @@
         var api = document.getElementById('menu-api-tokens');
         if (api && sessionStorage.getItem('admin_role') !== 'super_admin') api.style.display = 'none';
         // 系统设置：平台管理、系统设置页或数据管理权限
-        var g3 = document.getElementById('menu-group-settings');
+        var g3 = document.getElementById('menu-group-system-configure');
         if (g3 && !any(['ci.platform-config','ci.system-setup','ci.system'])) g3.style.display = 'none';
     } catch (e) {}
 })();</script>

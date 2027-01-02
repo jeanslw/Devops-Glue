@@ -63,7 +63,7 @@ Bare metal defaults to `config/data/oidc_rsa.pem`; **the Docker image ENV is `/d
 
 In production, strongly prefer **pinning the key explicitly** so that `kid` and JWKS stay stable across restarts / multiple instances.
 
-> **Since v2.10.0**: the issuer and the id_token lifetime (`OIDC_ID_TOKEN_TTL`) have moved into the DB (maintained on the "System Settings → Platform Management → OIDC / SSO Config" page; the app no longer reads env — migrate old values once with `php cli/migrate-oidc.php`); **the signing private key stays in env / files**. Of the block below, only `OIDC_RSA_PRIVATE_KEY` / `OIDC_KEY_FILE` are still effective:
+> **Since v2.10.0**: the issuer and the id_token lifetime (`OIDC_ID_TOKEN_TTL`) have moved into the DB (maintained on the "System Configuration → Platform Management → OIDC / SSO Config" page; the app no longer reads env — migrate old values once with `php cli/migrate-oidc.php`); **the signing private key stays in env / files**. Of the block below, only `OIDC_RSA_PRIVATE_KEY` / `OIDC_KEY_FILE` are still effective:
 
 ```ini
 # id_token signing private key (RS256, RSA >= 2048-bit PEM). Empty = auto-generate and persist to OIDC_KEY_FILE.
@@ -94,7 +94,7 @@ In production, strongly prefer **pinning the key explicitly** so that `kid` and 
 
 ### 2.2 Register clients
 
-Register one client per system (`client_id` + `secret` + an exactly-matching `redirect_uri`) on the "System Settings → Platform Management → OIDC / SSO Config" page. Only the `jenkins` and `cd` clients are built in by default (migrated from the old env by `cli/migrate-oidc.php` on upgrade, and also addable/removable on this page):
+Register one client per system (`client_id` + `secret` + an exactly-matching `redirect_uri`) on the "System Configuration → Platform Management → OIDC / SSO Config" page. Only the `jenkins` and `cd` clients are built in by default (migrated from the old env by `cli/migrate-oidc.php` on upgrade, and also addable/removable on this page):
 
 - **jenkins**: `redirect_uri` defaults to `http://localhost/securityRealm/finishLogin` (change it to the real callback in production).
 - **cd** (Devops-Glue CD): BFF confidential client (`client_secret` stays on CD's backend; the browser only holds CD's own cookie). The callback has no sane default — empty drops the whole client; `system` declares which system the accounts signing in through this client belong to (default `cd`).

@@ -1,8 +1,8 @@
-# Devops-Glue API Admin Manual v2.11.7
+# Devops-Glue API Admin Manual
 
 > This manual is organized in a "from zero to usable" order, covering the installation, initialization, and full configuration of Devops-Glue API. Once you complete it in order, you will be able to: log in to the admin panel, connect CI / Git / Harbor platforms, configure build mode and mapping, manage permissions and roles, issue API tokens, and have the companion Devops-Glue CD call it correctly.
 
-> *Last updated：2026-12-04*
+> *Version:v2.11.8 Last updated：2026-12-04*
 
 ## Table of Contents
 
@@ -110,7 +110,7 @@ Edit `config/app.env` and fill in at least the following key items:
 - **Sensitive-field encryption key**: `DATA_ENC_KEY` (base64-encoded 32 bytes; fail-closed when missing — see [Appendix A](#appendix-a-environment-variables-reference))
 - **Reverse proxy**: `TRUSTED_PROXY_HOPS` (set 1 behind a reverse proxy such as nginx, 0 for direct access — see Appendix A)
 
-> **Since v2.10.0**: the Jenkins / Git / Harbor connections and the OIDC/SSO configuration are no longer written in env — after logging in, maintain them on the "System Settings → Platform Management" page (see chapters 9–11). When upgrading from an older version, re-enter the old env values there; no env→DB migration script is shipped.
+> **Since v2.10.0**: the Jenkins / Git / Harbor connections and the OIDC/SSO configuration are no longer written in env — after logging in, maintain them on the "System Configuration → Platform Management" page (see chapters 9–11). When upgrading from an older version, re-enter the old env values there; no env→DB migration script is shipped.
 
 See [Appendix A](#appendix-a-environment-variables-reference) for the full list and descriptions.
 
@@ -149,7 +149,7 @@ FLUSH PRIVILEGES;
 
 > 🔄 **Rollback / downgrade**: migrations here are **additive only** and **no down scripts are provided**, so "old code + new database" usually runs — but know these two things: (1) **permissions are never revoked** — during a downgrade `seedRbac()` automatically switches to **merge mode (add-only)**: permissions the new version granted to system roles such as `viewer` are kept, and mappings the current code expects are added back (custom roles are untouched); if you **stay** on the old version and want the old semantics, run `php cli/migrate.php` once (or click the button — prune converges). (2) the old code may misread status values / column semantics written by the new version (check by hand). See the FAQ entry "I need to roll back (downgrade) to an older version after an upgrade — how?" for the full procedure; `schema_ahead=true` from `GET /healthz` means "the database is newer than the code = a completed rollback", and the marker is rewritten back to the old version on the first request after the rollback, with a warning logged as an audit trail. The **version transition is always written to the operation log** (the automatic bootstrap records `schema_init` / `schema_upgrade` / `schema_downgrade` by direction; an explicit migration records `migrate_schema`; the user is always `system`, deduplicated within 10 minutes per transition) and is searchable by action name in "Log Center → Operation Log".
 
-> **Database backup**: after logging in, click **Back up database** on the "System Settings → Data Management → Database" card (visible to `super_admin` only) to generate a backup on demand. Both SQLite and MySQL are supported; the artifact is `devops-glue_<driver>_<datetime>.zip` (containing a pure-data `.sql` export with the same name, excluding the `ci_cache` / `ci_platform_versions` tables) saved to `BACKUP_DIR`. Under Docker the volume `./data/backups:/data/backups` lands backups in the host `./data/backups`; outside Docker without `BACKUP_DIR` they go to the repo-root `backups/` (auto-created), rolling over the latest 10 files. Backup is **export-only — there is intentionally no online restore**: restoring a database is a high-risk, high-impact event that must be performed by an administrator in person, with an audit trail, so no online restore entry is exposed. To restore, use an offline patch — contact the author to obtain it.
+> **Database backup**: after logging in, click **Back up database** on the "System Configuration → Data Management → Database" card (visible to `super_admin` only) to generate a backup on demand. Both SQLite and MySQL are supported; the artifact is `devops-glue_<driver>_<datetime>.zip` (containing a pure-data `.sql` export with the same name, excluding the `ci_cache` / `ci_platform_versions` tables) saved to `BACKUP_DIR`. Under Docker the volume `./data/backups:/data/backups` lands backups in the host `./data/backups`; outside Docker without `BACKUP_DIR` they go to the repo-root `backups/` (auto-created), rolling over the latest 10 files. Backup is **export-only — there is intentionally no online restore**: restoring a database is a high-risk, high-impact event that must be performed by an administrator in person, with an audit trail, so no online restore entry is exposed. To restore, use an offline patch — contact the author to obtain it.
 
 ---
 
@@ -228,7 +228,7 @@ The admin panel sidebar contains the following modules:
 | Operation Log | Admin operation audit log (paginated + filterable, permission `ci.operation-logs`) |
 | Deploy Log | CD-side deployment record audit (paginated + filterable, permission `ci.deploy-logs`) |
 | API Access Log | API token invocation audit (paginated + filterable, permission `ci.api-logs`) |
-| System Settings | Platform Management (sanitized access status + OIDC/SSO config, permission `ci.platform-config`); System Setup (flat rows for stale tag cleanup, build-log tag backfill, image keyword and API access log settings, permission `ci.platform-config`; System Info with version/environment/schema/display timezone, permission `ci.system`; page entry permission `ci.system-setup`, which implies only its parent menu permission `ci.settings`); Data Management (tables, sync schema and backup, permission `ci.system`, write actions `super_admin` only) |
+| System Configuration | Platform Management (sanitized access status + OIDC/SSO config, permission `ci.platform-config`); System Setup (flat rows for stale tag cleanup, build-log tag backfill, image keyword and API access log settings, permission `ci.platform-config`; System Info with version/environment/schema/display timezone, permission `ci.system`; page entry permission `ci.system-setup`, which implies only its parent menu permission `ci.settings`); Data Management (tables, sync schema and backup, permission `ci.system`, write actions `super_admin` only) |
 
 ### 8.1 External LDAP / AD Logins (Optional)
 
@@ -266,9 +266,9 @@ Environment variables: see [Appendix A](#appendix-a-environment-variables-refere
 
 Devops-Glue integrates CI in two complementary ways, so **theoretically all CI systems are supported**: built-in pull-based (Jenkins / GitLab CI / Gitea Actions / GitHub Actions) and push-based Custom_Push (any CI script can report build results).
 
-> **Since v2.10.0, connection config lives in the DB**: the six platform connections (Jenkins / Git / Harbor) and the OIDC/SSO config are maintained on the admin "System Settings → Platform Management" page — the upper part is **Platform Connections** (addresses and credentials for the six platforms), the card below is **OIDC / SSO Config** (issuer, id_token TTL, client whitelist). Plaintext token/password/secret are never shown, only "configured"; leave a field empty to keep its current value. When upgrading from an older version, re-enter the old env values on this page — the app does not read those env keys at runtime and no env→DB migration script is shipped; sensitive fields are stored encrypted with `DATA_ENC_KEY` (see [Appendix A](#appendix-a-environment-variables-reference)). The signing private key stays in env / files.
+> **Since v2.10.0, connection config lives in the DB**: the six platform connections (Jenkins / Git / Harbor) and the OIDC/SSO config are maintained on the admin "System Configuration → Platform Management" page — the upper part is **Platform Connections** (addresses and credentials for the six platforms), the card below is **OIDC / SSO Config** (issuer, id_token TTL, client whitelist). Plaintext token/password/secret are never shown, only "configured"; leave a field empty to keep its current value. When upgrading from an older version, re-enter the old env values on this page — the app does not read those env keys at runtime and no env→DB migration script is shipped; sensitive fields are stored encrypted with `DATA_ENC_KEY` (see [Appendix A](#appendix-a-environment-variables-reference)). The signing private key stays in env / files.
 
-**Jenkins**: on "System Settings → Platform Management → Platform Connections", fill in the Jenkins row's **URL / username / token** (username defaults to `admin`; the token is the API Token generated in Jenkins's personal settings, not the login password).
+**Jenkins**: on "System Configuration → Platform Management → Platform Connections", fill in the Jenkins row's **URL / username / token** (username defaults to `admin`; the token is the API Token generated in Jenkins's personal settings, not the login password).
 
 **GitLab CI** — reuses the GitLab platform configuration (see next step).
 
@@ -278,7 +278,7 @@ After configuration, verify the connection on the "Monitor" page.
 
 ## 10. Connect Git Platforms
 
-On "System Settings → Platform Management → Platform Connections", fill in the **URL and token** for GitLab / GitHub / Gitee / Gitea as needed (GitHub / Gitee SaaS addresses are pre-filled with defaults; change them to your own host for self-hosted instances). Each platform token only needs common permissions: "read repositories, list branches, write back commit status".
+On "System Configuration → Platform Management → Platform Connections", fill in the **URL and token** for GitLab / GitHub / Gitee / Gitea as needed (GitHub / Gitee SaaS addresses are pre-filled with defaults; change them to your own host for self-hosted instances). Each platform token only needs common permissions: "read repositories, list branches, write back commit status".
 
 - The system auto-detects the platform from repository URL keywords; self-hosted GitLab/Gitea domains often lack platform keywords and fall back to `DEFAULT_GIT_PLATFORM`, so it is recommended to set the fallback platform explicitly in `config/app.env`.
 - To integrate a non-built-in platform, see [Appendix D](#appendix-d-custom-git-platform-integration).
@@ -289,7 +289,7 @@ On "System Settings → Platform Management → Platform Connections", fill in t
 
 The image registry is either Harbor (default) or a standard OCI registry (`registry:2`); the two are not used side by side.
 
-On "System Settings → Platform Management → Platform Connections", the image-registry row ("🐳 镜像仓库") carries a **Registry Type** selector (`registry_type`) plus **URL / username / password** (username defaults to `admin`; for a Harbor robot account use `robot$xxx` + its secret).
+On "System Configuration → Platform Management → Platform Connections", the image-registry row ("🐳 镜像仓库") carries a **Registry Type** selector (`registry_type`) plus **URL / username / password** (username defaults to `admin`; for a Harbor robot account use `robot$xxx` + its secret).
 
 | `registry_type` | Registry | Vulnerability scanning | Robot accounts |
 |---|---|---|---|
@@ -316,7 +316,7 @@ The image registry is used to associate build artifacts (image repositories); wi
 
 ## 12. Configure Build Mode
 
-In "System Settings → Platform Management → Platform Connections", tick **Enable CI** on each configured platform row (Jenkins / GitLab / Gitea / GitHub). The "Build Mode" page is a read-only summary of the enabled providers plus the independent Custom_Push switch.
+In "System Configuration → Platform Management → Platform Connections", tick **Enable CI** on each configured platform row (Jenkins / GitLab / Gitea / GitHub). The "Build Mode" page is a read-only summary of the enabled providers plus the independent Custom_Push switch.
 
 - `jenkins`: Jenkins
 - `gitlab_ci`: GitLab CI
@@ -869,7 +869,7 @@ After completing the above steps in order, verify the system is usable:
 
 Copy `config/app.env.example` to `config/app.env` and fill in your real values. Loading priority: `app.env.local` > real environment variables (Docker `env_file` / shell export) > `app.env.{APP_ENV}` > `app.env`; variables load at process start, so restart the service after editing (loading logic in `src/Support/EnvFileLoader.php`).
 
-> **Since v2.10.0**: the Jenkins / Git / Harbor connections and the OIDC issuer / id_token_ttl / client whitelist have moved into the DB (`ci_platform_connections` / `ci_app_settings` / `ci_oauth_clients`), the app no longer reads those env keys, so they are not listed below. Maintain them on the "System Settings → Platform Management" page; when upgrading from an older version, re-enter the old env values there — no env→DB migration script is shipped. `DATA_ENC_KEY` is a required key.
+> **Since v2.10.0**: the Jenkins / Git / Harbor connections and the OIDC issuer / id_token_ttl / client whitelist have moved into the DB (`ci_platform_connections` / `ci_app_settings` / `ci_oauth_clients`), the app no longer reads those env keys, so they are not listed below. Maintain them on the "System Configuration → Platform Management" page; when upgrading from an older version, re-enter the old env values there — no env→DB migration script is shipped. `DATA_ENC_KEY` is a required key.
 
 ```ini
 # ============ CI Systems ============
@@ -914,7 +914,7 @@ LDAPTLS_REQCERT=never          # internal testing only, skip cert verification; 
 
 # ============ OIDC Provider (SSO issuer & signing) ============
 # The issuer / id_token_ttl have moved into ci_app_settings and the client whitelist into ci_oauth_clients
-# (maintained on the "System Settings → Platform Management" page); the app no longer reads those env keys.
+# (maintained on the "System Configuration → Platform Management" page); the app no longer reads those env keys.
 # OIDC_RSA_PRIVATE_KEY / OIDC_KEY_FILE stay in env / files and are not migrated.
 # OIDC_RSA_PRIVATE_KEY=       # id_token signing key (RS256 PEM, \n-escaped); empty = auto-generated to OIDC_KEY_FILE
 # OIDC_KEY_FILE=              # persistence path of the auto-generated key (absolute path required)
@@ -1022,7 +1022,7 @@ Glue does not read `CD_OIDC_*` at runtime — the cd client only lives in the DB
 
 > Safety boundary of the auto-seeder: as soon as the table holds **any** row (added by hand in the admin panel), it stands down; hand-made configuration is never overwritten by env.
 
-Alternatively add the `cd` client manually on the "System Settings → Platform Management → OIDC / SSO Config" page (client_id=`cd`, secret, redirect_uri, owning system=`cd`, enabled). Afterwards maintain the callback/secret through that page (editing `.env` alone has no effect).
+Alternatively add the `cd` client manually on the "System Configuration → Platform Management → OIDC / SSO Config" page (client_id=`cd`, secret, redirect_uri, owning system=`cd`, enabled). Afterwards maintain the callback/secret through that page (editing `.env` alone has no effect).
 
 The three Docker deployment modes (single co-deployed compose / two composes on one host with the shared `devops-net` network / cross-host with port 3306 exposed) and the exact steps are covered in the FAQ entry "How do I deploy the CI and CD services together?".
 
@@ -1031,9 +1031,9 @@ The three Docker deployment modes (single co-deployed compose / two composes on 
 On bare metal (nginx + php-fpm, no Docker) there is no root-`.env` injection — **all configuration goes into `config/app.env`** (start with `cp config/app.env.example config/app.env`). Minimal checklist:
 
 1. **Database**: simplest is `DB_DRIVER=sqlite` (zero external dependencies); or `DB_DRIVER=mysql` + `DB_HOST=127.0.0.1` + an application account — import `database/mysql_init.sql` manually and grant privileges yourself (the Docker default account already has database-level ALL; bare-metal users must run `GRANT ALL PRIVILEGES ON devops_glue.* TO '<account>';`).
-2. **At least one Git platform**: log in to the admin panel and fill in the URL + token of any platform on the "System Settings → Platform Management → Platform Connections" page (stored in the `ci_platform_connections` DB table).
+2. **At least one Git platform**: log in to the admin panel and fill in the URL + token of any platform on the "System Configuration → Platform Management → Platform Connections" page (stored in the `ci_platform_connections` DB table).
 3. **Admin**: `ADMIN_USER` / `ADMIN_PASSWORD` (seeds the root admin on first boot only; the database takes precedence afterwards).
-4. **When exposing SSO externally**: set the issuer explicitly on the "System Settings → Platform Management → OIDC / SSO Config" page to the fully reachable external URL (mandatory behind a reverse proxy — runtime derivation ignores X-Forwarded-* and yields an internal address, surfacing as signature-verification failures).
+4. **When exposing SSO externally**: set the issuer explicitly on the "System Configuration → Platform Management → OIDC / SSO Config" page to the fully reachable external URL (mandatory behind a reverse proxy — runtime derivation ignores X-Forwarded-* and yields an internal address, surfacing as signature-verification failures).
 5. **Sensitive-field encryption key**: `DATA_ENC_KEY` (base64-encoded 32 bytes; generate `php -r "echo base64_encode(random_bytes(32));"`). Missing = fail-closed error; must be backed up — loss makes stored tokens/secrets permanently unreadable.
 
 Web tier: point nginx's `root` at the project's `public/` directory and rewrite to `index.php` via `try_files` — the repo's `config/docker/nginx.conf` is a ready-made template (replace the container path `/app` with your actual deployment path).

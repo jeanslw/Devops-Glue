@@ -98,10 +98,10 @@ function applyOperationLogMenuVisibility() {
     if (group) group.style.display = showGroup ? '' : 'none';
 }
 function applySystemInfoMenuVisibility() {
-    const group = document.getElementById('menu-group-settings');
-    const platformItem = document.querySelector('#menu-group-settings .submenu .menu-item[data-tab="platform-config"]');
-    const setupItem = document.querySelector('#menu-group-settings .submenu .menu-item[data-tab="system-setup"]');
-    const systemItem = document.querySelector('#menu-group-settings .submenu .menu-item[data-tab="data-config"]');
+    const group = document.getElementById('menu-group-system-configure');
+    const platformItem = document.querySelector('#menu-group-system-configure .submenu .menu-item[data-tab="platform-config"]');
+    const setupItem = document.querySelector('#menu-group-system-configure .submenu .menu-item[data-tab="system-setup"]');
+    const systemItem = document.querySelector('#menu-group-system-configure .submenu .menu-item[data-tab="data-config"]');
     const platformOk = hasPermission('ci.platform-config');
     const systemOk = hasPermission('ci.system');
     const setupOk = hasPermission('ci.system-setup');
@@ -194,7 +194,7 @@ function toggleUserMenu() { document.getElementById('menu-group-users')?.classLi
 function togglePermMenu() { document.getElementById('menu-group-perms')?.classList.toggle('expanded'); }
 function toggleBuildRecordsMenu() { document.getElementById('menu-group-build-records')?.classList.toggle('expanded'); }
 function toggleLogMenu() { document.getElementById('menu-group-logs')?.classList.toggle('expanded'); }
-function toggleSettingsMenu() { document.getElementById('menu-group-settings')?.classList.toggle('expanded'); }
+function toggleSystemConfigureMenu() { document.getElementById('menu-group-system-configure')?.classList.toggle('expanded'); }
 
 const TAB_LIST = ['monitor','mapping','security','versions','mode','pull-records','push-records','users','roles','password','perm-list','perm-register','implied-rules','api-tokens','operation-logs','deploy-logs','api-access-logs','platform-config','system-setup','data-config'];
 
@@ -281,7 +281,7 @@ document.addEventListener('i18n-changed', function() {
 // ═══════════ 全局挂载（inline onclick 兼容）═══════════
 Object.assign(window, {
     doLogin, doLogout, goToDocs, toggleSidebar, toggleTopMenu, toggleTheme,
-    toggleUserMenu, togglePermMenu, toggleBuildRecordsMenu, toggleSettingsMenu, toggleLogMenu,
+    toggleUserMenu, togglePermMenu, toggleBuildRecordsMenu, toggleSystemConfigureMenu, toggleLogMenu,
     switchTab, resolveConfirm, toast, confirmDialog, applyMenuDivVisibility,
     loadMaps, onFilterChange, switchMapView, showForm, hideForm, submitForm, editMap, activateMap, deleteMap, doDiscover, copyPipelineIds,
     loadTopology, renderTopology,

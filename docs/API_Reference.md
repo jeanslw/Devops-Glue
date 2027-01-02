@@ -1,6 +1,6 @@
-# Devops-Glue API Reference v2.11.7
+# Devops-Glue API Reference
 
-> *Last updated: 2026-12-04*
+> *Version:v2.11.8 Last updated: 2026-12-04*
 
 Base URL: `http://your-domain.com/api`
 

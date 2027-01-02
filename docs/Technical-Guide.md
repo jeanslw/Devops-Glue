@@ -1,8 +1,8 @@
-# Devops-Glue API Technical Guide v2.11.7
+# Devops-Glue API Technical Guide
 
 > This document is intended for developers, operations engineers, and troubleshooting. It covers all business logic, data flows, database table structures, and common issues.
 
-> *Last updated: 2026-12-04*
+> *Version:v2.11.8 Last updated: 2026-12-04*
 ---
 
 ## Table of Contents
@@ -178,7 +178,7 @@ Controller / Service → Settings::getXxxConfig()
 
 Starting with v2.10.0, connection and OIDC configuration move from env into the database:
 
-- **Why**: connection credentials (Jenkins/Git/Harbor tokens, OIDC client secrets) used to live in `config/app.env` — changing them meant editing a file and restarting, and multi-replica deployments had to sync the file on every host. After the move they are maintained on the admin "System Settings → Platform Management" page: immediate effect, centralized management, and covered by audit and RBAC.
+- **Why**: connection credentials (Jenkins/Git/Harbor tokens, OIDC client secrets) used to live in `config/app.env` — changing them meant editing a file and restarting, and multi-replica deployments had to sync the file on every host. After the move they are maintained on the admin "System Configuration → Platform Management" page: immediate effect, centralized management, and covered by audit and RBAC.
 - **What moved**: the six platform connections (jenkins/gitlab/github/gitee/gitea/harbor) → `ci_platform_connections`; the OIDC client whitelist → `ci_oauth_clients`; the OIDC issuer / id_token TTL → `ci_app_settings`. The application **no longer reads** the corresponding env keys (`*_BASE_URL` / `*_TOKEN` / `JENKINS_*` / `HARBOR_*` / `OIDC_ISSUER`, etc.); the signing private key `OIDC_RSA_PRIVATE_KEY` / `OIDC_KEY_FILE` stays in env / files.
 - **Encryption**: `token` / `username` / `password` / `secret` are stored encrypted with AES-256-GCM using `DATA_ENC_KEY` (base64-encoded 32 bytes) and decrypted only on read (`Encryptor`, prefix `enc:v1:`).
 
@@ -354,7 +354,7 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 
 ### 4.3 Database Backup (Web)
 
-The admin panel's "System Settings → Data Management → Database" card provides a **Backup Database** button (`super_admin` only), implemented by `src/Service/DataBackupService` (the `bin/` tools are not shipped in the image, so the Web side does not depend on the CLI backup tools).
+The admin panel's "System Configuration → Data Management → Database" card provides a **Backup Database** button (`super_admin` only), implemented by `src/Service/DataBackupService` (the `bin/` tools are not shipped in the image, so the Web side does not depend on the CLI backup tools).
 
 - **Driver**: supports sqlite / mysql, exports per the current `DB_DRIVER`.
 - **Output**: when CD is enabled (the shared database has `cd_*` tables), two zips are produced — `devops-glue_<driver>_<datetime>.zip` (app tables) + `devops-cd_<driver>_<datetime>.zip` (`cd_*` tables); when CD is not enabled, only one is produced. Each zip contains a same-named `.sql` pure-data file (`INSERT` statements, no DDL), excluding `ci_cache` / `ci_platform_versions`; backup only, no Web restore (restore / migration still use `bin/backup.php` and `bin/restore.php`).

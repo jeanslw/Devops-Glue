@@ -1,6 +1,6 @@
-# Devops-Glue API FAQ v2.11.7
+# Devops-Glue API FAQ
 
-> *Last updated: 2026-12-04*
+> *Version:v2.11.8 Last updated: 2026-12-04*
 
 ## Table of Contents
 
@@ -206,7 +206,7 @@ Running `cli/migrate-oidc.php` once is still recommended when upgrading from an 
 ```bash
 docker compose exec web php cli/migrate-oidc.php
 
-# Or do it entirely by hand on "System Settings → Platform Management → OIDC / SSO Config"
+# Or do it entirely by hand on "System Configuration → Platform Management → OIDC / SSO Config"
 ```
 
 > `CD_OIDC_SYSTEM` sets the `system` (owning system) column of the seeded row and is **optional**: both the auto-seeder and the migration script default the `cd` client to `cd` (the raw default is `ci`, which makes CD-only accounts fail with `auth.no_ci_access`). It is **not a CD-side setting** — CD never reads it; it is a **Glue DB item**, so maintain it on the client's "Owning system" field in the console (env is only seeding / migration input and the key is no longer offered in config files). See "Login works without `CD_OIDC_SYSTEM=cd` — why?" below and User Manual section 10.
@@ -287,7 +287,7 @@ CD login has to pass **four gates**; the missing one determines which side repor
 
 | Gate | Where in the Glue console | What you see when it is missing |
 |---|---|---|
-| ① The `cd` client row (secret / redirect_uri / enabled) | System Settings → Platform Management → **OIDC / SSO Config** | Glue's authorize page: **400 "invalid OAuth request"** |
+| ① The `cd` client row (secret / redirect_uri / enabled) | System Configuration → Platform Management → **OIDC / SSO Config** | Glue's authorize page: **400 "invalid OAuth request"** |
 | ② The Issuer (Glue's public URL) | Same page (Issuer field) | CD reports 502 / discovery's `issuer` does not match (looks like "the key is wrong") |
 | ③ The account's "Access Systems" includes CD, and its role exists | **User Management** | Glue's login page: 401 `auth.no_ci_access`; CD bounces to `/login?error=errors.no_cd_access` or `errors.identity_unavailable` |
 | ④ The integrated service is enabled + `CI_API_TOKEN` | **API Management → 🔌 Integrated Services** (+ CD's `.env`) | CD bounces to `/login?error=errors.cd_not_enabled` / `errors.cd_not_deployed` |
@@ -375,7 +375,7 @@ Check if the `build_provider` field of each mapping item matches the actual buil
 
 ### Q: Error: "Build system 'xxx' not configured"?
 
-The selected `build_mode` enables a system whose platform connection is not configured yet (maintained on the admin "System Settings → Platform Management → Platform Connections" page, stored in the `ci_platform_connections` DB table):
+The selected `build_mode` enables a system whose platform connection is not configured yet (maintained on the admin "System Configuration → Platform Management → Platform Connections" page, stored in the `ci_platform_connections` DB table):
 - `jenkins` → requires the Jenkins URL
 - `gitlab_ci` → requires the GitLab URL + token
 - `gitea_ci` → requires the Gitea URL + token
@@ -827,7 +827,7 @@ Typical causes: the table was changed by hand to disagree with the code (a dropp
 
 - **A. Old key still available (preferred, zero re-entry)**: set `DATA_ENC_KEY` back to the old value (`config/app.env` or the orchestration Secret) and recreate/restart the containers — every credential works again immediately. Then follow the rotation procedure in the previous Q carefully if you still want to rotate.
 - **B. Old key lost or definitely retired**: the old ciphertext is permanently undecryptable (no backdoor), so re-enter the values — **no need to wipe the DB or drop tables**, just overwrite:
-  1. On "System Settings → Platform Management / Platform Connections", re-fill each platform's token/username/password;
+  1. On "System Configuration → Platform Management / Platform Connections", re-fill each platform's token/username/password;
   2. On "OIDC / SSO Config", re-fill each client secret;
   3. If the old env still holds the plaintext connection values, you can instead re-run `php cli/migrate-platform-connections.php` / `php cli/migrate-oidc.php` to re-import in bulk;
   on save, the values are re-encrypted with the new key and the pages return to normal.
@@ -919,7 +919,7 @@ GitLab, GitHub, Gitee, Gitea, with support for custom extensions.
 
 ### Q: How to integrate a self-hosted GitLab/Gitea?
 
-On the admin "System Settings → Platform Management → Platform Connections" page, fill in the platform's URL and token (stored in the `ci_platform_connections` DB table; sensitive fields are AES-256-GCM encrypted).
+On the admin "System Configuration → Platform Management → Platform Connections" page, fill in the platform's URL and token (stored in the `ci_platform_connections` DB table; sensitive fields are AES-256-GCM encrypted).
 
 Set `git_platform` to `gitlab` or `gitea` in the mapping.
 
