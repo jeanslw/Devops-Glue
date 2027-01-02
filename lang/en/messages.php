@@ -692,7 +692,7 @@ return [
     'role.perm_ci_operation-logs'     => 'Operation Logs',
     'role.perm_ci_deploy-logs'        => 'Deploy Logs',
     'role.perm_ci_api-logs'           => 'API Access Logs',
-    'role.perm_ci_settings'           => 'System Settings',
+    'role.perm_ci_settings'           => 'System Configuration',
     'role.perm_ci_system-setup'       => 'System Setup Page',
     'role.perm_ci_platform-config'    => 'Platform Management',
     'role.perm_ci_system'             => 'Data Management',
@@ -841,7 +841,7 @@ return [
 
     // ── OAuth2 Provider ──
     'oauth.login_title'      => 'Sign in',
-    'oauth.invalid_request'  => 'Invalid OAuth request (client_id or redirect_uri mismatch). On a fresh install run cli/migrate-oidc.php to seed the client whitelist, or add the OIDC client under "System Settings → Platform Management" (client_id / secret / redirect_uri must match the caller)',
+    'oauth.invalid_request'  => 'Invalid OAuth request (client_id or redirect_uri mismatch). On a fresh install run cli/migrate-oidc.php to seed the client whitelist, or add the OIDC client under "System Configuration → Platform Management" (client_id / secret / redirect_uri must match the caller)',
 
     // ── Operation Logs ──
     'oplog.menu'               => 'Operation Logs',
@@ -1034,7 +1034,7 @@ return [
     'platform_conn.url_required' => '"{name}" has credentials but URL is empty',
 
     // System info panel
-    'sys.menu'            => 'System Settings',
+    'sys.menu_system_configure' => 'System Configuration',
     'sys.tab_platform'    => '🔌 Platform Management',
     'sys.tab_setup'       => '⚙️ System Settings',
     'sys.tab_data_config' => '🗄️ Data Management',

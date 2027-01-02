@@ -278,12 +278,30 @@ test('监测页 Jenkins 与集成服务不可达统一提示 API 不可达', () 
     assert.match(src, /const hKey = hOk \? 'common\.ok' : \(hOkRaw === null \? 'common\.not_configured' : 'monitor\.git_unreachable'\)/, '集成服务不可达应复用 API 不可达文案');
 });
 
+test('一级菜单系统配置的标识、路由与翻译', () => {
+    const router = fs.readFileSync(path.join(ROOT, 'public/assets/core/router.js'), 'utf8');
+    const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
+    const admin = fs.readFileSync(path.join(ROOT, 'public/assets/admin.js'), 'utf8');
+    const zh = fs.readFileSync(path.join(ROOT, 'lang/zh_CN/messages.php'), 'utf8');
+    const en = fs.readFileSync(path.join(ROOT, 'lang/en/messages.php'), 'utf8');
+    assert.match(router, /'system-configure-group':\s*\{ title: 'sys\.menu_system_configure', icon: '⚙️', parent: null \}/, '一级菜单路由应使用 system-configure-group 与新的翻译键');
+    assert.match(router, /'platform-config':\s*\{ title: 'sys\.tab_platform', parent: 'system-configure-group' \}/, '平台管理面包屑应挂载到系统配置分组');
+    assert.match(router, /'data-config':\s*\{ title: 'sys\.tab_data_config', parent: 'system-configure-group' \}/, '数据管理面包屑应挂载到系统配置分组');
+    assert.ok(html.includes('id="menu-group-system-configure"'), '菜单组元素 id 应改为 menu-group-system-configure');
+    assert.ok(html.includes('onclick="toggleSystemConfigureMenu()"'), '菜单组点击应调用 toggleSystemConfigureMenu');
+    assert.ok(html.includes('data-i18n="sys.menu_system_configure">系统配置'), '一级菜单文案应为系统配置');
+    assert.ok(admin.includes("document.getElementById('menu-group-system-configure')"), '菜单显隐与折叠应使用新的菜单组 id');
+    assert.ok(zh.includes("'sys.menu_system_configure' => '系统配置'"), '中文翻译应为系统配置');
+    assert.ok(en.includes("'sys.menu_system_configure' => 'System Configuration'"), '英文翻译应为 System Configuration');
+    assert.ok(!zh.includes("'sys.menu'"), '旧翻译键 sys.menu 应移除');
+});
+
 test('系统设置页面包屑与显示时区权限', () => {
     const router = fs.readFileSync(path.join(ROOT, 'public/assets/core/router.js'), 'utf8');
     const system = fs.readFileSync(path.join(ROOT, 'public/assets/modules/system.js'), 'utf8');
     const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
     const css = fs.readFileSync(path.join(ROOT, 'public/assets/admin.css'), 'utf8');
-    assert.match(router, /'system-setup':\s*\{ title: 'sys\.tab_setup', parent: 'settings-group' \}/, '系统设置面包屑应挂载到设置组');
+    assert.match(router, /'system-setup':\s*\{ title: 'sys\.tab_setup', parent: 'system-configure-group' \}/, '系统设置页面包屑应挂载到系统配置分组');
     assert.ok(html.includes('id="setup-settings-rows"'), '四项设置行应有独立容器');
     assert.match(system, /settingsSection\.style\.display = \(platformOk \|\| systemOk\)/, '系统设置区应对平台管理与数据管理权限均可见');
     assert.match(system, /settingsRows\.style\.display = platformOk/, '四项设置行应受平台管理权限控制');

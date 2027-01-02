@@ -29,7 +29,7 @@ export function renderBreadcrumb(tab) {
     trail.forEach((node, i) => {
         const isLast = i === trail.length - 1;
         const label = __.t(node.title) || node.key;
-        // 分组节点（users-group / perms-group / build-group / settings-group）没有对应的 #tab-* 页面，
+        // 分组节点（users-group / perms-group / build-group / system-configure-group）没有对应的 #tab-* 页面，
         // 点击会落到 doSwitch('<分组>') 导致所有 tab 隐藏 -> 空白页，因此一律渲染为静态文本。
         const isGroup = /-group$/.test(node.key);
         if (isLast) {

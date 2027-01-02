@@ -27,10 +27,10 @@ export const ROUTES = {
   'api-access-logs': { title: 'apilog.menu', icon: '🔎', parent: 'logs-group' },
   'logs-group':     { title: 'log.center', icon: '📝', parent: null },
 
-  'platform-config': { title: 'sys.tab_platform', parent: 'settings-group' },
-  'system-setup':    { title: 'sys.tab_setup', parent: 'settings-group' },
-  'data-config':     { title: 'sys.tab_data_config', parent: 'settings-group' },
-  'settings-group':  { title: 'sys.menu', icon: '⚙️', parent: null },
+  'platform-config': { title: 'sys.tab_platform', parent: 'system-configure-group' },
+  'system-setup':    { title: 'sys.tab_setup', parent: 'system-configure-group' },
+  'data-config':     { title: 'sys.tab_data_config', parent: 'system-configure-group' },
+  'system-configure-group': { title: 'sys.menu_system_configure', icon: '⚙️', parent: null },
 };
 
 export function resolveTab() {

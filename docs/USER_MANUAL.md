@@ -2,7 +2,7 @@
 
 > Introducing the main functions and operations of Devops-Glue for administrators and everyday users. Menu names and button labels match the admin UI so you can follow along step by step. It focuses on **how to use** things, not how they work inside. For detailed configuration, please see the Admin Configuration Manual.
 
-> *Last updated: 2026-12-04*
+> *Version:v2.11.8 Last updated: 2026-12-04*
 
 ## Contents
 
@@ -21,7 +21,7 @@
 
 ## 1. Application Settings
 
-After installation and login (default address `http://localhost:8080/admin`), the first step is **connection configuration** — letting the system reach your Jenkins, Git platforms, and the image registry (Harbor or a standard `registry:2`). Since v2.10.0 these credentials are maintained on the admin "System Settings → Platform Management → Platform Connections" page (no longer in env; when upgrading, re-enter the old env values there — no migration script is shipped). This section explains what each item means and the key points.
+After installation and login (default address `http://localhost:8080/admin`), the first step is **connection configuration** — letting the system reach your Jenkins, Git platforms, and the image registry (Harbor or a standard `registry:2`). Since v2.10.0 these credentials are maintained on the admin "System Configuration → Platform Management → Platform Connections" page (no longer in env; when upgrading, re-enter the old env values there — no migration script is shipped). This section explains what each item means and the key points.
 
 ### 1.1 Jenkins (CI build source)
 
@@ -120,7 +120,7 @@ This is where you configure which CI sources the system **polls**, plus options 
 
 ### 3.1 Configuring the CI sources
 
-The CI sources are enabled with the **Enable CI** checkbox on the corresponding platform row under **System Settings → Platform Management → Platform Connections**: **Jenkins**, **GitLab CI**, **Gitea Actions**, and **GitHub Actions**. Tick any combination:
+The CI sources are enabled with the **Enable CI** checkbox on the corresponding platform row under **System Configuration → Platform Management → Platform Connections**: **Jenkins**, **GitLab CI**, **Gitea Actions**, and **GitHub Actions**. Tick any combination:
 
 - ⚡ **Jenkins**
 - 🐺 **GitLab CI**
@@ -395,7 +395,7 @@ Use it to review the final results and artifacts (image tags and image digests) 
 
 ### 7.5 Platform Management Page (System Settings)
 
-> Path: sidebar **System Settings → Platform Management** (page ID: `platform-config`). Cards on this page are shown or hidden by role: without the matching permission the card container is not rendered at all.
+> Path: sidebar **System Configuration → Platform Management** (page ID: `platform-config`). Cards on this page are shown or hidden by role: without the matching permission the card container is not rendered at all.
 
 This page centralizes "which external systems the CI platform integrates, and in which mode it runs". Each card's function and permission gate (matching the actual backend checks — don't guess from the UI):
 
@@ -419,7 +419,7 @@ This page centralizes "which external systems the CI platform integrates, and in
 
 ### 7.6 System Setup Page (`system-setup`)
 
-> Path: sidebar **System Settings → System Setup** (page ID: `system-setup`).
+> Path: sidebar **System Configuration → System Setup** (page ID: `system-setup`).
 
 - **Four flat settings rows** (requires `ci.platform-config`): stale image tag cleanup, build-log tag backfill, build-log image keyword, and API access log settings (see 3.4–3.7).
 - **System Info** (requires `ci.system`): DB driver, schema version and status, **Migration Mode** (effective `DB_AUTO_MIGRATE`: auto = the app creates tables; manual = amber hint "tables are provisioned via database/*.sql or cli/migrate.php; the app only seeds"), table consistency, column consistency, PHP version, display timezone.
@@ -495,7 +495,7 @@ Clicking sign-in in CD → redirect to Glue's authorize page → back to CD to e
 
 | Gate | Where to configure | Typical symptom when it is wrong |
 |---|---|---|
-| ① Glue's OIDC client whitelist (the `cd` row) | Glue admin "System Settings → Platform Management → OIDC / SSO Config" | Glue's authorize page returns **400 "invalid OAuth request"** |
+| ① Glue's OIDC client whitelist (the `cd` row) | Glue admin "System Configuration → Platform Management → OIDC / SSO Config" | Glue's authorize page returns **400 "invalid OAuth request"** |
 | ② Glue's issuer (the public URL) | Same page (the Issuer field) | CD returns 502 / discovery's `issuer` does not match (worst case: misdiagnosed as a key problem) |
 | ③ The signing-in account's system membership + role | Glue admin "User Management" (Access Systems / role) | Glue's login page **401 `auth.no_ci_access`**; or CD bounces to `/login?error=errors.no_cd_access` / `errors.identity_unavailable` |
 | ④ CD's "integrated service" authorization + `CI_API_TOKEN` | Glue admin "API Management → 🔌 Integrated Services" + CD's `.env` | CD bounces to `/login?error=errors.cd_not_enabled` / `errors.cd_not_deployed` |
@@ -514,7 +514,7 @@ Clicking sign-in in CD → redirect to Glue's authorize page → back to CD to e
 > **You must recreate the container after editing `.env`**: the root `.env` is injected via `env_file` **at container-create time**, so after editing you must `docker compose up -d` (or a full-stack `down && up`) to recreate for it to take effect; `docker compose restart` reuses the old environment and does **not** re-read `.env`. In a joint deployment that includes CD, the CD container must be recreated too (if CD uses a separate Compose file, run `up -d` in its directory). See the FAQ entry "Why doesn't `restart` pick up my changes to the root `.env`?".
 
 **Step 1 · Configure OIDC / SSO in the Glue admin**
-Path: "System Settings → Platform Management → **OIDC / SSO Config**".
+Path: "System Configuration → Platform Management → **OIDC / SSO Config**".
 
 1. **Issuer**: the **externally reachable full URL** of Glue (e.g. `https://glue.example.com`), **identical to CD's `OIDC_ISSUER`**.
    - ✅ Confirm: `curl -s https://glue.example.com/.well-known/openid-configuration | jq .issuer,.jwks_uri` — both values must be **external addresses** (never `172.x.x.x` or `devops-glue`).
@@ -621,7 +621,7 @@ curl -s -H "Authorization: Bearer dg_xxx" http://glue.example.com/api/integratio
 
 | Setting | Single source of truth | Can it still live in env? |
 |---|---|---|
-| Jenkins / Git / Harbor connections (URL, account, token / password) | Console: "System Settings → Platform Management → **Platform Connections**" (`ci_platform_connections`) | ❌ Not read at runtime; re-enter existing env values in the console after upgrading |
+| Jenkins / Git / Harbor connections (URL, account, token / password) | Console: "System Configuration → Platform Management → **Platform Connections**" (`ci_platform_connections`) | ❌ Not read at runtime; re-enter existing env values in the console after upgrading |
 | OIDC **issuer** / **id_token TTL** | Console: "**OIDC / SSO Config**" (`ci_app_settings`) | ❌ Not used as a runtime fallback. Empty issuer is derived from the request; empty TTL uses the code default. Env only seeds a fresh OIDC client table |
 | OIDC **client whitelist** (`cd` / `jenkins` / `harbor`: Secret, Redirect URI, **owning system**, enabled) | Same page (`ci_oauth_clients`) | ❌ Not read at runtime; one-off migration / fresh-DB seeding only |
 | The `cd` client's **owning system** (formerly `CD_OIDC_SYSTEM`) | Same page, the client's "**Owning system**" field | ❌ **Don't**: CD never reads it, Glue does not read it at runtime either; the **DB wins** |
@@ -636,8 +636,8 @@ The order below is for **upgrading from an earlier version**. This release does 
 1. **Back up the database** — console "Data Management → Backup", or `docker compose exec web php cli/backup-db.php --force`.
 2. **Upgrade the code** to v2.10.0 or later. Keep the old env values available as a reference while checking the console; they are not imported automatically into existing platform-connection rows.
 3. **Verify and complete every item in the console (the key step)** — **the DB is authoritative**, so confirm the real values through the UI:
-   - "System Settings → Platform Management → **Platform Connections**": all six platforms have a URL / credential (the `✓ configured` badge);
-   - "System Settings → Platform Management → **OIDC / SSO Config**": the **Issuer** is Glue's external URL, and the **`cd` client**'s Redirect URI / Secret / **Owning system** / Enabled switch are all correct (the Secret only ever reads "configured" — it is never echoed back);
+   - "System Configuration → Platform Management → **Platform Connections**": all six platforms have a URL / credential (the `✓ configured` badge);
+   - "System Configuration → Platform Management → **OIDC / SSO Config**": the **Issuer** is Glue's external URL, and the **`cd` client**'s Redirect URI / Secret / **Owning system** / Enabled switch are all correct (the Secret only ever reads "configured" — it is never echoed back);
    - Click "Devops-CD → Sign in with Glue" once to prove the chain end to end (match errors against the [9.4 table](#94-symptom--cause--fix-one-page-cross-reference)).
    - If a UI value is wrong (say, the Issuer was saved as an internal address): **edit and save it right here** — do not go back to env.
 

@@ -690,7 +690,7 @@ return [
     'role.perm_ci_operation-logs'     => '操作日志',
     'role.perm_ci_deploy-logs'        => '部署日志',
     'role.perm_ci_api-logs'           => 'API 调用日志',
-    'role.perm_ci_settings'           => '系统设置',
+    'role.perm_ci_settings'           => '系统配置',
     'role.perm_ci_system-setup'       => '系统设置页',
     'role.perm_ci_platform-config'    => '平台管理',
     'role.perm_ci_system'             => '数据管理',
@@ -839,7 +839,7 @@ return [
 
     // ── OAuth2 Provider ──
     'oauth.login_title'      => '登录',
-    'oauth.invalid_request'  => '无效的 OAuth 请求（client_id 或 redirect_uri 不匹配）。全新部署请先跑一次 cli/migrate-oidc.php 播种客户端白名单，或到后台「系统设置 → 平台管理」新增 OIDC 客户端（client_id / secret / redirect_uri 须与调用方一致）',
+    'oauth.invalid_request'  => '无效的 OAuth 请求（client_id 或 redirect_uri 不匹配）。全新部署请先跑一次 cli/migrate-oidc.php 播种客户端白名单，或到后台「系统配置 → 平台管理」新增 OIDC 客户端（client_id / secret / redirect_uri 须与调用方一致）',
 
     // ── 操作日志 ──
     'oplog.menu'               => '操作日志',
@@ -1032,7 +1032,7 @@ return [
     'platform_conn.url_required' => '「{name}」填写了凭证但 URL 为空',
 
     // 系统信息面板
-    'sys.menu'            => '系统设置',
+    'sys.menu_system_configure' => '系统配置',
     'sys.tab_platform'    => '🔌 平台管理',
     'sys.tab_setup'       => '⚙️ 系统设置',
     'sys.tab_data_config' => '🗄️ 数据管理',
