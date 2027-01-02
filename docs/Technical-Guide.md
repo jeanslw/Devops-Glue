@@ -1261,7 +1261,7 @@ This table lists the primary routes, not the exhaustive registry; see `config/ro
 | PUT | `/api/admin/platform_config` | Token | Update per-platform tag / API call log settings (only keys explicitly provided) |
 | POST | `/api/admin/tag_cleanup` | Token | Manually trigger the expired-tag cleanup cron |
 | POST | `/api/admin/tag_backfill` | Token | Manually trigger the historical-tag backfill cron |
-| GET | `/api/admin/system_info` | Token | System info (version/env/DB driver/Custom_Push) |
+| GET | `/api/admin/data_config` | Token | System info (version/env/DB driver/Custom_Push) |
 | POST | `/api/admin/migrate` | Token | Manually sync the schema (missing tables + columns + indexes + seed; answers 409 pointing at the CLI when the account lacks DDL privileges; super_admin only) |
 | POST | `/api/admin/backup` | Token | Manually run a database backup (super_admin only) |
 | GET | `/api/admin/backups` | Token | List database backup files (super_admin only) |

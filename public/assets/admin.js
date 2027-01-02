@@ -101,7 +101,7 @@ function applySystemInfoMenuVisibility() {
     const group = document.getElementById('menu-group-settings');
     const platformItem = document.querySelector('#menu-group-settings .submenu .menu-item[data-tab="platform-config"]');
     const setupItem = document.querySelector('#menu-group-settings .submenu .menu-item[data-tab="system-setup"]');
-    const systemItem = document.querySelector('#menu-group-settings .submenu .menu-item[data-tab="system-info"]');
+    const systemItem = document.querySelector('#menu-group-settings .submenu .menu-item[data-tab="data-config"]');
     const platformOk = hasPermission('ci.platform-config');
     const systemOk = hasPermission('ci.system');
     const setupOk = hasPermission('ci.system-setup');
@@ -196,7 +196,7 @@ function toggleBuildRecordsMenu() { document.getElementById('menu-group-build-re
 function toggleLogMenu() { document.getElementById('menu-group-logs')?.classList.toggle('expanded'); }
 function toggleSettingsMenu() { document.getElementById('menu-group-settings')?.classList.toggle('expanded'); }
 
-const TAB_LIST = ['monitor','mapping','security','versions','mode','pull-records','push-records','users','roles','password','perm-list','perm-register','implied-rules','api-tokens','operation-logs','deploy-logs','api-access-logs','platform-config','system-setup','system-info'];
+const TAB_LIST = ['monitor','mapping','security','versions','mode','pull-records','push-records','users','roles','password','perm-list','perm-register','implied-rules','api-tokens','operation-logs','deploy-logs','api-access-logs','platform-config','system-setup','data-config'];
 
 function doSwitch(name) {
     // hash 可被手工改成 #/任意值：不在白名单时回退到首个 tab，避免主区全空白
@@ -234,7 +234,7 @@ function doSwitch(name) {
     if (name === 'api-access-logs') loadApiAccessLogs(1);
     if (name === 'platform-config') loadPlatformConfig();
     if (name === 'system-setup') loadSystemSetup();
-    if (name === 'system-info') { loadSystemInfo(); loadWritebackQueue(1); }
+    if (name === 'data-config') { loadSystemInfo(); loadWritebackQueue(1); }
 
     const sb = document.querySelector('.sidebar');
     if (sb && sb.classList.contains('open')) toggleSidebar();
@@ -273,7 +273,7 @@ document.addEventListener('i18n-changed', function() {
         else if (tabName === 'api-tokens') refreshApiTokenView();
         else if (tabName === 'platform-config') loadPlatformConfig();
         else if (tabName === 'system-setup') loadSystemSetup();
-        else if (tabName === 'system-info') { loadSystemInfo(); loadWritebackQueue(1); }
+        else if (tabName === 'data-config') { loadSystemInfo(); loadWritebackQueue(1); }
     }
     renderBreadcrumb(resolveTab());
 });

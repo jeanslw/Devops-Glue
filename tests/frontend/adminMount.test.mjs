@@ -46,17 +46,17 @@ test('admin.js window 挂载的所有标识符都已 import 或在本文件定�
  * 属性时抛 SyntaxError，点击徽标无效。直接模拟拼接并求值，捕获引号错误。
  */
 /**
- * 回归：队列面板只在 i18n-changed 回调里加载过，doSwitch('system-info') 漏了，
+ * 回归：队列面板只在 i18n-changed 回调里加载过，doSwitch('data-config') 漏了，
  * 导致切到数据管理页时队列永远显示默认的「队列为空」（即使 API 有数据）。
  */
-test('system-info tab 切换时会加载回写队列', () => {
+test('data-config tab 切换时会加载回写队列', () => {
     const src = fs.readFileSync(path.join(ROOT, 'public/assets/admin.js'), 'utf8');
-    const line = src.split('\n').find(l => /if \(name === 'system-info'\)/.test(l));
-    assert.ok(line, '应能找到 doSwitch 的 system-info 分支');
+    const line = src.split('\n').find(l => /if \(name === 'data-config'\)/.test(l));
+    assert.ok(line, '应能找到 doSwitch 的 data-config 分支');
     assert.match(line, /loadWritebackQueue\(/, '切到数据管理 tab 必须调用 loadWritebackQueue');
     assert.match(line, /loadSystemInfo\(/, '数据表清单、备份列表与操作按钮显隐依赖 loadSystemInfo');
-    const i18nLine = src.split('\n').find(l => /else if \(tabName === 'system-info'\)/.test(l));
-    assert.ok(i18nLine, '应能找到 i18n-changed 的 system-info 分支');
+    const i18nLine = src.split('\n').find(l => /else if \(tabName === 'data-config'\)/.test(l));
+    assert.ok(i18nLine, '应能找到 i18n-changed 的 data-config 分支');
     assert.match(i18nLine, /loadSystemInfo\(/, '语言切换时同样需要刷新数据管理页');
     assert.match(i18nLine, /loadWritebackQueue\(/, '语言切换时同样需要刷新回写队列');
 });
@@ -65,7 +65,7 @@ test('system-setup tab 包含平铺设置行与系统信息', () => {
     const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
     const start = html.indexOf('<div id="tab-system-setup"');
     assert.ok(start > 0, 'admin.html 应有 #tab-system-setup');
-    const end = html.indexOf('<div id="tab-system-info"', start);
+    const end = html.indexOf('<div id="tab-data-config"', start);
     const tab = html.slice(start, end);
     assert.equal((tab.match(/class="setup-row"/g) || []).length, 5, '应有 5 项平铺设置行（含显示时区）');
     for (const id of ['stale-tag-cleanup-toggle', 'backfill-tag-toggle', 'tag-log-keyword',
@@ -102,7 +102,7 @@ test('ci.system-setup 权限接入菜单与页面显隐', () => {
 test('侧栏系统设置位于数据管理下方', () => {
     const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
     const platform = html.indexOf('data-tab="platform-config"');
-    const info = html.indexOf('data-tab="system-info"');
+    const info = html.indexOf('data-tab="data-config"');
     const setup = html.indexOf('data-tab="system-setup"');
     assert.ok(platform > 0 && info > platform && setup > info, '侧栏顺序应为平台管理、数据管理、系统设置');
 });
@@ -175,7 +175,7 @@ test('修改密码提示元素 id 唯一', () => {
 test('系统信息接口失败时仍绑定时区保存与数据库按钮显隐', () => {
     const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/system.js'), 'utf8');
     const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
-    const fetchIdx = src.indexOf("fetch('/api/admin/system_info'");
+    const fetchIdx = src.indexOf("fetch('/api/admin/data_config'");
     assert.ok(fetchIdx > 0, '应保留系统信息请求');
     assert.ok(src.indexOf('tzSave.onclick = saveDisplayTimezone') > 0
         && src.indexOf('tzSave.onclick = saveDisplayTimezone') < fetchIdx, '时区保存绑定应在请求之前完成');

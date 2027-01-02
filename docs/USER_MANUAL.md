@@ -446,7 +446,7 @@ This page centralizes "which external systems the CI platform integrates, and in
 
 ### 7.8 Data Management Page (Backup / Tables / Sync Schema)
 
-> Path: sidebar **Data Management** (page ID: `system-info`; system info is on the **System Setup** page, see 7.6). **Every button on this page is `super_admin` only**; a normal admin sees only the table list and statistics, not the action buttons.
+> Path: sidebar **Data Management** (page ID: `data-config`; system info is on the **System Setup** page, see 7.6). **Every button on this page is `super_admin` only**; a normal admin sees only the table list and statistics, not the action buttons.
 
 **① Table list (read-only)** — each of the 21 business tables is probed for existence and row count, quickly revealing "which table is missing" (the diagnostic entry for empty or half-initialized databases).
 

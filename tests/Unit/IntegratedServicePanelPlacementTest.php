@@ -72,14 +72,14 @@ class IntegratedServicePanelPlacementTest extends TestCase
 
     public function testPanelIsGoneFromDataManagementTab(): void
     {
-        $sysTab = $this->tabSection('system-info', null);
+        $sysTab = $this->tabSection('data-config', null);
 
         $this->assertStringNotContainsString('sys.panel_integrated', $sysTab, '数据管理页不应再残留集成服务面板');
         $this->assertStringNotContainsString('isvc-', $sysTab, '数据管理页不应再残留任何 isvc-* 节点');
         
         $this->assertStringContainsString('data-i18n="sys.panel_database"', $sysTab);
 
-        $setupTab = $this->tabSection('system-setup', 'system-info');
+        $setupTab = $this->tabSection('system-setup', 'data-config');
         $this->assertStringContainsString('data-i18n="sys.panel_system_info"', $setupTab);
         $this->assertStringContainsString('data-i18n="sys.migrate_mode"', $setupTab);
     }

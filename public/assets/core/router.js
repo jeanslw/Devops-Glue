@@ -29,7 +29,7 @@ export const ROUTES = {
 
   'platform-config': { title: 'sys.tab_platform', parent: 'settings-group' },
   'system-setup':    { title: 'sys.tab_setup', parent: 'settings-group' },
-  'system-info':     { title: 'sys.tab_system_info', parent: 'settings-group' },
+  'data-config':     { title: 'sys.tab_data_config', parent: 'settings-group' },
   'settings-group':  { title: 'sys.menu', icon: '⚙️', parent: null },
 };
 

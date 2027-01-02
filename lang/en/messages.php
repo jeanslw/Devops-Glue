@@ -1036,7 +1036,7 @@ return [
     'sys.menu'            => 'System Settings',
     'sys.tab_platform'    => '🔌 Platform Management',
     'sys.tab_setup'       => '⚙️ System Settings',
-    'sys.tab_system_info' => '🗄️ Data Management',
+    'sys.tab_data_config' => '🗄️ Data Management',
     'sys.panel_system_info' => '🖥️ System Info',
     'sys.display_timezone' => 'Display Timezone',
     'sys.display_timezone_invalid' => 'Invalid timezone identifier; use an IANA timezone name (e.g. Asia/Shanghai)',
