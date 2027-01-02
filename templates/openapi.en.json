@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Devops-Glue API",
-    "version": "2.11.2",
+    "version": "2.11.8",
     "description": "DevOps toolchain integration API",
     "contact": {
       "email": "jeanslw@qq.com"
@@ -19,7 +19,7 @@
     },
     {
       "name": "Build",
-      "description": "Build / Pipeline (Jenkins + GitLab CI)"
+      "description": "Build / Pipeline (Jenkins + GitLab CI + Gitea Actions + GitHub Actions + Custom_Push)"
     },
     {
       "name": "Git",
@@ -243,7 +243,7 @@
           },
           "params": {
             "type": "object",
-            "description": "Placeholder values for the translation key; detail is truncated and escaped.",
+            "description": "Placeholder values for the translation key; detail is truncated without HTML escaping.",
             "additionalProperties": {
               "type": "string"
             },
@@ -332,12 +332,19 @@
               },
               "registry_type": {
                 "type": "string",
-                "enum": ["harbor", "registry"],
+                "enum": [
+                  "harbor",
+                  "registry"
+                ],
                 "description": "Configured registry type (harbor / registry), from ci_app_settings.registry_type"
               },
               "registry_detected_type": {
                 "type": "string",
-                "enum": ["harbor", "registry", "unknown"],
+                "enum": [
+                  "harbor",
+                  "registry",
+                  "unknown"
+                ],
                 "description": "Type detected from the address: harbor = Harbor endpoint hit; registry = only /v2/ reachable; unknown = address unreachable, cannot decide"
               },
               "registry_type_mismatch": {
@@ -4373,7 +4380,7 @@
           "Registry"
         ],
         "summary": "Repositories of a project (project prefix stripped)",
-        "description": "Harbor uses its project repositories API; registry:2 filters /v2/_catalog by the \"project/\" prefix and strips it (that protocol has no project concept). A missing project (or a project without repositories) returns 500 + message; a registry with /v2/_catalog disabled reports an explicit error instead of an empty array.",
+        "description": "Harbor uses its project repositories API; registry:2 filters /v2/_catalog by the \"project/\" prefix and strips it (that protocol has no project concept). A missing project (or a project without repositories) returns 500 + i18n_key + params (message only when API_ERROR_MESSAGE_COMPAT is enabled); a registry with /v2/_catalog disabled reports an explicit error instead of an empty array.",
         "operationId": "registryRepositories",
         "security": [
           {
@@ -4471,7 +4478,7 @@
           "Registry"
         ],
         "summary": "Tags of a repository (auto pagination, up to 2000)",
-        "description": "Dispatches by the global registry type: Harbor uses its tags API (most recently pushed first); registry:2 reads /v2/{name}/tags/list and follows the Link header (order decided by the registry). repository is the short name with the project prefix stripped; when it contains / (e.g. a/b for mycode/a/b) it must be double-encoded as %252F. A missing repository returns 500 + message. A registry without url configured returns 409.",
+        "description": "Dispatches by the global registry type: Harbor uses its tags API (most recently pushed first); registry:2 reads /v2/{name}/tags/list (registry:2 returns all tags in one response; Link-based pagination is kept for other OCI registries that implement it; order decided by the registry). repository is the short name with the project prefix stripped; when it contains / (e.g. a/b for mycode/a/b) it must be double-encoded as %252F. A missing repository returns 500 + i18n_key + params (message only when API_ERROR_MESSAGE_COMPAT is enabled). A registry without url configured returns 409.",
         "operationId": "registryTags",
         "security": [
           {
@@ -8109,6 +8116,660 @@
           },
           "500": {
             "$ref": "#/components/responses/500"
+          }
+        }
+      }
+    },
+    "/api/admin/platform_config": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get platform access status and platform-level settings",
+        "description": "Returns masked platform access status (configured, credential_unavailable), tag cleanup/backfill switches, log keyword and API access log settings; requires ci.platform-config.",
+        "operationId": "adminGetPlatformConfig",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Platform-level config",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "platforms": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "configured": {
+                            "type": "boolean"
+                          },
+                          "credential_unavailable": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "stale_tag_cleanup_enabled": {
+                      "type": "boolean"
+                    },
+                    "backfill_tag_enabled": {
+                      "type": "boolean"
+                    },
+                    "tag_log_keyword": {
+                      "type": "string"
+                    },
+                    "api_access_log_level": {
+                      "type": "string"
+                    },
+                    "api_access_log_retain_days": {
+                      "type": "integer"
+                    },
+                    "api_access_log_cleanup_enabled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update platform-level settings",
+        "description": "Only keys explicitly present in the body are updated; requires ci.platform-config.",
+        "operationId": "adminUpdatePlatformConfig",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stale_tag_cleanup_enabled": {
+                    "type": "boolean"
+                  },
+                  "backfill_tag_enabled": {
+                    "type": "boolean"
+                  },
+                  "tag_log_keyword": {
+                    "type": "string"
+                  },
+                  "api_access_log_level": {
+                    "type": "string"
+                  },
+                  "api_access_log_retain_days": {
+                    "type": "integer"
+                  },
+                  "api_access_log_cleanup_enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated platform-level settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stale_tag_cleanup_enabled": {
+                      "type": "boolean"
+                    },
+                    "backfill_tag_enabled": {
+                      "type": "boolean"
+                    },
+                    "tag_log_keyword": {
+                      "type": "string"
+                    },
+                    "api_access_log_level": {
+                      "type": "string"
+                    },
+                    "api_access_log_retain_days": {
+                      "type": "integer"
+                    },
+                    "api_access_log_cleanup_enabled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/platform_connections": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get platform connections",
+        "description": "The six platform and registry connections (URL, credential presence, Enable CI, registry type) are authoritative in the DB; credentials are encrypted and never returned in plaintext; requires ci.platform-config.",
+        "operationId": "adminGetPlatformConnections",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Platform connections",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update platform connections",
+        "description": "Only platforms explicitly present in the platforms array are processed; blank token/password keeps the existing value, delete=true removes the row; requires ci.platform-config.",
+        "operationId": "adminUpdatePlatformConnections",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "platforms": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "platform": {
+                          "type": "string",
+                          "example": "gitlab"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "token": {
+                          "type": "string"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "password": {
+                          "type": "string"
+                        },
+                        "ci_enabled": {
+                          "type": "boolean"
+                        },
+                        "delete": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated platform connections",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/oidc_config": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get OIDC / SSO config",
+        "description": "Returns issuer, id_token TTL and the client whitelist; only the secret_set boolean is returned for secrets; requires ci.platform-config.",
+        "operationId": "adminGetOidcConfig",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OIDC config",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "issuer": {
+                      "type": "string"
+                    },
+                    "issuer_source": {
+                      "type": "string"
+                    },
+                    "id_token_ttl": {
+                      "type": "integer"
+                    },
+                    "id_token_ttl_source": {
+                      "type": "string"
+                    },
+                    "clients": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "client_id": {
+                            "type": "string"
+                          },
+                          "system": {
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "redirect_uri": {
+                            "type": "string"
+                          },
+                          "secret_set": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update OIDC / SSO config",
+        "description": "Only keys explicitly present in the body are processed; clients is the DB-managed client set, blank secret/redirect_uri keeps the existing value, delete=true removes the row; enabled clients require both secret and redirect_uri; requires ci.platform-config.",
+        "operationId": "adminUpdateOidcConfig",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "issuer": {
+                    "type": "string"
+                  },
+                  "id_token_ttl": {
+                    "type": "integer"
+                  },
+                  "clients": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "client_id": {
+                          "type": "string"
+                        },
+                        "secret": {
+                          "type": "string"
+                        },
+                        "redirect_uri": {
+                          "type": "string"
+                        },
+                        "system": {
+                          "type": "string"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "delete": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated OIDC config",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/display_timezone": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get display timezone",
+        "description": "Reads the IANA display timezone; empty string means the frontend falls back to UTC; requires ci.system.",
+        "operationId": "adminGetDisplayTimezone",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Display timezone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timezone": {
+                      "type": "string",
+                      "example": "Asia/Shanghai"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Save display timezone",
+        "description": "Saves an IANA timezone name; empty string restores the default UTC; invalid timezone returns 400; requires ci.system.",
+        "operationId": "adminSaveDisplayTimezone",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "timezone"
+                ],
+                "properties": {
+                  "timezone": {
+                    "type": "string",
+                    "example": "Asia/Shanghai"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/writeback_queue": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List async write-back queue",
+        "description": "Paged listing of the async Git commit status write-back queue; supports status / git_platform / q filters; requires ci.system.",
+        "operationId": "adminWritebackQueueList",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "processing",
+                "failed",
+                "dead"
+              ]
+            }
+          },
+          {
+            "name": "git_platform",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Queue items and status counters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/writeback_queue/{id}/retry": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Retry a dead write-back job",
+        "description": "Resets a single dead job to pending; non-dead job returns 409; requires ci.system.",
+        "operationId": "adminWritebackQueueRetry",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Queue job ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Requeued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Job is not dead"
           }
         }
       }

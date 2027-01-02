@@ -23,9 +23,12 @@
 ```json
 {
   "code": 400,
-  "message": "错误描述"
+  "i18n_key": "api.upstream_error",
+  "params": {"detail": "错误描述"}
 }
 ```
+
+> 默认仅返回 `i18n_key` 与 `params`；~~纯文本 `message`~~ 兼容字段仅在 `API_ERROR_MESSAGE_COMPAT` 开启时附带。
 
 | 状态码 | 含义 |
 |---|---|
@@ -90,9 +93,9 @@ GET /healthz
 {
   "status": "ok",
   "db": true,
-  "app_version": "2.11.2",
-  "schema_version": "2.11.2",
-  "seed_version": "2.11.2",
+  "app_version": "2.11.8",
+  "schema_version": "2.11.8",
+  "seed_version": "2.11.8",
   "schema_current": true,
   "schema_ahead": false,
   "auto_migrate": true,
@@ -143,7 +146,7 @@ GET /api/health
   "build_modes": ["jenkins", "gitlab_ci", "gitea_ci", "github_actions"],
   "build_mode_source": "database",
   "db_driver": "mysql",
-  "app_version": "2.11.2",
+  "app_version": "2.11.8",
   "app_env": "production",
   "time": "2026-08-10 12:00:00"
 }
@@ -175,7 +178,7 @@ GET /api/health/static
   "custom_push_enabled": true,
   "custom_push_providers": ["custom_push"],
   "db_driver": "mysql",
-  "app_version": "2.11.2",
+  "app_version": "2.11.8",
   "app_env": "production",
   "time": "2026-08-10 12:00:00"
 }
@@ -399,11 +402,11 @@ GET /api/git/{path}/refs
 | `400` | 项目名 / 仓库短名非法（含 `..`、空段、路径分隔以外的非法字符）；`/api/harbor/*` 维持既有契约不做该校验 |
 | `403` | 当前用户 / Token 缺少 `ci.build-records.pull` 权限 |
 | `409` | 镜像仓库未配置 `url`（配置问题，不当作服务异常） |
-| `500` | 提供方业务错误（项目/仓库不存在、`/v2/_catalog` 未开启、上游认证失败等），响应带原始 `message` |
+| `500` | 提供方业务错误（项目/仓库不存在、`/v2/_catalog` 未开启、上游认证失败等），返回 `i18n_key`（`api.upstream_error`）与 `params.detail` |
 | `502` | 连接级失败（提供方不可达，由中间件统一映射） |
 
 > **`registry:2` 注意事项：**
-> - 项目列表依赖 `/v2/_catalog`。仓库侧未开启（多数生产配置默认关闭）时返回 `500` + `message`，此时只能按已知的完整仓库名直接查 tag。
+> - 项目列表依赖 `/v2/_catalog`。仓库侧未开启（多数生产配置默认关闭）时返回 `500`（`i18n_key` 为 `api.upstream_error`，原始原因在 `params.detail`），此时只能按已知的完整仓库名直接查 tag。
 > - Tag 顺序由仓库决定（非「最近推送在前」，Harbor 才是最近推送在前）；调用方勿假设顺序，需要最新 tag 时用 Digest/创建时间自行判断或显式指定。
 > - 单段根级仓库（如 `/v2/static/tags/list`，完整名无 `/`）不计入项目列表——它没有可归属的首段项目名。
 
@@ -505,13 +508,18 @@ Token 有效期 24 小时。`super_admin` 角色的 permissions 返回 `"*"` 通
 | `/api/admin/job_git_map` | PUT | 更新映射（需 `_original_job_name`） |
 | `/api/admin/job_git_map` | DELETE | 删除映射（`?job_name=...`） |
 | `/api/admin/discover` | POST | 自动发现 Jenkins Job |
-| `/api/admin/custom_builds` | GET | Custom_Push 上报的构建记录（支持 `?page=&per_page=` 分页；需 `ci.mode.edit`） |
+| `/api/admin/custom_builds` | GET | Custom_Push 上报的构建记录（支持 `?page=&per_page=` 分页；需 `ci.build-records.push`） |
 | `/api/admin/security_checks` | GET | 安全扫描审计记录（支持 `?project=&check_type=&state=&writeback=&exclude=&page=&per_page=` 筛选） |
 | `/api/admin/platform_versions` | GET/PUT | 平台 API 版本配置 |
-| `/api/admin/platform_versions/probe` | GET | 实际探测 Harbor / Jenkins 版本（慢速探测独立端点，与毫秒级返回配置态的列表分离，避免平台不可达时整页卡住；需 `ci.platform-edit`） |
+| `/api/admin/platform_versions/probe` | GET | 实际探测 Harbor / Jenkins 版本（慢速探测独立端点，与毫秒级返回配置态的列表分离，避免平台不可达时整页卡住；需 `ci.platform.edit`） |
 | `/api/admin/build_mode` | GET/PUT | 构建模式（启用的 CI 源集合，如 jenkins,gitlab_ci,gitea_ci,github_actions） |
 | `/api/admin/platform_config` | GET/PUT | 平台接入状态（脱敏，仅返回各平台 `configured` 布尔，不返回 URL/账号/凭证）+ 平台级 tag 设置（清理/回填开关、日志关键字）与 API 调用日志设置；PUT 仅更新请求体显式携带的键，避免互相覆盖（需 `ci.platform-config`） |
-| `/api/admin/data_config` | GET | 数据库 schema 状态（驱动 / schema 版本 / 是否当前 / 迁移模式 `auto_migrate`（`DB_AUTO_MIGRATE` 生效值）/ PHP 版本 / 核心表存在性 / 探测清单自检 `schema_list_drift`（`AppConfig` 表常量与探测清单是否一致，即后台「数据表一致性」行的数据源）；需 `ci.system`） |
+| `/api/admin/data_config` | GET | 数据库 schema 状态（v2.11.8 由 ~~`/api/admin/system_info`~~ 更名）（驱动 / schema 版本 / 是否当前 / 迁移模式 `auto_migrate`（`DB_AUTO_MIGRATE` 生效值）/ PHP 版本 / 核心表存在性 / 探测清单自检 `schema_list_drift`（`AppConfig` 表常量与探测清单是否一致，即后台「数据表一致性」行的数据源）；需 `ci.system`） |
+| `/api/admin/platform_connections` | GET/PUT | 平台连接配置（六平台 + 镜像仓库类型切换，地址与凭据加密存 `ci_platform_connections`；需 `ci.platform-config`） |
+| `/api/admin/oidc_config` | GET/PUT | OIDC / SSO 配置（issuer、id_token 有效期、客户端白名单；需 `ci.platform-config`） |
+| `/api/admin/display_timezone` | GET/POST | 读取 / 保存显示时区；需 `ci.system` |
+| `/api/admin/writeback_queue` | GET | 查看 Git commit status 异步回写队列；需 `ci.system` |
+| `/api/admin/writeback_queue/{id}/retry` | POST | 重投单条回写队列任务；需 `ci.system` |
 | `/api/admin/migrate` | POST | 手动同步库结构（补建缺失表 + 补齐字段/索引 + 种子权限 + 标记 schema 当前；账号无 DDL 权限时返回 409 并提示改用 `php cli/migrate.php`；仅 super_admin） |
 | `/api/admin/backup` | POST | 手动执行数据库备份（zip 归档，滚动留存最近 10 份；启用 CD 时额外产出一份 CD 库归档；仅 super_admin） |
 | `/api/admin/backups` | GET | 列出已生成的数据库备份文件（仅 super_admin） |
@@ -621,6 +629,7 @@ Token 有效期 24 小时。`super_admin` 角色的 permissions 返回 `"*"` 通
 | `/api/admin/api_tokens` | POST | 创建 Token，返回一次性明文 |
 | `/api/admin/api_tokens/{id}/scopes` | PUT | **编辑 Scope**：只改元数据（明文与 sha256 摘要不变，**无需更换 Token**，下一个请求即按新 Scope 校验）；scope 须全部来自目录且至少一个（否则 400），Token 不存在 404 |
 | `/api/admin/api_tokens/{id}/revoke` | POST | 撤销（**停用**，保留记录与摘要；它是**可恢复**的：集成服务的配套凭据在「该服务重新启用」时被恢复成同一枚 —— 原明文继续可用），返回 `{"ok":true}` |
+| `/api/admin/api_tokens/{id}/scopes` | PUT | 编辑 Token 的 scope 集合（至少保留一个；仅 super_admin） |
 | `/api/admin/api_tokens/{id}` | DELETE | 删除（**硬删除**记录，摘要一并消失，不可恢复 → 集成服务再次启用时只能补发新凭据），返回 `{"ok":true}` |
 | `/api/admin/integrated_services/{service}/enable` | POST | 启用集成服务：事务内 upsert 契约行（provision 默认按当前 `DB_AUTO_MIGRATE` 取 auto/manual，可 body 显式覆盖），并按状态走三条路径 —— ① 首次启用：签发限定 scope（build.read / build.write / git / rbac.user.write / registry.read）服务 Token，响应一次性返回明文 `token`；② **冻结恢复**：契约行未启用、凭据只是被停用（撤销）且未过期 → **恢复同一枚凭据**（原明文重新生效，CD 无需改配置），响应 `reused=true` 且 `token` 为 null；③ **作废补发**：凭据被撤销（契约行仍启用）/ 删除 / 过期 → 同事务作废旧凭据 + 签发新凭据并重绑，响应 `reissued=true` + 新明文。仅当「已启用且凭据有效」时 409；仅 super_admin |
 | `/api/admin/integrated_services/{service}/disable` | POST | 禁用（冻结）：事务内置 enabled=0 并**停用**（**非**作废）配套 Token —— 凭据行与绑定关系都保留，再次启用即恢复同一枚（CD 无需改配置，要作废/换发请先撤销或删除那枚 Token）；不删表不删数据；未启用 409；仅 super_admin |
@@ -740,7 +749,7 @@ curl -X DELETE "http://URL/api/admin/api_tokens/1" \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
 
-> **注意：** 若 Token 未持有某接口所需的 scope，接口返回 `403`（`{"code":403,"message":"API Token 无权访问此接口"}`）。管理接口对 API Token 一律返回 403。
+> **注意：** 若 Token 未持有某接口所需的 scope，接口返回 `403`（`{"code":403,"i18n_key":"api_token.scope_forbidden","params":{}}`）。管理接口对 API Token 一律返回 403。
 
 ---
 

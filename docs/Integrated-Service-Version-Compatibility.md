@@ -1,7 +1,7 @@
 # Integrated Service Version Compatibility
 
 > This document lists the version support and key version boundaries for each service Devops-Glue integrates with (Jenkins / GitLab / Gitea / Harbor / Registry).
-> All version boundaries come from each service's official documentation / release notes.
+> All version boundaries come from each service's official documentation / release notes.\
 > Document version: v2.11.8 (2026-12-04)
 
 ---
@@ -46,7 +46,7 @@
 
 ### 1.3 Compatibility strategy
 
-- **Auth**: Basic Auth (Jenkins username + API token, maintained on the "Platform Connections" admin page); works with both legacy and new token systems (both are `user:token` Basic Auth).
+- **Auth**: Basic Auth (Jenkins username + API token, maintained on the "System Configuration → Platform Management → Platform Connections" admin page); works with both legacy and new token systems (both are `user:token` Basic Auth).
 - **CSRF crumb**: already handled — on a 403 during build trigger (POST), the code fetches a crumb from `/crumbIssuer/api/json` with cookies and retries, so it works with/without CSRF and across pre-/post-2.96 versions.
 - **Minimum**: `v2.60` (Java 8 baseline). Older instances should be upgraded to at least 2.60.
 
@@ -116,7 +116,7 @@
 
 ## 4. Harbor (supplementary)
 
-Unlike the other three, Harbor has a v1→v2 API split and a robot-account JWT→secret evolution, so it needs concrete-version detection. Devops-Glue implements this on the admin "Platform API Version" page:
+Unlike the other three, Harbor has a v1→v2 API split and a robot-account JWT→secret evolution, so it needs concrete-version detection. Devops-Glue implements this on the "System Configuration → Platform Management → Platform API Version" page:
 
 - Detect the concrete version (`harbor_version` from `/api/v2.0/systeminfo`, anonymous first, authenticated fallback).
 - Decide robot-account support based on the version (boundary v2.2.0).
@@ -132,7 +132,7 @@ See the ADMIN_MANUAL "Connect the Image Registry" section.
 
 ## 5. Registry (OCI Distribution)
 
-- **API version**: v2 (`/v2/`). Tags come from `/v2/{name}/tags/list` with `n` / `last` pagination and a `Link: rel="next"` header.
+- **API version**: v2 (`/v2/`). Repositories come from `/v2/_catalog` with `n` / `last` pagination and a `Link: rel="next"` header. `n` / `last` and `Link: rel="next"` apply only to `_catalog`: `registry:2` does not paginate `/v2/{name}/tags/list`, which returns all tags in one response (pagination logic is kept for other OCI registries that do implement it).
 - **Auth**: Basic Auth first; when the registry answers 401 with a `Bearer` challenge, Glue fetches a token from the realm named in the challenge and retries once.
 - **Minimum**: `registry:2` (the reference distribution). Docker Hub / GHCR are not covered in this release.
 - **No scanning**: this type exposes no vulnerability report API, so `scan_state` stays `unknown` and callers use `registry-sync` instead of `scan-sync`.
@@ -148,7 +148,7 @@ See the ADMIN_MANUAL "Connect the Image Registry" section.
 | GitLab | No | PAT auth, project-path encoding | ✅ Handled (`PRIVATE-TOKEN` + urlencode) |
 | Gitea | No | `Authorization: token` auth | ✅ Handled |
 | Harbor | Yes | v1/v2 split, robot-account boundary | ✅ Handled (version detection + robot-account check) |
-| Registry | No | `n`/`last` + `Link` pagination, 401 Bearer challenge | ✅ Handled (`DockerRegistryProvider`) |
+| Registry | No | `_catalog` `n`/`last` + `Link` pagination, full `tags/list`, 401 Bearer challenge | ✅ Handled (`DockerRegistryProvider`) |
 
 ---
 

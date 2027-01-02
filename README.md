@@ -43,7 +43,7 @@ flowchart LR
     B["3rd Party Scan<br><span style='font-size:10px; font-weight:normal;'>Commit Status Write-back</span>"]:::orange
     C["Builder"]:::green
     D["Image<br>Registry"]:::purple
-    E["Trimy Scan<br><span style='font-size:10px; font-weight:normal;'>Ayc Scan Write-back</span>"]:::red
+    E["Trivy Scan<br><span style='font-size:10px; font-weight:normal;'>Ayc Scan Write-back</span>"]:::red
     F["Deploy"]:::cyan
     G["Notification<br><span style='font-size:10px; font-weight:normal;'>Webhook / Bot</span>"]:::gray
 
@@ -105,7 +105,7 @@ Visit `http://localhost:8080/api/docs` for interactive API docs (Swagger UI).
 | Database | SQLite / MySQL 8.0+ / MariaDB 10.4+ | Self-hosted or SaaS |
 | Jenkins | v2.60+ | Self-hosted |
 | GitLab | v9.0+ (API v4) | Self-hosted |
-| Gitea | v1.27.x (API v1) | Self-hosted |
+| Gitea | 1.x series (API v1) | Self-hosted |
 | GitHub | API v3 | SaaS |
 | Gitee | API v5 | SaaS |
 | Harbor | v1.10.1 / v2.x | Self-hosted |
@@ -121,7 +121,7 @@ Visit `http://localhost:8080/api/docs` for interactive API docs (Swagger UI).
 | [User Manual](docs/USER_MANUAL.md) | EN | User Guide|
 | [Single Sign-On](docs/Single-Sign-On.md) | EN | OAuth2 / OIDC SSO for Jenkins / Harbor / GitLab |
 | [Technical Guide](docs/Technical-Guide.md) | EN | Architecture, DB design, data flows, troubleshooting |
-| [Integrated Service Version Compatibility](docs/Integrated-Service-Version-Compatibility.md) | EN | Jenkins / GitLab / Gitea / Harbor version support and boundaries |
+| [Integrated Service Version Compatibility](docs/Integrated-Service-Version-Compatibility.md) | EN | Jenkins / GitLab / Gitea / Harbor / Registry version support and boundaries |
 | [FAQ](docs/FAQ.md) | EN | Common issues and troubleshooting |
 | [Changelog](docs/CHANGELOG.md) | — | Release notes |
 | [Contributing Guide](CONTRIBUTING.md) | EN | How to write / translate / keep EN & CN docs in sync |

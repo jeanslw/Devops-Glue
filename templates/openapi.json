@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Devops-Glue API",
-    "version": "2.11.2",
+    "version": "2.11.8",
     "description": "DevOps 工具链集成接口",
     "contact": {
       "email": "jeanslw@qq.com"
@@ -19,7 +19,7 @@
     },
     {
       "name": "Build",
-      "description": "构建/Pipeline（Jenkins + GitLab CI）"
+      "description": "构建/Pipeline（Jenkins + GitLab CI + Gitea Actions + GitHub Actions + Custom_Push）"
     },
     {
       "name": "Git",
@@ -243,7 +243,7 @@
           },
           "params": {
             "type": "object",
-            "description": "翻译占位参数，detail 已截断并转义。",
+            "description": "翻译占位参数，detail 已截断但不再转义 HTML 字符。",
             "additionalProperties": {
               "type": "string"
             },
@@ -332,12 +332,19 @@
               },
               "registry_type": {
                 "type": "string",
-                "enum": ["harbor", "registry"],
+                "enum": [
+                  "harbor",
+                  "registry"
+                ],
                 "description": "镜像仓库配置的类型（harbor / registry），取值来自 ci_app_settings.registry_type"
               },
               "registry_detected_type": {
                 "type": "string",
-                "enum": ["harbor", "registry", "unknown"],
+                "enum": [
+                  "harbor",
+                  "registry",
+                  "unknown"
+                ],
                 "description": "按地址实际探测到的类型：harbor=命中 Harbor 端点；registry=仅 /v2/ 可达；unknown=地址不可达无法判定"
               },
               "registry_type_mismatch": {
@@ -4388,7 +4395,7 @@
           "Registry"
         ],
         "summary": "指定项目下的仓库列表（已去项目前缀）",
-        "description": "Harbor 走 Harbor 的 project repositories 接口；registry:2 由 /v2/_catalog 按“项目/”前缀过滤后去掉前缀（该协议无 project 概念）。项目不存在或该项目下没有仓库时返回 500 + message；仓库关闭了 /v2/_catalog 时同样明确报错，不返回空数组。",
+        "description": "Harbor 走 Harbor 的 project repositories 接口；registry:2 由 /v2/_catalog 按“项目/”前缀过滤后去掉前缀（该协议无 project 概念）。项目不存在或该项目下没有仓库时返回 500 + i18n_key + params（message 仅兼容开关开启时附带）；仓库关闭了 /v2/_catalog 时同样明确报错，不返回空数组。",
         "operationId": "registryRepositories",
         "security": [
           {
@@ -4486,7 +4493,7 @@
           "Registry"
         ],
         "summary": "指定仓库的 Tag 列表（自动翻页，上限 2000）",
-        "description": "按全局镜像仓库类型分派：Harbor 取其 tag API（最近推送在前）；registry:2 取 /v2/{name}/tags/list 并跟随 Link 翻页（顺序由仓库决定）。repository 为去项目前缀的短名；短名含 /（如 mycode/a/b 的短名 a/b）时需双重编码为 %252F。仓库不存在返回 500 + message。镜像仓库未配置 url 时返回 409。",
+        "description": "按全局镜像仓库类型分派：Harbor 取其 tag API（最近推送在前）；registry:2 取 /v2/{name}/tags/list（registry:2 一次返回全量 tag；代码仍兼容实现了 Link 翻页的其它 OCI 仓库，顺序由仓库决定）。repository 为去项目前缀的短名；短名含 /（如 mycode/a/b 的短名 a/b）时需双重编码为 %252F。仓库不存在返回 500 + i18n_key + params（message 仅兼容开关开启时附带）。镜像仓库未配置 url 时返回 409。",
         "operationId": "registryTags",
         "security": [
           {
@@ -8124,6 +8131,660 @@
           },
           "500": {
             "$ref": "#/components/responses/500"
+          }
+        }
+      }
+    },
+    "/api/admin/platform_config": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "查询平台接入状态与平台级设置",
+        "description": "返回各平台脱敏接入状态（configured、credential_unavailable）、tag 清理/回填开关、日志关键字与 API 调用日志设置；需 ci.platform-config。",
+        "operationId": "adminGetPlatformConfig",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "平台级配置",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "platforms": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "configured": {
+                            "type": "boolean"
+                          },
+                          "credential_unavailable": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "stale_tag_cleanup_enabled": {
+                      "type": "boolean"
+                    },
+                    "backfill_tag_enabled": {
+                      "type": "boolean"
+                    },
+                    "tag_log_keyword": {
+                      "type": "string"
+                    },
+                    "api_access_log_level": {
+                      "type": "string"
+                    },
+                    "api_access_log_retain_days": {
+                      "type": "integer"
+                    },
+                    "api_access_log_cleanup_enabled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "无权限"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "更新平台级设置",
+        "description": "仅更新请求体显式携带的键；需 ci.platform-config。",
+        "operationId": "adminUpdatePlatformConfig",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stale_tag_cleanup_enabled": {
+                    "type": "boolean"
+                  },
+                  "backfill_tag_enabled": {
+                    "type": "boolean"
+                  },
+                  "tag_log_keyword": {
+                    "type": "string"
+                  },
+                  "api_access_log_level": {
+                    "type": "string"
+                  },
+                  "api_access_log_retain_days": {
+                    "type": "integer"
+                  },
+                  "api_access_log_cleanup_enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新后的平台级设置",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stale_tag_cleanup_enabled": {
+                      "type": "boolean"
+                    },
+                    "backfill_tag_enabled": {
+                      "type": "boolean"
+                    },
+                    "tag_log_keyword": {
+                      "type": "string"
+                    },
+                    "api_access_log_level": {
+                      "type": "string"
+                    },
+                    "api_access_log_retain_days": {
+                      "type": "integer"
+                    },
+                    "api_access_log_cleanup_enabled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "无权限"
+          }
+        }
+      }
+    },
+    "/api/admin/platform_connections": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "查询平台连接配置",
+        "description": "六平台与镜像仓库连接（URL、账号/凭据存在性、Enable CI、仓库类型）的唯一权威在数据库，凭据加密存储且不明文下发；需 ci.platform-config。",
+        "operationId": "adminGetPlatformConnections",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "平台连接配置",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "无权限"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "更新平台连接配置",
+        "description": "仅处理 platforms 数组中显式携带的平台；token/password 留空保持原值，delete=true 删除该行；需 ci.platform-config。",
+        "operationId": "adminUpdatePlatformConnections",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "platforms": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "platform": {
+                          "type": "string",
+                          "example": "gitlab"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "token": {
+                          "type": "string"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "password": {
+                          "type": "string"
+                        },
+                        "ci_enabled": {
+                          "type": "boolean"
+                        },
+                        "delete": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新后的平台连接配置",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "无权限"
+          }
+        }
+      }
+    },
+    "/api/admin/oidc_config": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "查询 OIDC / SSO 配置",
+        "description": "返回 issuer、id_token 有效期与客户端白名单；secret 只回 secret_set 布尔，不明文下发；需 ci.platform-config。",
+        "operationId": "adminGetOidcConfig",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OIDC 配置",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "issuer": {
+                      "type": "string"
+                    },
+                    "issuer_source": {
+                      "type": "string"
+                    },
+                    "id_token_ttl": {
+                      "type": "integer"
+                    },
+                    "id_token_ttl_source": {
+                      "type": "string"
+                    },
+                    "clients": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "client_id": {
+                            "type": "string"
+                          },
+                          "system": {
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "redirect_uri": {
+                            "type": "string"
+                          },
+                          "secret_set": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "无权限"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "更新 OIDC / SSO 配置",
+        "description": "仅处理请求体显式携带的键；clients 数组为要 DB 管理的客户端集合，secret/redirect_uri 留空保持原值，delete=true 删除行；启用的客户端须同时有 secret 与 redirect_uri；需 ci.platform-config。",
+        "operationId": "adminUpdateOidcConfig",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "issuer": {
+                    "type": "string"
+                  },
+                  "id_token_ttl": {
+                    "type": "integer"
+                  },
+                  "clients": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "client_id": {
+                          "type": "string"
+                        },
+                        "secret": {
+                          "type": "string"
+                        },
+                        "redirect_uri": {
+                          "type": "string"
+                        },
+                        "system": {
+                          "type": "string"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "delete": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新后的 OIDC 配置",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "无权限"
+          }
+        }
+      }
+    },
+    "/api/admin/display_timezone": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "查询显示时区",
+        "description": "读取 IANA 显示时区，空字符串表示前端回落 UTC；需 ci.system。",
+        "operationId": "adminGetDisplayTimezone",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "显示时区",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timezone": {
+                      "type": "string",
+                      "example": "Asia/Shanghai"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "无权限"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "保存显示时区",
+        "description": "保存 IANA 时区名称；空字符串恢复默认 UTC；非法时区返回 400；需 ci.system。",
+        "operationId": "adminSaveDisplayTimezone",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "timezone"
+                ],
+                "properties": {
+                  "timezone": {
+                    "type": "string",
+                    "example": "Asia/Shanghai"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "保存成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "无权限"
+          }
+        }
+      }
+    },
+    "/api/admin/writeback_queue": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "查询异步回写队列",
+        "description": "分页查询 Git commit status 异步回写队列，支持 status / git_platform / q 筛选；需 ci.system。",
+        "operationId": "adminWritebackQueueList",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "processing",
+                "failed",
+                "dead"
+              ]
+            }
+          },
+          {
+            "name": "git_platform",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "队列列表与状态计数",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "无权限"
+          }
+        }
+      }
+    },
+    "/api/admin/writeback_queue/{id}/retry": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "重投死信回写任务",
+        "description": "将单条 dead 任务重置为 pending；非 dead 任务返回 409；需 ci.system。",
+        "operationId": "adminWritebackQueueRetry",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "队列任务 ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "重投成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "description": "无权限"
+          },
+          "409": {
+            "description": "任务不是 dead 状态"
           }
         }
       }

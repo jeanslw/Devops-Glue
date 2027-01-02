@@ -1,6 +1,6 @@
 # Devops-Glue API Technical Guide
 
-> This document is intended for developers, operations engineers, and troubleshooting. It covers all business logic, data flows, database table structures, and common issues.   
+> This document is intended for developers, operations engineers, and troubleshooting. It covers all business logic, data flows, database table structures, and common issues.\
 > *Version:v2.11.8 Last updated: 2026-12-04*
 ---
 
@@ -15,7 +15,7 @@
    - [5.2 Health Check](#52-health-check)
    - [5.3 Mapping Management (job_git_map)](#53-mapping-management)
    - [5.4 Dual-Channel Build System](#54-dual-channel-build-system)
-   - [5.5 Scan Sync (scan-sync)](#55-scan-sync)
+   - [5.5 Scan Sync (scan-sync)](#55-scan-sync-scan-sync)
    - [5.6 Commit Status Writeback](#56-commit-status-writeback)
    - [5.7 Security Scan Audit](#57-security-scan-audit)
    - [5.8 Platform Version Management](#58-platform-version-management)
@@ -60,8 +60,8 @@
 ┌─────────────────────────────────────────────────────────────────────┐
 │  Controller Layer                                                   │
 │  ├─ MainController   — Health check / map list / platform discovery │
-│  ├─ BuildController  — Build trigger / Pipeline / Scan / CS         │
-│  ├─ Admin sub-controllers  — backend admin (12 controllers)         │
+│  ├─ Build/*          — Build trigger / Pipeline / Scan / CS         │
+│  ├─ Admin sub-controllers  — backend admin (13 controllers)         │
 │  ├─ GitController    — Branch query                                 │
 │  └─ HarborController — Registry query / Scan                        │
 └─────────────────────────────┬───────────────────────────────────────┘
@@ -94,8 +94,8 @@
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-**Framework:** Slim 4 + PHP-DI 7 + vlucas/phpdotenv 5.6 + GuzzleHTTP 7  
-**Database:** SQLite (default) / MySQL 8.0+ / MariaDB 10.4+  
+**Framework:** Slim 4 + PHP-DI 7 + vlucas/phpdotenv 5.6 + GuzzleHTTP 7
+**Database:** SQLite (default) / MySQL 8.0+ / MariaDB 10.4+
 **PHP Minimum:** 8.1+
 
 ---
@@ -159,7 +159,7 @@ Override rules:
 | `platform_versions` | `ci_platform_versions` table | DB > JSON > defaults |
 | Admin Token | `ci_cache` table (24h TTL) | DB only source |
 | Harbor API version | `ci_cache` table (1h TTL) | Auto-detected and cached |
-| Platform connections (six Jenkins/Git/Harbor platforms) | `ci_platform_connections` table | DB only source (since v2.10.0, no env fallback) |
+| Platform connections (seven Jenkins/Git/Harbor/Registry platforms) | `ci_platform_connections` table | DB only source (since v2.10.0, no env fallback) |
 | OIDC client whitelist | `ci_oauth_clients` table | DB only source (since v2.10.0) |
 | OIDC issuer / id_token TTL | `ci_app_settings` table | DB only source (since v2.10.0; issuer falls back to request-URL derivation when unset) |
 
@@ -178,7 +178,7 @@ Controller / Service → Settings::getXxxConfig()
 Starting with v2.10.0, connection and OIDC configuration move from env into the database:
 
 - **Why**: connection credentials (Jenkins/Git/Harbor tokens, OIDC client secrets) used to live in `config/app.env` — changing them meant editing a file and restarting, and multi-replica deployments had to sync the file on every host. After the move they are maintained on the admin "System Configuration → Platform Management" page: immediate effect, centralized management, and covered by audit and RBAC.
-- **What moved**: the six platform connections (jenkins/gitlab/github/gitee/gitea/harbor) → `ci_platform_connections`; the OIDC client whitelist → `ci_oauth_clients`; the OIDC issuer / id_token TTL → `ci_app_settings`. The application **no longer reads** the corresponding env keys (`*_BASE_URL` / `*_TOKEN` / `JENKINS_*` / `HARBOR_*` / `OIDC_ISSUER`, etc.); the signing private key `OIDC_RSA_PRIVATE_KEY` / `OIDC_KEY_FILE` stays in env / files.
+- **What moved**: the seven platform connections (jenkins/gitlab/github/gitee/gitea/harbor/registry) → `ci_platform_connections`; the OIDC client whitelist → `ci_oauth_clients`; the OIDC issuer / id_token TTL → `ci_app_settings`. The application **no longer reads** the corresponding env keys (`*_BASE_URL` / `*_TOKEN` / `JENKINS_*` / `HARBOR_*` / `OIDC_ISSUER`, etc.); the signing private key `OIDC_RSA_PRIVATE_KEY` / `OIDC_KEY_FILE` stays in env / files.
 - **Encryption**: `token` / `username` / `password` / `secret` are stored encrypted with AES-256-GCM using `DATA_ENC_KEY` (base64-encoded 32 bytes) and decrypted only on read (`Encryptor`, prefix `enc:v1:`).
 
 **Pitfalls and how to handle them:**
@@ -194,7 +194,9 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 
 ## 4. Database Design
 
-### 4.1 Complete Table Definitions
+### 4.1 Main Table Definitions
+
+Current tables: `ci_job_git_map`, `ci_platform_versions`, `ci_pipeline_artifacts`, `ci_custom_builds`, `ci_cache`, `ci_app_settings`, `ci_admin_users`, `ci_user_identities`, `ci_security_checks`, `ci_writeback_queue`, `ci_operation_logs`, `ci_api_access_logs`, `ci_roles`, `ci_permissions`, `ci_role_permissions`, `ci_implied_rules`, `ci_api_tokens`, `ci_build_tag_cache`, `ci_integrated_services`, `ci_oauth_clients`, `ci_platform_connections` (matching `database/mysql_init.sql`).
 
 #### ci_job_git_map (Core Mapping Table)
 
@@ -217,7 +219,7 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 
 | Field | Type | Description |
 |---|---|---|
-| `platform` | TEXT PK | Platform name (gitlab/github/gitee/gitea/harbor) |
+| `platform` | TEXT PK | Platform name (jenkins/gitlab/github/gitee/gitea/harbor/registry) |
 | `version` | TEXT NOT NULL | API version (v4/v3/v5/v1/v2) |
 
 **Note:** Stores only user-customized non-default versions. Query uses three-tier fallback: DB → default → hardcoded.
@@ -233,6 +235,7 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 | `project_key` | TEXT NOT NULL | Project path / job_name (delivery key) |
 | `repository` | TEXT NOT NULL | Harbor repository name (e.g., mycode/app) |
 | `tag` | TEXT NOT NULL | Image tag |
+| `digest` | TEXT | Image digest |
 | `status` | TEXT DEFAULT '' | Scan status (success/failed/pending/unknown) |
 | `source_updated_at` | DATETIME/TEXT | Source event timestamp (for stale-event protection) |
 | `created_at` | DATETIME/TEXT | Creation time |
@@ -241,7 +244,7 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 **Unique key:** `(provider, project_id, pipeline_iid)`
 **Indexes:** `(project_key)`, `(created_at)`
 
-#### cache (Generic KV Cache)
+#### ci_cache (Generic KV Cache)
 
 | Field | Type | Description |
 |---|---|---|
@@ -262,13 +265,13 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 | `value` | TEXT/MEDIUMTEXT | Config value |
 | `updated_at` | DATETIME/TEXT | Update time |
 
-**Existing settings:** `build_mode` (comma-separated set, e.g. jenkins,gitlab_ci,gitea_ci), `custom_push_enabled` (0/1), `oidc_issuer` (OIDC issuer), `oidc_id_token_ttl` (id_token TTL in seconds; DB is the sole authority, default 3600)
+**Existing settings:** `build_mode` (comma-separated set, e.g. jenkins,gitlab_ci,gitea_ci,github_actions), `custom_push_enabled` (independent Custom_Push switch), `oidc_issuer` (OIDC issuer), `oidc_id_token_ttl` (id_token TTL in seconds; DB is the sole authority, default 3600), `stale_tag_cleanup_enabled`, `backfill_tag_enabled`, `tag_log_keyword`, `api_access_log_level`, `api_access_log_retention_days`, `api_access_log_cleanup_enabled`, `display_timezone`
 
 #### ci_platform_connections (Platform Connection Configuration)
 
 | Field | Type | Description |
 |---|---|---|
-| `platform` | TEXT/VARCHAR PK | Platform name (jenkins/gitlab/github/gitee/gitea/harbor) |
+| `platform` | TEXT/VARCHAR PK | Platform name (jenkins/gitlab/github/gitee/gitea/harbor/registry) |
 | `url` | TEXT | Platform base URL |
 | `token` | TEXT | Access token (stored encrypted) |
 | `username` | TEXT | Username (stored encrypted) |
@@ -282,21 +285,28 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 | Field | Type | Description |
 |---|---|---|
 | `client_id` | TEXT/VARCHAR PK | Client ID |
-| `client_secret` | TEXT | Client secret (stored encrypted) |
+| `secret` | TEXT | Client secret (stored encrypted) |
 | `redirect_uri` | TEXT | Authorization callback URL |
 | `system` | TEXT | System label / description |
 | `enabled` | TEXT/INTEGER | Whether enabled |
 | `description` | TEXT | Notes |
 
-**Note:** the production path `resolveClients([])` reads only the DB; `client_secret` is stored encrypted and transparently decrypted on read.
+**Note:** the production path `resolveClients([])` reads only the DB; `secret` is stored encrypted and transparently decrypted on read.
 
 #### ci_admin_users (Admin Accounts)
 
 | Field | Type | Description |
 |---|---|---|
+| `id` | BIGINT AUTO PK | Auto-increment ID |
 | `username` | TEXT UNIQUE | Username |
 | `password_hash` | TEXT NOT NULL | bcrypt hash |
-| `role` | TEXT DEFAULT 'super_admin' | Role name (`super_admin` / `viewer` are built in; custom roles allowed) |
+| `role` | TEXT | Role name (MySQL default `root`, SQLite default `admin`; `super_admin` / `viewer` are built in, custom roles allowed) |
+| `systems` | TEXT | Accessible systems (default `ci,cd`) |
+| `email` | TEXT | Email address |
+| `avatar_url` | TEXT | Avatar URL |
+| `status` | INTEGER | Enabled flag (1=enabled, 0=disabled) |
+| `must_change_password` | INTEGER | Force password change on first login |
+| `created_at` | DATETIME/TEXT | Creation time |
 | `updated_at` | DATETIME/TEXT | Update time |
 
 **Initialization:** `seedAdmin()` creates initial user from `app.env` `ADMIN_USER`/`ADMIN_PASSWORD` when `ci_admin_users` table is empty.
@@ -308,6 +318,8 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 | `id` | INTEGER AUTO PK | Auto-increment ID |
 | `project` | TEXT NOT NULL | Project path |
 | `sha` | TEXT NOT NULL | Commit SHA |
+| `pipeline_id` | TEXT DEFAULT '' | Pipeline ID |
+| `pipeline_key` | TEXT DEFAULT '' | Canonical Pipeline identity |
 | `check_type` | TEXT NOT NULL | Check type (sast/secret-scan/sca/iac-audit/harbor-scan) |
 | `state` | TEXT NOT NULL | Status (success/failed/pending/error) |
 | `context` | TEXT NOT NULL | Check name (commit status context) |
@@ -317,7 +329,7 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 | `writeback_message` | TEXT | Error message when writeback fails |
 | `created_at` | DATETIME/TEXT | Record time |
 
-**Indexes:** `(project, check_type)`, `(sha)`
+**Unique index:** `uniq_security_check (project, sha, check_type, context, pipeline_key)`
 
 #### ci_custom_builds (Custom_Push Build Metadata)
 
@@ -353,10 +365,10 @@ Starting with v2.10.0, connection and OIDC configuration move from env into the 
 
 ### 4.3 Database Backup (Web)
 
-The admin panel's "System Configuration → Data Management → Database" card provides a **Backup Database** button (`super_admin` only), implemented by `src/Service/DataBackupService` (the `bin/` tools are not shipped in the image, so the Web side does not depend on the CLI backup tools).
+The admin panel's "System Configuration → Data Management → Database" card provides a **Backup Database** button (`super_admin` only), implemented by `src/Service/DataBackupService` (sharing backup logic with `cli/backup-db.php`).
 
 - **Driver**: supports sqlite / mysql, exports per the current `DB_DRIVER`.
-- **Output**: when CD is enabled (the shared database has `cd_*` tables), two zips are produced — `devops-glue_<driver>_<datetime>.zip` (app tables) + `devops-cd_<driver>_<datetime>.zip` (`cd_*` tables); when CD is not enabled, only one is produced. Each zip contains a same-named `.sql` pure-data file (`INSERT` statements, no DDL), excluding `ci_cache` / `ci_platform_versions`; backup only, no Web restore (restore / migration still use `bin/backup.php` and `bin/restore.php`).
+- **Output**: when CD is enabled (the shared database has `cd_*` tables), two zips are produced — `devops-glue_<driver>_<datetime>.zip` (app tables) + `devops-cd_<driver>_<datetime>.zip` (`cd_*` tables); when CD is not enabled, only one is produced. Each zip contains a same-named `.sql` pure-data file (`INSERT` statements, no DDL), excluding `ci_cache` / `ci_platform_versions`; backup only, with no Web restore or offline restore script.
 - **Directory resolution** (`backupDir()`): the `BACKUP_DIR` env var takes priority; defaults to `/data/backups` in Docker (the compose volume maps host `./data/backups`); falls back to the repo-root `backups/` when not in Docker and unset (same as the CLI default). The directory is auto-created and rolls over the latest 10 files per driver prefix.
 - **Endpoint & audit**: `POST /api/admin/backup` (super_admin gated), records a `backup_database` entry in the operation log on success.
 - **Privileges required**: same as 4.4 — the MySQL account must hold database-level (or global) `SELECT`/`ALL` on the shared database, otherwise `cd_*` tables are silently skipped (a pre-backup self-check logs a WARN).
@@ -369,9 +381,8 @@ The admin panel's "System Configuration → Data Management → Database" card p
 - **Output**: same as the Web side (reuses `DataBackupService`, "same logic") — when CD is enabled it produces `devops-glue_<driver>_<datetime>.zip` (mode=app, app tables) + `devops-cd_<driver>_<datetime>.zip` (mode=cd, `cd_*` tables; written only when `cd_*` tables exist); when CD is not enabled, only one zip is produced. Each zip contains a same-named `.sql` pure-data file; each prefix rolls over the latest 10 files. Both still unconditionally exclude `ci_cache` (session tokens are ephemeral credentials) and `ci_platform_versions` (derived cache).
 - **Base tables only**: the enumeration filters `table_type='BASE TABLE'`, so views are never exported as tables — otherwise a fake `INSERT` against the view would be generated and restore would inevitably fail.
 - **Privileges required**: `information_schema.tables` only returns tables the current account has some privilege on. The account must hold database-level (or global) `SELECT`/`ALL` on the shared database, otherwise `cd_*` tables are silently skipped — a pre-backup self-check logs a WARN for this (see `DataBackupService::mysqlVisibilityWarning()`). The Docker default `devops` account already gets database-level `ALL` at first init; bare-metal users must run `GRANT ALL PRIVILEGES ON devops_glue.* TO '<account>';` themselves.
-- **Restore**: `php bin/restore.php <devops-glue_*.zip> --yes` restores the CI app tables; `php bin/restore.php <devops-cd_*.zip> --yes --cd` restores the CD tables (both `.zip` and `.sql` inputs are supported). The file's META mode is validated, so a CI backup cannot be used for a CD restore and vice versa.
 
-> Note: `cli/backup-lib.php` is the shared backup/restore library (used by `bin/backup.php`, `bin/restore.php`, `cli/backup-db.php`), shipped in the image; the offline tools under `bin/` are not shipped but require this library.
+> Note: `cli/backup-lib.php` is the shared backup library used by `cli/backup-db.php` and shipped in the image; no offline restore script is provided in this version.
 
 ### 4.5 Sync Schema (Web Button / CLI)
 
@@ -394,7 +405,7 @@ The **🔧 Sync Schema** button on the "Data Management → 🗄️ Database" ca
 ## 5. Core Business Logic
 
 ### 5.1 Liveness / Readiness Probe
-**Route:** `GET /healthz`  
+**Route:** `GET /healthz`
 **Controller:** `HealthzController::__invoke()`
 
 Unauthenticated external probe for Uptime Kuma / cloud LB / container orchestration. It only does a DB probe, an applied-version read and a schema-alignment check — it does not probe Jenkins/Git/Harbor and returns in milliseconds.
@@ -418,8 +429,8 @@ Unauthenticated external probe for Uptime Kuma / cloud LB / container orchestrat
 {
   "status": "ok",
   "db": true,
-  "app_version": "2.9.0",
-  "schema_version": "2.9.0",
+  "app_version": "2.11.8",
+  "schema_version": "2.11.8",
   "seed_version": null,
   "schema_current": true,
   "schema_ahead": false,
@@ -485,7 +496,7 @@ Unauthenticated external probe for Uptime Kuma / cloud LB / container orchestrat
   "checks": { "jenkins": true, "jenkins_version": "2.555.3", "git": [...], "harbor": true, "harbor_components": {...} },
   "stats": { "total_maps": 4, "active_maps": 4, "git_platforms": 2, "harbor_repos": 4 },
   "build_mode": "jenkins,gitlab_ci,gitea_ci", "build_modes": ["jenkins","gitlab_ci","gitea_ci"], "build_mode_source": "database",
-  "db_driver": "mysql", "app_version": "2.9.0", "app_env": "production",
+  "db_driver": "mysql", "app_version": "2.11.8", "app_env": "production",
   "time": "2026-07-25 12:00:00"
 }
 ```
@@ -500,8 +511,8 @@ Performs no external probing; returns the stats cards + system info + Custom_Pus
 ---
 
 ### 5.3 Mapping Management
-**Core table:** `ci_job_git_map`  
-**Admin endpoints:** `/api/admin/job_git_map` (GET/POST/PUT/DELETE)  
+**Core table:** `ci_job_git_map`
+**Admin endpoints:** `/api/admin/job_git_map` (GET/POST/PUT/DELETE)
 **Authenticated endpoint:** `/api/main/map/list` (grouped by Git repository, requires Token)
 
 #### 5.3.1 Data Writing
@@ -564,7 +575,7 @@ interface BuildProviderInterface {
 #### 5.4.3 Trigger Build
 **Route:** `GET/POST /api/build/{path}/trigger`
 
-Parameter merge priority: POST body root-level > POST body `variables` nested > Query String  
+Parameter merge priority: POST body root-level > POST body `variables` nested > Query String
 If only `ref` is present without other parameters, auto-convert to `{branches: ref}`.
 
 #### 5.4.4 Pipeline List
@@ -587,7 +598,7 @@ If only `ref` is present without other parameters, auto-convert to `{branches: r
 ---
 
 ### 5.5 Scan Sync (scan-sync)
-**Route:** `POST /api/build/{path}/scan-sync`  
+**Route:** `POST /api/build/{path}/scan-sync`
 **Method:** `BuildController::scanSync()`
 
 **Positioning:** `scan-sync` is the legacy Harbor entry. It shares the write-back implementation (`RegistrySyncService`) with `registry-sync` and differs only in that it also reads the Harbor scan report. Scanning capability is supplied by the registry: Harbor supports it, `registry:2` does not — use `registry-sync` for a `registry:2` connection.
@@ -629,7 +640,7 @@ If only `ref` is present without other parameters, auto-convert to `{branches: r
 ---
 
 ### 5.6 Commit Status Writeback
-**Route:** `POST /api/build/{path}/commit-status`  
+**Route:** `POST /api/build/{path}/commit-status`
 **Method:** `BuildController::commitStatus()`
 
 **Use case:** Any security scan step in CI pipeline, such as Gitleaks secret scanning, Trivy/Snyk dependency vulnerabilities, SonarQube SAST.
@@ -670,7 +681,7 @@ If only `ref` is present without other parameters, auto-convert to `{branches: r
    ├─ GitHub:  POST /repos/{owner}/{repo}/statuses/{sha}
    ├─ Gitee:   POST /api/v5/repos/{owner}/{repo}/statuses/{sha}
    └─ Gitea:   POST /api/v1/repos/{owner}/{repo}/statuses/{sha}
-6. Worker writes ci_security_checks audit (UPSERT, unique by project+sha+check_type),
+6. Worker writes ci_security_checks audit (UPSERT, unique by project+sha+check_type+context+pipeline_key),
    then deletes the queue job; failures retry with backoff (30s→1h, max 5) then dead
 7. Final Git status usually visible within seconds (≤10s interval + one HTTP call)
 ```
@@ -686,7 +697,7 @@ If only `ref` is present without other parameters, auto-convert to `{branches: r
 ---
 
 ### 5.7 Security Scan Audit
-**Route:** `GET /api/admin/security_checks?project=&check_type=&state=&writeback=&page=1&per_page=20`  
+**Route:** `GET /api/admin/security_checks?project=&check_type=&state=&writeback=&page=1&per_page=20`
 **Method:** `LogController::securityChecksList()`
 
 **Data source:** `ci_security_checks` table (written by commit-status and scan-sync)
@@ -725,7 +736,7 @@ Async write-back uses two tables with separate responsibilities. Understanding t
 |---|---|---|
 | Role | **To-do state machine**: write-backs not yet finished | **Attempt-result history**: a fact for every write-back attempt |
 | Written by | `POST /commit-status` enqueues; worker updates status | **Worker only**, after calling the Git Provider |
-| Lifecycle | Deleted on success; kept for retry on failure | Permanent (UPSERT by project+sha+check_type+context) |
+| Lifecycle | Deleted on success; kept for retry on failure | Permanent (UPSERT by project+sha+check_type+context+pipeline_key) |
 | Result field | `status` = pending / processing / failed / dead | `writeback_status` = success / failed / skipped / empty |
 | Meaning of "failed" | This job **has not given up**, waiting for backoff retry | **One** Git API call failed (historical fact) |
 | UI | Data Management → Write-back Queue | Security Audit |
@@ -751,7 +762,7 @@ Async write-back uses two tables with separate responsibilities. Understanding t
 ---
 
 ### 5.8 Platform Version Management
-**Route:** `GET/PUT /api/admin/platform_versions`  
+**Route:** `GET/PUT /api/admin/platform_versions`
 **Method:** `VersionController::platformVersionsList()` / `platformVersionsUpdate()`
 
 **Read Priority (three-tier fallback):**
@@ -764,14 +775,14 @@ Async write-back uses two tables with separate responsibilities. Understanding t
 ---
 
 ### 5.9 Build Mode Switching
-**Route:** `GET /api/admin/build_mode` + `PUT /api/admin/build_mode`  
+**Route:** `GET /api/admin/build_mode` + `PUT /api/admin/build_mode`
 **Method:** `ConfigController::getBuildMode()` / `updateBuildMode()`
 
 **Storage:** `ci_app_settings` table
 - key=`build_mode`, value = comma-separated set of {jenkins, gitlab_ci, gitea_ci, github_actions} (controls pull-based CI)
 - key=`custom_push_enabled`, value ∈ {0,1} (independent boolean switch, controls push-based CI)
 
-> **Orthogonal Design:** `build_mode` (the enabled pull-CI set, e.g. jenkins/gitlab_ci/gitea_ci/github_actions) only controls the pull-based CI channel; `custom_push_enabled` is an independent boolean switch. The two are not mutually exclusive and can be enabled simultaneously. The `build_mode` UI renders checkboxes for configured CIs (plus a Select All); `custom_push_enabled` is a separate checkbox. See also [§5.10](#510-custom_push-ci-mode).
+> **Orthogonal Design:** `build_mode` (the enabled pull-CI set, e.g. jenkins/gitlab_ci/gitea_ci/github_actions) only controls the pull-based CI channel; `custom_push_enabled` is an independent boolean switch. The two are not mutually exclusive and can be enabled simultaneously. The `build_mode` UI renders checkboxes for configured CIs (plus a Select All); `custom_push_enabled` is a separate checkbox. See also [§5.10](#510-authentication--authorization).
 
 **Read Logic (AppSettingRepository::getBuildModes()):**
 ```
@@ -799,7 +810,7 @@ Async write-back uses two tables with separate responsibilities. Understanding t
 
 ### 5.10 Authentication & Authorization
 #### 5.10.1 Login
-**Route:** `POST /api/admin/login`  
+**Route:** `POST /api/admin/login`
 **Method:** `AuthController::login()`
 
 **Verification Priority:**
@@ -869,25 +880,24 @@ The system uses a role-based access control (RBAC) model with **all tables store
 
 | Category | Count | Keys |
 |---|---|---|
-| CI | 24 | `ci.manage`; users: `ci.users.manage`/`list`/`password`/`manage_admin`; permissions: `ci.permissions.manage`/`list`/`register`/`rules`; `ci.mapping.edit`, `ci.platform.edit`, `ci.mode.edit`, `ci.discover`, `ci.trigger`; build records: `ci.build-records`/`pull`/`push`; logs: `ci.logs`/`operation-logs`/`deploy-logs`/`api-logs`; settings: `ci.settings`/`platform-config`/`system` |
-| CD Level-1 menus | 9 | `cd.build-manage`, `cd.deploy-manage`, `cd.server-manage`, `cd.webshell`, `cd.deploy-record`, `cd.image-registry`, `cd.resource-monitor`, `cd.notification-manage`, `cd.approval-center` |
+| CI | 25 | `ci.manage`; users: `ci.users.manage`/`list`/`password`/`manage_admin`; permissions: `ci.permissions.manage`/`list`/`register`/`rules`; `ci.mapping.edit`, `ci.platform.edit`, `ci.mode.edit`, `ci.discover`, `ci.trigger`; build records: `ci.build-records`/`pull`/`push`; logs: `ci.logs`/`operation-logs`/`deploy-logs`/`api-logs`; settings: `ci.settings`/`system-setup`/`platform-config`/`system` |
+| CD Level-1 menus | 9 | `cd.build`, `cd.deploy`, `cd.server`, `cd.webshell`, `cd.history`, `cd.registry`, `cd.monitor`, `cd.notification`, `cd.approval-center` |
 | CD Level-2 submenus | 10 | `cd.deploy.single`/`docker`/`k8s`/`approve`, `cd.monitor.app`/`system`/`custom`/`alert`, `cd.bot` (Bot Config), `cd.webhook` (WebHook Config) |
+| Total | 44 | 25 CI + 19 CD permissions; 26 built-in implied rules; `ci.system-setup` implies only `ci.settings` and is super-admin only |
 
 > **Permission key naming convention**
-> - Level-1 menus: `{module}.{menu-name}` (hyphens, e.g. `cd.build-manage`)
+> - Level-1 menus: `{module}.{menu-name}` (e.g. `cd.build`, `ci.settings`)
 > - Level-2 menus: `{module}.{group}.{menu-name}` (underscores/hyphens mixed, e.g. `cd.deploy.single`)
 > - Regex validation: `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_-]*)+$`
 
-**Implied rules (correct direction):**
-- Only **child → parent** direction is allowed (tick a level-2 menu → its level-1 menu is automatically visible)
-  - `cd.deploy.*` → `cd.deploy-manage`
-  - `cd.monitor.*` → `cd.resource-monitor`
-  - `cd.bot` / `cd.webhook` → `cd.notification-manage`
-- ❌ **Never** add parent → child direction (this causes a reverse-dependency bug: "cannot revoke child permissions while parent menu is kept")
-- One special rule: `cd.build-manage` → `ci.trigger` (Build Mgmt implies Trigger Build)
+**Implied rules (current rules):**
+- Parent/child hierarchy: selecting a top-level menu checks all its sub-menus; selecting a sub-menu checks its top-level menu; unticking a parent unticks its children, and unticking a child reclaims parent and implied permissions no longer needed.
+- Child → parent implications (the bulk of the 26 built-in rules): `cd.deploy.*` → `cd.deploy`, `cd.monitor.*` → `cd.monitor`, `cd.bot` / `cd.webhook` → `cd.notification`, `cd.deploy.approve` → `cd.approval-center`, `ci.platform-config` / `ci.system` / `ci.system-setup` → `ci.settings`, plus user, permission, build-record and log sub-permissions → their parent menus.
+- Special parent → child rules: `cd.build` → `ci.trigger` (Build Management implies Trigger Build) and `ci.mapping.edit` → `ci.build-records.pull` (Edit Mapping implies Pull Records).
+- Retired implied rules (~~`ci.system-setup → ci.platform-config`~~, ~~`ci.system-setup → ci.system`~~) are removed during seed sync via `OBSOLETE_IMPLIED_RULES`.
 
 **Database seeding & fallback:**
-- On first boot and whenever built-in permissions, implied rules, or default role definitions change, built-in seeds are merged into DB, adding new entries without revoking existing grants
+- On first boot and whenever built-in permissions, implied rules, or default role definitions change, built-in seeds are merged into DB, adding new entries, revoking retired grants and removing obsolete implied rules
 - **All read paths go through DB** (permission list, implied-relation expansion, role permissions); only when DB is broken do we fall back to the PHP constants (avoid hard failures)
 - Dynamically-registered permissions (via admin UI) go into DB the same way; built-in keys (in `DEFAULT_PERMISSIONS`) are protected and cannot be deleted
 - When CD adds a new menu permission:
@@ -918,6 +928,12 @@ The system uses a role-based access control (RBAC) model with **all tables store
 | GET | `/api/admin/api_tokens` | List tokens (no plaintext) | super_admin |
 | POST | `/api/admin/api_tokens` | Create a token (returns one-time plaintext) | super_admin |
 | POST | `/api/admin/api_tokens/{id}/revoke` | Revoke a token (soft delete, disable and keep the record) | super_admin |
+| GET/PUT | `/api/admin/platform_connections` | Token | Platform connection config (requires `ci.platform-config`) |
+| GET/PUT | `/api/admin/oidc_config` | Token | OIDC / SSO config (requires `ci.platform-config`) |
+| GET/POST | `/api/admin/display_timezone` | Token | Read / save display timezone; requires `ci.system` |
+| GET | `/api/admin/writeback_queue` | Token | List the async Git commit status write-back queue; requires `ci.build-records.pull` |
+| POST | `/api/admin/writeback_queue/{id}/retry` | Token | Retry one write-back queue item; requires `ci.build-records.pull` |
+| PUT | `/api/admin/api_tokens/{id}/scopes` | Token | Edit a token's scope set (super_admin only) |
 | DELETE | `/api/admin/api_tokens/{id}` | Delete a token (hard delete) | super_admin |
 
 > API tokens are sent via the standard `Authorization: Bearer <token>` header, independent of RBAC, and carry scopes directly; `/api/admin/*` admin endpoints are always fail-closed (403) for API tokens. See [API_Reference.md](API_Reference.md), "API Token Management".
@@ -1111,7 +1127,7 @@ Next API call:
 
 | Symptom | Possible Cause | Diagnosis |
 |---|---|---|
-| Jenkins health check returns false | Jenkins connection URL not reachable ("Platform Connections" page), or Jenkins itself answers 5xx (internal failure) | `curl -i <jenkins-url>/api/json` and read the status code: 5xx counts as unreachable, 4xx (e.g. missing permission) still counts as reachable |
+| Jenkins health check returns false | Jenkins connection URL not reachable ("System Configuration → Platform Management" page), or Jenkins itself answers 5xx (internal failure) | `curl -i <jenkins-url>/api/json` and read the status code: 5xx counts as unreachable, 4xx (e.g. missing permission) still counts as reachable |
 | Git platform reachable=false | Wrong platform URL or network issue | `curl -I <git-platform-url>` |
 | Harbor check failed | Harbor service not running or wrong URL | Test `/api/v2.0/projects` etc. individually |
 | Harbor scan HTTP 503 | Harbor scanner not configured | Check scanner in Harbor admin panel |
@@ -1161,8 +1177,10 @@ Next API call:
 # issuer / id_token_ttl / client whitelist (OIDC_ISSUER / OIDC_ID_TOKEN_TTL / *_OIDC_* / CD_OIDC_*) are moved
 # into the DB (ci_platform_connections / ci_app_settings / ci_oauth_clients) and are no longer read from env;
 # migrate old env values once with cli/migrate-platform-connections.php / cli/migrate-oidc.php, and edit them
-# on the admin "Platform Connections" / "OIDC / SSO Config" pages.
+# on the admin "System Configuration → Platform Management" page (Platform Connections and OIDC / SSO Config cards).
 
+CUSTOM_PUSH_LOG_ALLOWED_HOSTS=logs.example.com,ci.example.com   # required allowlist for custom_push log proxy hosts
+API_ERROR_MESSAGE_COMPAT=false   # include the plain-text message compatibility field in error responses
 BUILD_MODE=jenkins,gitlab_ci,gitea_ci   # enabled CI sources, comma-separated (initial seed value)
 DEFAULT_GIT_PLATFORM=gitlab        # Fallback platform when a URL cannot be recognized
 
@@ -1260,7 +1278,7 @@ This table lists the primary routes, not the exhaustive registry; see `config/ro
 | PUT | `/api/admin/platform_config` | Token | Update per-platform tag / API call log settings (only keys explicitly provided) |
 | POST | `/api/admin/tag_cleanup` | Token | Manually trigger the expired-tag cleanup cron |
 | POST | `/api/admin/tag_backfill` | Token | Manually trigger the historical-tag backfill cron |
-| GET | `/api/admin/data_config` | Token | System info (version/env/DB driver/Custom_Push) |
+| GET | `/api/admin/data_config` | Token | Database schema status (driver / schema version / is_current / migration mode / PHP version / table consistency; requires `ci.system`) |
 | POST | `/api/admin/migrate` | Token | Manually sync the schema (missing tables + columns + indexes + seed; answers 409 pointing at the CLI when the account lacks DDL privileges; super_admin only) |
 | POST | `/api/admin/backup` | Token | Manually run a database backup (super_admin only) |
 | GET | `/api/admin/backups` | Token | List database backup files (super_admin only) |
@@ -1299,6 +1317,10 @@ This table lists the primary routes, not the exhaustive registry; see `config/ro
 | GET/POST | `/api/harbor/{project}/repositories/{repo}/tags` | Token | Tag list |
 | POST | `/api/harbor/{project}/repositories/{repo}/tags/{tag}/scan` | Token | Trigger scan |
 | GET | `/api/harbor/{project}/repositories/{repo}/tags/{tag}/scan` | Token | Scan report |
+| **Registry** (dispatched by global registry type; registry.read scope) | | | |
+| GET/POST | `/api/registry/projects` | Token | Project list (aggregated from _catalog on registry:2) |
+| GET/POST | `/api/registry/{project}/repositories` | Token | Repository list |
+| GET/POST | `/api/registry/{project}/repositories/{repository}/tags` | Token | Tag detail list (digest / size_bytes resolved from manifests; supports the pagination envelope) |
 | **RBAC** (API token + rbac.user.write scope only) | | | |
 | POST | `/api/rbac/users` | API Token | Create CD service account |
 | PUT | `/api/rbac/users/{username}` | API Token | Update CD service account |
