@@ -750,7 +750,7 @@
                             <input type="password" id="new-pass2" required data-i18n-placeholder="form.placeholder_confirm_password" placeholder="再输入一次" minlength="8">
                         </div>
                         <button type="submit" class="btn btn-save">💾 <span data-i18n="auth.update_password">更新密码</span></button>
-                        <span id="pwd-msg" style="margin-left:12px;font-size:13px;"></span>
+                        <span id="self-pwd-msg" style="margin-left:12px;font-size:13px;"></span>
                     </form>
                 </div>
             </div>
@@ -1397,8 +1397,8 @@
                     <h4 data-i18n="sys.panel_database">🗄️ 数据库</h4>
                     <div class="sys-actions">
                         <button id="sys-tables-toggle" class="btn btn-pri" onclick="toggleSysTables()" data-i18n="sys.tables_toggle">📋 数据表</button>
-                        <button id="sys-migrate-btn" class="btn btn-pri" onclick="doMigrate()" data-i18n="sys.migrate_btn">🔧 同步库结构</button>
-                        <button id="sys-backup-btn" class="btn btn-pri" onclick="doBackup()" data-i18n="sys.backup_btn">💾 备份数据库</button>
+                        <button id="sys-migrate-btn" class="btn btn-pri" style="display:none;" onclick="doMigrate()" data-i18n="sys.migrate_btn">🔧 同步库结构</button>
+                        <button id="sys-backup-btn" class="btn btn-pri" style="display:none;" onclick="doBackup()" data-i18n="sys.backup_btn">💾 备份数据库</button>
                         <span id="sys-migrate-status" class="mode-save-status"></span>
                         <span id="sys-backup-status" class="mode-save-status"></span>
                     </div>

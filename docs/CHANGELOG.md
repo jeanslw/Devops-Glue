@@ -7,9 +7,11 @@
   - Added translation entries for build, registry, platform connection, OIDC and backup error scenarios.
   - Added API_ERROR_MESSAGE_COMPAT to restore the plain-text message field for unmigrated clients; it is disabled by default.
   - Admin system settings are split into three menus: Platform Management, System Setup and Data Management; a new System Setup page permission implies both Platform Management and Data Management permissions.
-  - Role permission selection cascades in both directions between parent and child menus and recursively follows implied permission targets; unticking removes only permissions no longer implied by other selected permissions.
-  - Selecting a permission in the role form now checks implied permissions only, without also checking their sub-permissions.
+  - Role permissions: selecting a top-level menu checks all its sub-menus, selecting a sub-menu checks its top-level menu, unticking a top-level menu unticks its sub-menus, and unticking a sub-menu removes only that permission.
+  - Selecting a permission in the role form checks implied permissions and their parent menus only, without checking other sub-permissions of those menus.
   - The monitoring page now shows API Unreachable when the Jenkins or integration service probe fails, matching other probe failures.
+  - The change-password page now shows its status messages next to the password form instead of writing them into a hidden dialog.
+  - On the Data Management page, the migrate and backup buttons and timezone save keep working when the system info request fails.
   - Startup detects changes to builtin permission, role and role-description definitions and fills missing entries into the database.
   - The combined deployment compose declares the CD data volume and log rotation settings, so the CD log directory is writable and container log size is bounded.
 - **Fixed**

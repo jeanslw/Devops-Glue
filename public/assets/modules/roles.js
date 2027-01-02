@@ -62,19 +62,55 @@ function setPermChecked(rootContainer, key, checked) {
     if (label) label.classList.toggle('checked', checked);
 }
 
-function cascadeTreeCheck(sourceKey, checked, rootContainer, visited) {
-    const seen = visited || new Set();
-    if (seen.has(sourceKey)) return;
-    seen.add(sourceKey);
-    if (checked && PERM_PARENT_MAP[sourceKey]) {
-        setPermChecked(rootContainer, PERM_PARENT_MAP[sourceKey], true);
+function collectDescendants(key, childrenMap) {
+    const out = [];
+    const queue = (childrenMap[key] || []).slice();
+    while (queue.length) {
+        const cur = queue.shift();
+        if (out.indexOf(cur) >= 0) continue;
+        out.push(cur);
+        (childrenMap[cur] || []).forEach(function(child) { queue.push(child); });
     }
-    (PERM_CHILDREN_MAP[sourceKey] || []).forEach(function(childKey) {
-        setPermChecked(rootContainer, childKey, checked);
-        cascadeTreeCheck(childKey, checked, rootContainer, seen);
-    });
+    return out;
 }
 
+function collectAncestors(key, parentMap) {
+    const out = [];
+    let cur = parentMap[key];
+    while (cur && out.indexOf(cur) < 0) {
+        out.push(cur);
+        cur = parentMap[cur];
+    }
+    return out;
+}
+
+/**
+ * 计算勾选或取消某权限后的选中状态变化。
+ * 勾选：自身、全部下级、全部上级、隐含权限及其上级置为选中；取消：自身与全部下级置为取消。
+ */
+export function computePermCascade(sourceKey, checked, parentMap, childrenMap, implied) {
+    const changes = new Map();
+    if (!checked) {
+        changes.set(sourceKey, false);
+        collectDescendants(sourceKey, childrenMap).forEach(function(key) { changes.set(key, false); });
+        return changes;
+    }
+    changes.set(sourceKey, true);
+    collectDescendants(sourceKey, childrenMap).forEach(function(key) { changes.set(key, true); });
+    collectAncestors(sourceKey, parentMap).forEach(function(key) { changes.set(key, true); });
+    expandImpliedKeys([sourceKey], implied).forEach(function(key) {
+        if (key === sourceKey) return;
+        changes.set(key, true);
+        collectAncestors(key, parentMap).forEach(function(parentKey) {
+            if (!changes.has(parentKey)) changes.set(parentKey, true);
+        });
+    });
+    return changes;
+}
+
+/**
+ * 展开权限隐含闭包：返回起始键与全部可传递到达的隐含目标。
+ */
 export function expandImpliedKeys(keys, implied) {
     const seen = new Set();
     const queue = Array.from(keys);
@@ -89,40 +125,9 @@ export function expandImpliedKeys(keys, implied) {
     return seen;
 }
 
-function cascadeImpliedUncheck(sourceKey, rootContainer) {
-    const closure = expandImpliedKeys([sourceKey], IMPLIED_PERMISSIONS);
-    closure.delete(sourceKey);
-    if (closure.size === 0) return;
-    const stillImplied = new Set();
-    rootContainer.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
-        if (!cb.checked || closure.has(cb.value)) return;
-        expandImpliedKeys([cb.value], IMPLIED_PERMISSIONS).forEach(function(key) {
-            stillImplied.add(key);
-        });
-    });
-    closure.forEach(function(key) {
-        if (!stillImplied.has(key)) setPermChecked(rootContainer, key, false);
-    });
-}
-
-function isImpliedByChecked(sourceKey, rootContainer) {
-    let required = false;
-    rootContainer.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
-        if (required || !cb.checked || cb.value === sourceKey) return;
-        if (expandImpliedKeys([cb.value], IMPLIED_PERMISSIONS).has(sourceKey)) required = true;
-    });
-    return required;
-}
-
 function cascadeCheck(sourceKey, checked, rootContainer) {
-    cascadeTreeCheck(sourceKey, checked, rootContainer);
-    if (!checked) {
-        cascadeImpliedUncheck(sourceKey, rootContainer);
-        if (isImpliedByChecked(sourceKey, rootContainer)) setPermChecked(rootContainer, sourceKey, true);
-        return;
-    }
-    expandImpliedKeys([sourceKey], IMPLIED_PERMISSIONS).forEach(function(key) {
-        if (key !== sourceKey) setPermChecked(rootContainer, key, true);
+    computePermCascade(sourceKey, checked, PERM_PARENT_MAP, PERM_CHILDREN_MAP, IMPLIED_PERMISSIONS).forEach(function(value, key) {
+        setPermChecked(rootContainer, key, value);
     });
 }
 

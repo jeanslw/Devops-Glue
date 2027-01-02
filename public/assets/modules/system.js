@@ -20,11 +20,22 @@ export async function loadSystemInfo() {
     const body = document.getElementById('sys-body');
     loading.style.display = '';
     body.style.display = 'none';
+    const btn = document.getElementById('sys-migrate-btn');
+    if (btn) btn.style.display = (getRole() === 'super_admin') ? '' : 'none';
+    const bbtn = document.getElementById('sys-backup-btn');
+    if (bbtn) bbtn.style.display = (getRole() === 'super_admin') ? '' : 'none';
+    const tzSave = document.getElementById('sys-tz-save');
+    if (tzSave) tzSave.onclick = saveDisplayTimezone;
     try {
         const res = await fetch('/api/admin/system_info', { headers: authHeaders() });
         if (handle401(res)) return;
         const d = await res.json();
-        if (!res.ok) { toast(__.apiError(d) || 'load failed', false); loading.style.display = 'none'; return; }
+        if (!res.ok) {
+            toast(__.apiError(d) || 'load failed', false);
+            loading.style.display = 'none';
+            applyTzToUI(window.DG_TZ || 'UTC');
+            return;
+        }
         document.getElementById('sys-driver').textContent = d.driver || '-';
         document.getElementById('sys-schema-version').textContent = d.schema_version || __.t('sys.none');
         document.getElementById('sys-php-version').textContent = d.php_version || '—';
@@ -93,21 +104,16 @@ export async function loadSystemInfo() {
         });
         const cnt = document.getElementById('sys-tables-count');
         if (cnt) cnt.textContent = '(' + Object.keys(tables).length + ')';
-        const btn = document.getElementById('sys-migrate-btn');
-        if (btn) btn.style.display = (getRole() === 'super_admin') ? '' : 'none';
-        const bbtn = document.getElementById('sys-backup-btn');
-        if (bbtn) bbtn.style.display = (getRole() === 'super_admin') ? '' : 'none';
         if (getRole() === 'super_admin') { loadBackups(); }
         loading.style.display = 'none';
         body.style.display = 'block';
         applyTzToUI(d.display_timezone || 'UTC');
-        const tzSave = document.getElementById('sys-tz-save');
-        if (tzSave) tzSave.onclick = saveDisplayTimezone;
         // 集成服务面板已迁至 API 管理页（Token 列表上方；由 admin.js 的 api-tokens 分支加载）：
         // 本页只负责库结构 / 备份，不再请求集成服务状态。
     } catch(e) {
         toast(__.t('js.network_error') + ': ' + e.message, false);
         loading.style.display = 'none';
+        applyTzToUI(window.DG_TZ || 'UTC');
     }
 }
 
