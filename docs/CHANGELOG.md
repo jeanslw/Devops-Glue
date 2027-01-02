@@ -7,7 +7,7 @@
   - Added translation entries for build, registry, platform connection, OIDC and backup error scenarios.
   - Added API_ERROR_MESSAGE_COMPAT to restore the plain-text message field for unmigrated clients; it is disabled by default.
   - Admin system settings are split into three menus: Platform Management, System Setup and Data Management; a new System Setup page permission implies both Platform Management and Data Management permissions.
-  - Role permissions: selecting a top-level menu checks all its sub-menus, selecting a sub-menu checks its top-level menu, unticking a top-level menu unticks its sub-menus, and unticking a sub-menu removes only that permission; the role form hides the System Setup page permission from non-super-admins.
+  - Role permissions: selecting a top-level menu checks all its sub-menus, selecting a sub-menu checks its top-level menu, unticking a top-level menu unticks its sub-menus, and unticking a sub-menu removes that permission plus any parent and implied permissions no longer needed by other selected permissions; the role form hides the System Setup page permission from non-super-admins.
   - Selecting a permission in the role form checks implied permissions and their parent menus only, without checking other sub-permissions of those menus.
   - The monitoring page now shows API Unreachable when the Jenkins or integration service probe fails, matching other probe failures.
   - The change-password page now shows its status messages next to the password form instead of writing them into a hidden dialog.
@@ -33,6 +33,7 @@
   - OpenAPI documents now describe the translation key and parameters in error responses.
   - Slashes in application logs, operation logs and structured logs are no longer escaped.
   - System info and display timezone settings now live on the System Setup page; stale tag cleanup, build-log tag backfill, image keyword and API access log settings are flat settings rows; Data Management keeps tables, schema sync and backup only.
+  - The OIDC / SSO configuration card on the Platform Management page is expanded by default and can be collapsed from its header.
   - English and Chinese architecture, deployment and user documentation now describe the new admin menus and settings page.
 - **Changed**
   - API error responses no longer include the plain-text `message` field by default; clients must use `i18n_key` and `params`; the matching CD version is 1.6.5.
