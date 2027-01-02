@@ -189,6 +189,31 @@ test('权限勾选规则：父子联动与取消不连带', async () => {
 test('角色表单对非 super_admin 隐藏系统设置页权限', () => {
     const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/roles.js'), 'utf8');
     assert.match(src, /getRole\(\) === 'super_admin' \|\| p\.perm_key !== 'ci\.system-setup'/, '非 super_admin 的角色表单不应列出系统设置页权限');
+    assert.match(src, /export function computeLockedPermKeys/, '应由统一函数计算由不可见权限推导出的锁定项');
+    assert.match(src, /locked \? ' disabled'/, '由不可见权限推导的勾选框应禁用');
+    assert.match(src, /role\.perm_locked_by_super_admin/, '锁定项应显示提示文案');
+});
+
+test('非 super_admin 角色表单锁定系统设置页推导出的父级权限', async () => {
+    globalThis.localStorage = { getItem() { return null; }, setItem() {} };
+    globalThis.sessionStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+    globalThis.document = { addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } };
+    globalThis.window = globalThis;
+    const mod = await import('../../public/assets/modules/roles.js');
+    const parentMap = { 'ci.system-setup': 'ci.settings', 'ci.platform-config': 'ci.settings' };
+    const implied = { 'ci.system-setup': ['ci.settings'], 'ci.platform-config': ['ci.settings'] };
+    const locked = mod.computeLockedPermKeys(
+        ['ci.system-setup', 'ci.settings'], ['ci.system-setup'], parentMap, implied
+    );
+    assert.deepEqual(Array.from(locked).sort(), ['ci.settings'], '角色持有系统设置页权限时其父级权限应锁定');
+    const none = mod.computeLockedPermKeys(
+        ['ci.platform-config', 'ci.settings'], ['ci.system-setup'], parentMap, implied
+    );
+    assert.deepEqual(Array.from(none), [], '角色不含不可见权限时不应锁定任何勾选框');
+    const zh = fs.readFileSync(path.join(ROOT, 'lang/zh_CN/messages.php'), 'utf8');
+    const en = fs.readFileSync(path.join(ROOT, 'lang/en/messages.php'), 'utf8');
+    assert.ok(zh.includes("'role.perm_locked_by_super_admin'"), '中文翻译应包含锁定提示');
+    assert.ok(en.includes("'role.perm_locked_by_super_admin'"), '英文翻译应包含锁定提示');
 });
 
 test('旧 hash #/system-info 映射到数据管理页', () => {

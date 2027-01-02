@@ -186,6 +186,23 @@ export function expandImpliedKeys(keys, implied) {
     return seen;
 }
 
+const HIDDEN_PERM_KEYS = ['ci.system-setup'];
+
+/**
+ * 计算由角色已持有但表单不可见的权限所推导出的权限键集合。
+ */
+export function computeLockedPermKeys(selected, hiddenKeys, parentMap, implied) {
+    const locked = new Set();
+    (selected || []).forEach(function(key) {
+        if ((hiddenKeys || []).indexOf(key) < 0) return;
+        expandImpliedKeys([key], implied).forEach(function(target) {
+            if (target !== key) locked.add(target);
+        });
+        collectAncestors(key, parentMap).forEach(function(parent) { locked.add(parent); });
+    });
+    return locked;
+}
+
 function readCheckedKeys(rootContainer) {
     const keys = new Set();
     rootContainer.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
@@ -208,7 +225,9 @@ function cascadeCheck(sourceKey, checked, rootContainer) {
     rootContainer.querySelectorAll('input[type="checkbox"]').forEach(function(cb) { rendered.add(cb.value); });
     Array.from(result.autoKeys).forEach(function(key) { if (!rendered.has(key)) result.autoKeys.delete(key); });
     rootContainer._permAutoKeys = result.autoKeys;
+    const lockedKeys = rootContainer._permLockedKeys || new Set();
     result.changes.forEach(function(value, key) {
+        if (lockedKeys.has(key)) return;
         setPermChecked(rootContainer, key, value);
     });
 }
@@ -250,8 +269,8 @@ function permTags(allPerms, userPerms) {
 export function togglePermGroup(containerId, btn) {
     const container = document.getElementById(containerId);
     const rootContainer = document.getElementById('perm-groups');
-    const cbs = container.querySelectorAll('input[type="checkbox"]');
-    const allChecked = Array.from(cbs).every(cb => cb.checked);
+    const cbs = container.querySelectorAll('input[type="checkbox"]:not(:disabled)');
+    const allChecked = cbs.length > 0 && Array.from(cbs).every(cb => cb.checked);
     const target = !allChecked;
     cbs.forEach(function(cb) {
         cb.checked = target;
@@ -334,6 +353,19 @@ export async function showRoleForm(id, name, desc, perms) {
     const visiblePerms = allPerms.filter(function(p) {
         return getRole() === 'super_admin' || p.perm_key !== 'ci.system-setup';
     });
+    const lockedKeys = getRole() === 'super_admin'
+        ? new Set()
+        : computeLockedPermKeys(selected, HIDDEN_PERM_KEYS, PERM_PARENT_MAP, IMPLIED_PERMISSIONS);
+    const renderPerm = function(key, extraClass) {
+        const chk = selected.indexOf(key) >= 0;
+        const locked = lockedKeys.has(key);
+        const on = chk || locked;
+        return '<label class="perm-check' + extraClass + (on ? ' checked' : '') + (locked ? ' locked' : '') + '">'
+            + '<input type="checkbox" value="' + esc(key) + '"' + (on ? ' checked' : '') + (locked ? ' disabled' : '') + '>'
+            + esc(permLabel(key))
+            + (locked ? '<span class="perm-lock-hint">' + esc(__.t('role.perm_locked_by_super_admin')) + '</span>' : '')
+            + '</label>';
+    };
     const groups = groupPermissions(visiblePerms);
     const container = document.getElementById('perm-groups');
     let html = '';
@@ -342,20 +374,14 @@ export async function showRoleForm(id, name, desc, perms) {
         html += '<div class="perm-sect-hd"><span>' + esc(g.label) + '</span><a href="javascript:void(0)" onclick="togglePermGroup(\'' + g.id + '-perms\',this)" data-i18n="role.select_all">' + __.t('role.select_all') + '</a></div>';
         html += '<div class="perm-sect-body" id="' + g.id + '-perms">';
         g.perms.forEach(function(key) {
-            const chk = selected.indexOf(key) >= 0;
-            html += '<label class="perm-check' + (chk ? ' checked' : '') + '">'
-                + '<input type="checkbox" value="' + esc(key) + '"' + (chk ? ' checked' : '') + '>'
-                + esc(permLabel(key)) + '</label>';
+            html += renderPerm(key, '');
         });
         g.subGroups.forEach(function(sg) {
             html += '<div class="perm-sub">';
             html += '<div class="perm-sub-hd">▸ ' + esc(sg.label) + '</div>';
             html += '<div class="perm-sub-body">';
             sg.perms.forEach(function(key) {
-                const chk = selected.indexOf(key) >= 0;
-                html += '<label class="perm-check perm-check-sub' + (chk ? ' checked' : '') + '">'
-                    + '<input type="checkbox" value="' + esc(key) + '"' + (chk ? ' checked' : '') + '>'
-                    + esc(permLabel(key)) + '</label>';
+                html += renderPerm(key, ' perm-check-sub');
             });
             html += '</div></div>';
         });
@@ -363,12 +389,14 @@ export async function showRoleForm(id, name, desc, perms) {
     });
     container.innerHTML = html;
     container._permAutoKeys = new Set();
+    container._permLockedKeys = lockedKeys;
 
     container.querySelectorAll('.perm-check').forEach(function(el) {
         el.addEventListener('click', function(e) {
             if (e.target.tagName === 'INPUT') return;
             e.preventDefault();
             const cb = this.querySelector('input');
+            if (!cb || cb.disabled) return;
             cb.checked = !cb.checked;
             this.classList.toggle('checked', cb.checked);
             cascadeCheck(cb.value, cb.checked, container);

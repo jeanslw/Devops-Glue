@@ -322,6 +322,9 @@
         .perm-check:hover { border-color:#667eea; }
         .perm-check.checked { background:#eef2ff; border-color:#6366f1; color:#4f46e5; }
         .perm-check input { display:none; }
+        .perm-check.locked { cursor:not-allowed; opacity:.75; }
+        .perm-check.locked:hover { border-color:#6366f1; }
+        .perm-check .perm-lock-hint { font-size:11px; font-weight:400; color:#6b7280; }
         .perm-check-sub { margin-left:20px; }
         .perm-list { display:flex; gap:4px; flex-wrap:wrap; }
         .perm-tag {
