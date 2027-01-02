@@ -92,11 +92,12 @@ test('system-setup tab 切换时会加载平台配置与系统信息', () => {
     assert.match(line, /loadSystemSetup\(/, '切到系统设置 tab 必须调用 loadSystemSetup');
 });
 
-test('ci.system-setup 权限接入菜单与页面显隐', () => {
+test('ci.system-setup 权限接入菜单显隐', () => {
     const admin = fs.readFileSync(path.join(ROOT, 'public/assets/admin.js'), 'utf8');
     const system = fs.readFileSync(path.join(ROOT, 'public/assets/modules/system.js'), 'utf8');
     assert.match(admin, /hasPermission\('ci\.system-setup'\)/, '菜单显隐需识别 ci.system-setup');
-    assert.match(system, /hasPermission\('ci\.system-setup'\)/, '页面区块显隐需识别 ci.system-setup');
+    assert.doesNotMatch(system, /hasPermission\('ci\.platform-config'\)\s*\|\|\s*setupOk/, '平台配置区块不应由系统设置页权限代为放行');
+    assert.doesNotMatch(system, /hasPermission\('ci\.system'\)\s*\|\|\s*setupOk/, '系统信息区块不应由系统设置页权限代为放行');
 });
 
 test('侧栏系统设置位于数据管理下方', () => {
@@ -141,7 +142,7 @@ test('权限勾选规则：父子联动与取消不连带', async () => {
     const implied = {
         'ci.platform-config': ['ci.settings'],
         'ci.system': ['ci.settings'],
-        'ci.system-setup': ['ci.settings', 'ci.platform-config', 'ci.system'],
+        'ci.system-setup': ['ci.settings'],
         'ci.users.list': ['ci.users.manage'],
         'cd.deploy.single': ['cd.deploy-manage'],
     };
@@ -167,10 +168,11 @@ test('权限勾选规则：父子联动与取消不连带', async () => {
     assert.deepEqual(uncheckedChild.auto, [], '回收后不再有自动选中项');
 
     const checkedSetup = run('ci.system-setup', true);
-    const uncheckedSetup = run('ci.system-setup', false, ['ci.system-setup', 'ci.settings', 'ci.platform-config', 'ci.system'], checkedSetup.auto);
+    assert.deepEqual(checkedSetup.changes, { 'ci.system-setup': true, 'ci.settings': true }, '选择系统设置页只自动选中一级菜单，不连带同组其他子菜单');
+    const uncheckedSetup = run('ci.system-setup', false, ['ci.system-setup', 'ci.settings'], checkedSetup.auto);
     assert.deepEqual(uncheckedSetup.changes, {
-        'ci.system-setup': false, 'ci.settings': false, 'ci.platform-config': false, 'ci.system': false,
-    }, '取消系统设置页应回收其自动带出的隐含权限与父级');
+        'ci.system-setup': false, 'ci.settings': false,
+    }, '取消系统设置页应回收其自动带出的父级');
 
     const checkedSystem = run('ci.system', true);
     const keepParent = run('ci.platform-config', false, ['ci.platform-config', 'ci.system', 'ci.settings'], ['ci.settings']);
@@ -187,6 +189,17 @@ test('权限勾选规则：父子联动与取消不连带', async () => {
 test('角色表单对非 super_admin 隐藏系统设置页权限', () => {
     const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/roles.js'), 'utf8');
     assert.match(src, /getRole\(\) === 'super_admin' \|\| p\.perm_key !== 'ci\.system-setup'/, '非 super_admin 的角色表单不应列出系统设置页权限');
+});
+
+test('旧 hash #/system-info 映射到数据管理页', () => {
+    const router = fs.readFileSync(path.join(ROOT, 'public/assets/core/router.js'), 'utf8');
+    assert.match(router, /name === 'system-info' \? 'data-config'/, '旧地址 system-info 应兼容映射到 data-config');
+});
+
+test('系统设置页权限不连带勾选同组其他子菜单', () => {
+    const cfg = fs.readFileSync(path.join(ROOT, 'config/AppConfig.php'), 'utf8');
+    assert.match(cfg, /PERM_CI_SYSTEM_SETUP\s*=> \[self::PERM_CI_SETTINGS\],/, '系统设置页隐含规则只包含所属一级菜单');
+    assert.doesNotMatch(cfg, /PERM_CI_SYSTEM_SETUP\s*=> \[[^\]]*PERM_CI_PLATFORM_CONFIG/, '系统设置页不应隐含平台管理');
 });
 
 test('OIDC/SSO 配置卡片默认展开', () => {

@@ -6,8 +6,8 @@
   - API error responses now carry a translation key and parameters; clients render messages in the current UI language.
   - Added translation entries for build, registry, platform connection, OIDC and backup error scenarios.
   - Added API_ERROR_MESSAGE_COMPAT to restore the plain-text message field for unmigrated clients; it is disabled by default.
-  - Admin system settings are split into three menus: Platform Management, System Setup and Data Management; a new System Setup page permission implies both Platform Management and Data Management permissions.
-  - Role permissions: selecting a top-level menu checks all its sub-menus, selecting a sub-menu checks its top-level menu, unticking a top-level menu unticks its sub-menus, and unticking a sub-menu removes that permission plus any parent and implied permissions no longer needed by other selected permissions; the role form hides the System Setup page permission from non-super-admins.
+  - Admin system settings are split into three menus: Platform Management, System Setup and Data Management; a new System Setup page permission that implies only its parent menu permission.
+  - Role permissions: selecting a top-level menu checks all its sub-menus, selecting a sub-menu checks its top-level menu, unticking a top-level menu unticks its sub-menus, and unticking a sub-menu removes that permission plus any parent and implied permissions no longer needed by other selected permissions; the role form hides the System Setup page permission from non-super-admins, and updates from them keep existing permissions they cannot manage.
   - Selecting a permission in the role form checks implied permissions and their parent menus only, without checking other sub-permissions of those menus.
   - The monitoring page now shows API Unreachable when the Jenkins or integration service probe fails, matching other probe failures.
   - The change-password page now shows its status messages next to the password form instead of writing them into a hidden dialog.
@@ -38,6 +38,7 @@
 - **Changed**
   - API error responses no longer include the plain-text `message` field by default; clients must use `i18n_key` and `params`; the matching CD version is 1.6.5.
   - The Data Management page id and its API path are renamed from system-info to data-config; page addresses, translation keys and documentation are updated accordingly.
+  - Visiting the old #/system-info address shows the Data Management page.
 
 ## v2.11.7 (2026-12-05)
 

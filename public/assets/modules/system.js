@@ -303,9 +303,8 @@ export async function loadSystemSetup() {
     const settingsRows = document.getElementById('setup-settings-rows');
     const infoSection = document.getElementById('setup-system-info-section');
     const timezoneRow = document.getElementById('setup-timezone-row');
-    const setupOk = hasPermission('ci.system-setup');
-    const platformOk = hasPermission('ci.platform-config') || setupOk;
-    const systemOk = hasPermission('ci.system') || setupOk;
+    const platformOk = hasPermission('ci.platform-config');
+    const systemOk = hasPermission('ci.system');
     if (settingsSection) settingsSection.style.display = (platformOk || systemOk) ? '' : 'none';
     if (settingsSection) settingsSection.classList.toggle('setup-tz-hidden', !systemOk);
     if (settingsRows) settingsRows.style.display = platformOk ? '' : 'none';

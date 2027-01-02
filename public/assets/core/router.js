@@ -35,5 +35,5 @@ export const ROUTES = {
 
 export function resolveTab() {
     const name = (location.hash || '').replace(/^#\//, '');
-    return name || 'monitor';
+    return name === 'system-info' ? 'data-config' : (name || 'monitor');
 }

@@ -49,6 +49,16 @@ class RbacSeeder
             }
         }
 
+        $ruleDel = $pdo->prepare("DELETE FROM " . \App\Config\AppConfig::TABLE_IMPLIED_RULES . " WHERE source_key = ? AND target_key = ?");
+        foreach (\App\Config\AppConfig::OBSOLETE_IMPLIED_RULES as $pair) {
+            try {
+                $ruleDel->execute([$pair[0], $pair[1]]);
+            } catch (\Exception $e) {
+                \App\Helper\Log::error('seedRbac: obsolete implied rule cleanup failed', ['source' => $pair[0], 'target' => $pair[1], 'error' => $e->getMessage()]);
+                $failures[] = ['step' => 'implied_rule_cleanup', 'key' => $pair[0] . '→' . $pair[1], 'error' => $e->getMessage()];
+            }
+        }
+
         $findRoleStmt   = $pdo->prepare("SELECT id FROM " . \App\Config\AppConfig::TABLE_ROLES . " WHERE name = ?");
         $insertRoleStmt = $pdo->prepare("INSERT INTO " . \App\Config\AppConfig::TABLE_ROLES . " (name, description, is_system) VALUES (?, ?, ?)");
         $updateRoleStmt = $pdo->prepare("UPDATE " . \App\Config\AppConfig::TABLE_ROLES . " SET description = ?, is_system = ? WHERE id = ?");

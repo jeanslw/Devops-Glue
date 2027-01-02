@@ -165,6 +165,26 @@ class DatabaseBootstrapTest extends TestCase
         $this->assertFalse($stmt->fetchColumn(), '指纹未变化时不应重跑种子');
     }
 
+    public function testBootstrapRemovesObsoleteBuiltinImpliedRules(): void
+    {
+        Database::init(['driver' => 'sqlite', 'auto_migrate' => true]);
+        $pdo = $this->createMemoryPdo();
+        Database::bootstrap($pdo);
+
+        $ins = $pdo->prepare('INSERT INTO ' . AppConfig::TABLE_IMPLIED_RULES . ' (source_key, target_key) VALUES (?, ?)');
+        foreach (AppConfig::OBSOLETE_IMPLIED_RULES as $pair) {
+            $ins->execute($pair);
+        }
+        $pdo->exec('DELETE FROM ' . AppConfig::TABLE_APP_SETTINGS . ' WHERE setting_key = ' . $pdo->quote(Database::BUILTIN_RBAC_HASH_KEY));
+        $this->reBootstrap($pdo, true);
+
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM ' . AppConfig::TABLE_IMPLIED_RULES . ' WHERE source_key = ? AND target_key = ?');
+        foreach (AppConfig::OBSOLETE_IMPLIED_RULES as $pair) {
+            $stmt->execute($pair);
+            $this->assertSame(0, (int)$stmt->fetchColumn(), '已下线的内置隐含规则应从数据库移除');
+        }
+    }
+
     public function testBootstrapThrowsWhenRbacSeedMissing(): void
     {
         

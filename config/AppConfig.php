@@ -205,7 +205,13 @@ final class AppConfig
         self::PERM_CI_API_LOGS       => [self::PERM_CI_LOGS],
         self::PERM_CI_PLATFORM_CONFIG => [self::PERM_CI_SETTINGS],
         self::PERM_CI_SYSTEM          => [self::PERM_CI_SETTINGS],
-        self::PERM_CI_SYSTEM_SETUP    => [self::PERM_CI_SETTINGS, self::PERM_CI_PLATFORM_CONFIG, self::PERM_CI_SYSTEM],
+        self::PERM_CI_SYSTEM_SETUP    => [self::PERM_CI_SETTINGS],
+    ];
+
+    /** 已下线的内置隐含规则，种子同步时从数据库移除。 */
+    public const OBSOLETE_IMPLIED_RULES = [
+        [self::PERM_CI_SYSTEM_SETUP, self::PERM_CI_PLATFORM_CONFIG],
+        [self::PERM_CI_SYSTEM_SETUP, self::PERM_CI_SYSTEM],
     ];
 
     //默认角色种子数据

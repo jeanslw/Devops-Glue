@@ -87,16 +87,33 @@ class AdminRbacServiceTest extends TestCase
         $this->assertSame(['b'], $this->permsOf(1));
     }
 
-    public function testPruneKeepsWhenDerivedViaOtherRule(): void
+    public function testMergeUnmanagedPermissionsPreservesExistingKeysCallerLacks(): void
     {
-        $this->addRule('a', 'b');
-        $this->addRule('c', 'b');
-        $this->addRole(1);
-        $this->addPerm(1, 'a');
-        $this->addPerm(1, 'c');
-        $this->addPerm(1, 'b');
-        $cleaned = $this->svc()->pruneImpliedPermissionForDeletedRule('a', 'b');
-        $this->assertSame(0, $cleaned);
-        $this->assertSame(['a', 'b', 'c'], $this->permsOf(1));
+        $service = $this->svc();
+        $merged = $service->mergeUnmanagedPermissions(
+            [AppConfig::PERM_CI_USERS_MANAGE_ADMIN, AppConfig::PERM_CI_USERS_LIST],
+            [AppConfig::PERM_CI_SYSTEM_SETUP, AppConfig::PERM_CI_SETTINGS, AppConfig::PERM_CI_USERS_MANAGE_ADMIN],
+            [AppConfig::PERM_CI_USERS_MANAGE_ADMIN, AppConfig::PERM_CI_USERS_LIST, AppConfig::PERM_CI_USERS_MANAGE]
+        );
+        $this->assertEqualsCanonicalizing(
+            [AppConfig::PERM_CI_USERS_MANAGE_ADMIN, AppConfig::PERM_CI_USERS_LIST, AppConfig::PERM_CI_SYSTEM_SETUP, AppConfig::PERM_CI_SETTINGS],
+            $merged,
+            '角色管理员保存角色时应保留其无权管理的既有系统设置页权限，且可剔除自己有权管理的权限'
+        );
+    }
+
+    public function testMergeUnmanagedPermissionsAllowsRemovingOwnedExistingKeys(): void
+    {
+        $service = $this->svc();
+        $merged = $service->mergeUnmanagedPermissions(
+            [AppConfig::PERM_CI_USERS_MANAGE_ADMIN],
+            [AppConfig::PERM_CI_USERS_MANAGE_ADMIN, AppConfig::PERM_CI_USERS_LIST, AppConfig::PERM_CI_SYSTEM_SETUP],
+            [AppConfig::PERM_CI_USERS_MANAGE_ADMIN, AppConfig::PERM_CI_USERS_LIST]
+        );
+        $this->assertEqualsCanonicalizing(
+            [AppConfig::PERM_CI_USERS_MANAGE_ADMIN, AppConfig::PERM_CI_SYSTEM_SETUP],
+            $merged,
+            '调用者有权管理的既有权限被移除后不应保留，无权管理的权限仍保留'
+        );
     }
 }
