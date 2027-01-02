@@ -93,7 +93,7 @@ export async function loadOidcConfig() {
     }
 }
 
-// OIDC 卡片默认折叠，点表头展开/收起（与平台接入状态一致）
+// OIDC 卡片默认展开，点表头折叠/展开
 export function toggleOidcCard(hd) {
     const card = document.getElementById('oidc-card');
     if (!card) return;

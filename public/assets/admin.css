@@ -682,11 +682,11 @@
         .pc-row.open .pc-body { display:flex; }
         .pc-row-hd { cursor:pointer; user-select:none; }
         .pc-caret { width:25px; text-align:center; color:#6b7280; flex-shrink:0; font-size:25px; line-height:1; font-weight:700; }
-        /* OIDC / SSO 卡片默认折叠，点表头展开（与平台接入状态一致） */
+        /* OIDC / SSO 卡片默认展开，点表头折叠/展开 */
         #oidc-card { min-height:0; }
         #oidc-card .mode-card-hd { cursor:pointer; user-select:none; }
-        #oidc-body { display:none; }
-        #oidc-card.open #oidc-body { display:block; }
+        #oidc-body { display:block; }
+        #oidc-card:not(.open) #oidc-body { display:none; }
 
         /* ── 配置模式：CI 流程图（拉取式 / 推送式，含响应式）── */
         #mode-display .mf-badges { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:20px; }

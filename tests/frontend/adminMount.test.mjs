@@ -145,23 +145,63 @@ test('权限勾选规则：父子联动与取消不连带', async () => {
         'ci.users.list': ['ci.users.manage'],
         'cd.deploy.single': ['cd.deploy-manage'],
     };
-    const run = (key, checked) => Object.fromEntries(mod.computePermCascade(key, checked, parentMap, childrenMap, implied));
+    const run = (key, checked, checkedKeys, autoKeys) => {
+        const res = mod.computePermCascade(key, checked, parentMap, childrenMap, implied, checkedKeys || [], autoKeys || []);
+        return { changes: Object.fromEntries(res.changes), auto: Array.from(res.autoKeys).sort() };
+    };
 
-    assert.deepEqual(run('ci.settings', true), {
+    assert.deepEqual(run('ci.settings', true).changes, {
         'ci.settings': true, 'ci.system-setup': true, 'ci.platform-config': true, 'ci.system': true,
     }, '选择一级菜单应自动全选子菜单');
-    assert.deepEqual(run('ci.platform-config', true), { 'ci.platform-config': true, 'ci.settings': true }, '选择子菜单应只自动选中一级菜单，不连带兄弟菜单');
-    assert.deepEqual(run('ci.platform-config', false), { 'ci.platform-config': false }, '取消子菜单只取消自身，不连带其他权限');
-    assert.deepEqual(run('ci.settings', false), {
+    assert.deepEqual(run('ci.platform-config', true).changes, { 'ci.platform-config': true, 'ci.settings': true }, '选择子菜单应只自动选中一级菜单，不连带兄弟菜单');
+    assert.deepEqual(run('ci.platform-config', false).changes, { 'ci.platform-config': false }, '取消子菜单只取消自身，不连带其他权限');
+    assert.deepEqual(run('ci.settings', false).changes, {
         'ci.settings': false, 'ci.system-setup': false, 'ci.platform-config': false, 'ci.system': false,
     }, '取消一级菜单应取消全部子菜单');
-    assert.deepEqual(run('ci.users.list', true), { 'ci.users.list': true, 'ci.users.manage': true }, '隐含规则只带出目标本身');
-    assert.deepEqual(run('cd.deploy.single', true), { 'cd.deploy.single': true, 'cd.deploy-manage': true }, '选择部署子项不连带其他部署方式');
+    assert.deepEqual(run('ci.users.list', true).changes, { 'ci.users.list': true, 'ci.users.manage': true }, '隐含规则只带出目标本身');
+    assert.deepEqual(run('cd.deploy.single', true).changes, { 'cd.deploy.single': true, 'cd.deploy-manage': true }, '选择部署子项不连带其他部署方式');
+
+    const checkedChild = run('ci.platform-config', true);
+    const uncheckedChild = run('ci.platform-config', false, ['ci.platform-config', 'ci.settings'], checkedChild.auto);
+    assert.deepEqual(uncheckedChild.changes, { 'ci.platform-config': false, 'ci.settings': false }, '取消子菜单后应回收自动带上的父级权限');
+    assert.deepEqual(uncheckedChild.auto, [], '回收后不再有自动选中项');
+
+    const checkedSetup = run('ci.system-setup', true);
+    const uncheckedSetup = run('ci.system-setup', false, ['ci.system-setup', 'ci.settings', 'ci.platform-config', 'ci.system'], checkedSetup.auto);
+    assert.deepEqual(uncheckedSetup.changes, {
+        'ci.system-setup': false, 'ci.settings': false, 'ci.platform-config': false, 'ci.system': false,
+    }, '取消系统设置页应回收其自动带出的隐含权限与父级');
+
+    const checkedSystem = run('ci.system', true);
+    const keepParent = run('ci.platform-config', false, ['ci.platform-config', 'ci.system', 'ci.settings'], ['ci.settings']);
+    assert.deepEqual(keepParent.changes, { 'ci.platform-config': false }, '仍有其他子菜单选中时父级应保留');
+
+    const checkedParent = run('ci.settings', true);
+    const uncheckOneChild = run('ci.platform-config', false, ['ci.settings', 'ci.system-setup', 'ci.platform-config', 'ci.system'], checkedParent.auto);
+    assert.deepEqual(uncheckOneChild.changes, { 'ci.platform-config': false }, '取消父级下单个子菜单只移除该子菜单');
+    const uncheckLastChild = run('ci.system', false, ['ci.settings', 'ci.system'], ['ci.system']);
+    assert.deepEqual(uncheckLastChild.changes, { 'ci.system': false, 'ci.settings': false }, '父级下子菜单全部取消后应回收父级权限');
+    assert.ok(checkedSystem.auto.includes('ci.settings'));
 });
 
 test('角色表单对非 super_admin 隐藏系统设置页权限', () => {
     const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/roles.js'), 'utf8');
     assert.match(src, /getRole\(\) === 'super_admin' \|\| p\.perm_key !== 'ci\.system-setup'/, '非 super_admin 的角色表单不应列出系统设置页权限');
+});
+
+test('OIDC/SSO 配置卡片默认展开', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'public/assets/admin.css'), 'utf8');
+    assert.ok(html.includes('<div class="mode-card open" id="oidc-card"'), 'OIDC 卡片应默认带展开类');
+    assert.match(html, /<span class="pc-caret">▾<\/span>\s*<span class="mode-card-title" data-i18n="oidc\.title">/, 'OIDC 默认展开时箭头应朝下');
+    assert.match(css, /#oidc-body \{ display:block; \}/, 'OIDC 内容默认显示');
+    assert.match(css, /#oidc-card:not\(\.open\) #oidc-body \{ display:none; \}/, '折叠态隐藏 OIDC 内容');
+});
+
+test('compose 注释只保留一个 CD 数据卷挂载', () => {
+    const compose = fs.readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8');
+    assert.ok(compose.includes('#      - cd_data:/data'), 'CD 注释应保留数据卷挂载');
+    assert.ok(!compose.includes('config/data:/data'), 'CD 注释不应同时保留旧的目录挂载候选');
 });
 
 test('修改密码提示元素 id 唯一', () => {

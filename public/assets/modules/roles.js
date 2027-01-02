@@ -86,27 +86,87 @@ function collectAncestors(key, parentMap) {
 }
 
 /**
- * 计算勾选或取消某权限后的选中状态变化。
- * 勾选：自身、全部下级、全部上级、隐含权限及其上级置为选中；取消：自身与全部下级置为取消。
+ * 判断权限是否仍被其他已选权限支撑：被下级选中或隐含，或被显式选中的上级全选。
  */
-export function computePermCascade(sourceKey, checked, parentMap, childrenMap, implied) {
-    const changes = new Map();
-    if (!checked) {
-        changes.set(sourceKey, false);
-        collectDescendants(sourceKey, childrenMap).forEach(function(key) { changes.set(key, false); });
-        return changes;
-    }
-    changes.set(sourceKey, true);
-    collectDescendants(sourceKey, childrenMap).forEach(function(key) { changes.set(key, true); });
-    collectAncestors(sourceKey, parentMap).forEach(function(key) { changes.set(key, true); });
-    expandImpliedKeys([sourceKey], implied).forEach(function(key) {
-        if (key === sourceKey) return;
-        changes.set(key, true);
-        collectAncestors(key, parentMap).forEach(function(parentKey) {
-            if (!changes.has(parentKey)) changes.set(parentKey, true);
-        });
+function hasPermSupport(key, checkedKeys, autoKeys, parentMap, implied) {
+    let supported = false;
+    checkedKeys.forEach(function(other) {
+        if (supported || other === key) return;
+        if (collectAncestors(other, parentMap).indexOf(key) >= 0) { supported = true; return; }
+        if (expandImpliedKeys([other], implied).has(key)) { supported = true; return; }
+        if (!autoKeys.has(other) && collectAncestors(key, parentMap).indexOf(other) >= 0) supported = true;
     });
-    return changes;
+    return supported;
+}
+
+/**
+ * 计算勾选或取消某权限后的选中状态变化，并返回自动选中的权限集合。
+ * 勾选：自身与下级选中，上级与隐含权限自动选中；取消：自身与下级取消，并回收不再被支撑的自动权限与空父级。
+ *
+ * @returns {{ changes: Map<string, boolean>, autoKeys: Set<string> }}
+ */
+export function computePermCascade(sourceKey, checked, parentMap, childrenMap, implied, currentChecked, currentAuto) {
+    const changes = new Map();
+    const checkedKeys = new Set(currentChecked || []);
+    const autoKeys = new Set(currentAuto || []);
+    const mark = function(key, value) {
+        changes.set(key, value);
+        if (value) checkedKeys.add(key); else checkedKeys.delete(key);
+    };
+    if (checked) {
+        autoKeys.delete(sourceKey);
+        mark(sourceKey, true);
+        collectDescendants(sourceKey, childrenMap).forEach(function(key) {
+            if (!checkedKeys.has(key)) autoKeys.add(key);
+            mark(key, true);
+        });
+        collectAncestors(sourceKey, parentMap).forEach(function(key) {
+            if (!checkedKeys.has(key)) autoKeys.add(key);
+            mark(key, true);
+        });
+        expandImpliedKeys([sourceKey], implied).forEach(function(key) {
+            if (key === sourceKey) return;
+            if (!checkedKeys.has(key)) autoKeys.add(key);
+            mark(key, true);
+            collectAncestors(key, parentMap).forEach(function(parentKey) {
+                if (!checkedKeys.has(parentKey)) autoKeys.add(parentKey);
+                mark(parentKey, true);
+            });
+        });
+        return { changes: changes, autoKeys: autoKeys };
+    }
+    autoKeys.delete(sourceKey);
+    mark(sourceKey, false);
+    collectDescendants(sourceKey, childrenMap).forEach(function(key) {
+        autoKeys.delete(key);
+        mark(key, false);
+    });
+    let changed = true;
+    while (changed) {
+        changed = false;
+        Array.from(autoKeys).forEach(function(key) {
+            if (!checkedKeys.has(key)) { autoKeys.delete(key); return; }
+            if (!hasPermSupport(key, checkedKeys, autoKeys, parentMap, implied)) {
+                autoKeys.delete(key);
+                mark(key, false);
+                changed = true;
+            }
+        });
+        const removed = Array.from(changes.keys()).filter(function(key) { return changes.get(key) === false; });
+        removed.forEach(function(key) {
+            collectAncestors(key, parentMap).forEach(function(parentKey) {
+                const children = childrenMap[parentKey] || [];
+                if (children.length === 0 || changes.get(parentKey) === false) return;
+                const anyChild = children.some(function(child) { return checkedKeys.has(child); });
+                if (!anyChild && checkedKeys.has(parentKey)) {
+                    autoKeys.delete(parentKey);
+                    mark(parentKey, false);
+                    changed = true;
+                }
+            });
+        });
+    }
+    return { changes: changes, autoKeys: autoKeys };
 }
 
 /**
@@ -126,8 +186,29 @@ export function expandImpliedKeys(keys, implied) {
     return seen;
 }
 
+function readCheckedKeys(rootContainer) {
+    const keys = new Set();
+    rootContainer.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+        if (cb.checked) keys.add(cb.value);
+    });
+    return keys;
+}
+
 function cascadeCheck(sourceKey, checked, rootContainer) {
-    computePermCascade(sourceKey, checked, PERM_PARENT_MAP, PERM_CHILDREN_MAP, IMPLIED_PERMISSIONS).forEach(function(value, key) {
+    const result = computePermCascade(
+        sourceKey,
+        checked,
+        PERM_PARENT_MAP,
+        PERM_CHILDREN_MAP,
+        IMPLIED_PERMISSIONS,
+        readCheckedKeys(rootContainer),
+        rootContainer._permAutoKeys || new Set()
+    );
+    const rendered = new Set();
+    rootContainer.querySelectorAll('input[type="checkbox"]').forEach(function(cb) { rendered.add(cb.value); });
+    Array.from(result.autoKeys).forEach(function(key) { if (!rendered.has(key)) result.autoKeys.delete(key); });
+    rootContainer._permAutoKeys = result.autoKeys;
+    result.changes.forEach(function(value, key) {
         setPermChecked(rootContainer, key, value);
     });
 }
@@ -281,6 +362,7 @@ export async function showRoleForm(id, name, desc, perms) {
         html += '</div></div>';
     });
     container.innerHTML = html;
+    container._permAutoKeys = new Set();
 
     container.querySelectorAll('.perm-check').forEach(function(el) {
         el.addEventListener('click', function(e) {

@@ -301,7 +301,6 @@ services:
 #    volumes:
 #      - cd_known_hosts:/home/appuser
 #      - cd_data:/data
-#      # - config/data:/data:rw
 #    healthcheck:
 #      test: ["CMD", "python", "-c", "import sys, json, urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8081/api/info', timeout=3)); sys.exit(0 if d.get('status')=='running' and d.get('db_connected') else 1)"]
 #      interval: 30s
