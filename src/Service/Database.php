@@ -451,6 +451,14 @@ class Database
         self::$migrationPollOverride = $pollSeconds;
     }
 
+    /**
+     * 生成整行替换语句：键冲突时先删除旧行再插入新行，自增主键与默认时间列会重新生成
+     *
+     * @param string $table   表名
+     * @param string $columns 列清单
+     * @param string $values  占位符或取值表达式
+     * @return string 对应数据库驱动的插入或替换语句
+     */
     public static function sqlUpsert(string $table, string $columns, string $values): string
     {
         $isMySQL = self::$driver === 'mysql';

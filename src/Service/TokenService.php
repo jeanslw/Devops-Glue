@@ -164,10 +164,7 @@ class TokenService
             return false;
         }
         $expected = \base64_encode($cred['user'] . ':' . $cred['password']);
-        if (\function_exists('hash_equals')) {
-            return \hash_equals($expected, $token);
-        }
-        return $expected === $token;
+        return \hash_equals($expected, $token);
     }
 
     /**
