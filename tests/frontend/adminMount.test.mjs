@@ -159,6 +159,11 @@ test('权限勾选规则：父子联动与取消不连带', async () => {
     assert.deepEqual(run('cd.deploy.single', true), { 'cd.deploy.single': true, 'cd.deploy-manage': true }, '选择部署子项不连带其他部署方式');
 });
 
+test('角色表单对非 super_admin 隐藏系统设置页权限', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/roles.js'), 'utf8');
+    assert.match(src, /getRole\(\) === 'super_admin' \|\| p\.perm_key !== 'ci\.system-setup'/, '非 super_admin 的角色表单不应列出系统设置页权限');
+});
+
 test('修改密码提示元素 id 唯一', () => {
     const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
     const users = fs.readFileSync(path.join(ROOT, 'public/assets/modules/users.js'), 'utf8');
