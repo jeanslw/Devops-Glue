@@ -124,10 +124,11 @@ test('角色表单父子权限双向级联', () => {
     assert.equal((src.match(/cascadeCheck\(/g) || []).length, 4, '勾选入口应统一调用双向级联');
 });
 
-test('监测页 Jenkins 不可达统一提示 API 不可达', () => {
+test('监测页 Jenkins 与集成服务不可达统一提示 API 不可达', () => {
     const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/monitor.js'), 'utf8');
     assert.match(src, /s\.ci === 'jenkins'/, '应保留 Jenkins 探测分支');
     assert.match(src, /const statKey = ok \? 'common\.enabled' : \(na \? 'common\.na' : 'monitor\.git_unreachable'\)/, 'Jenkins 不可达应复用 API 不可达文案');
+    assert.match(src, /const hKey = hOk \? 'common\.ok' : \(hOkRaw === null \? 'common\.not_configured' : 'monitor\.git_unreachable'\)/, '集成服务不可达应复用 API 不可达文案');
 });
 
 test('系统设置页面包屑与显示时区权限', () => {
