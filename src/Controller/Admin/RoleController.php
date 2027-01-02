@@ -69,7 +69,8 @@ class RoleController extends BaseAdminController
         $desc = trim($body['description'] ?? '');
         $perms = $body['permissions'] ?? [];
         if ($this->currentRole !== AppConfig::ROLE_SUPER_ADMIN) {
-            $denied = array_diff(array_map('strval', (array) $perms), $this->userPermissions);
+            $manageable = array_diff($this->userPermissions, AppConfig::SUPER_ADMIN_ONLY_PERMISSIONS);
+            $denied = array_diff(array_map('strval', (array) $perms), $manageable);
             if ($denied !== []) {
                 return $this->jsonError($response, 'user.permission_escalation', 403);
             }
@@ -139,15 +140,16 @@ class RoleController extends BaseAdminController
             }
 
             if ($perms !== null && $this->currentRole !== AppConfig::ROLE_SUPER_ADMIN) {
-                $denied = array_diff(array_map('strval', (array) $perms), $this->userPermissions);
-                if ($denied !== []) {
-                    return $this->jsonError($response, 'user.permission_escalation', 403);
-                }
-                $perms = $this->rbacService->mergeUnmanagedPermissions(
+                $manageable = array_values(array_diff($this->userPermissions, AppConfig::SUPER_ADMIN_ONLY_PERMISSIONS));
+                $resolved = $this->rbacService->resolveNonSuperAdminPermissions(
                     (array) $perms,
                     $this->roles->permissionsOf($roleId),
-                    $this->userPermissions
+                    $manageable
                 );
+                if ($resolved === null) {
+                    return $this->jsonError($response, 'user.permission_escalation', 403);
+                }
+                $perms = $resolved;
             }
 
             $sets = [];

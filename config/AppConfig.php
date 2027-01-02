@@ -214,6 +214,11 @@ final class AppConfig
         [self::PERM_CI_SYSTEM_SETUP, self::PERM_CI_SYSTEM],
     ];
 
+    /** 仅超级管理员可授予与管理的权限，其他角色角色表单不显示且保存时保留原值。 */
+    public const SUPER_ADMIN_ONLY_PERMISSIONS = [
+        self::PERM_CI_SYSTEM_SETUP,
+    ];
+
     //默认角色种子数据
     public const DEFAULT_ROLES = [
         self::ROLE_SUPER_ADMIN => '*',

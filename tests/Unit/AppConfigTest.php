@@ -247,6 +247,7 @@ class AppConfigTest extends TestCase
         $this->assertSame([AppConfig::PERM_CI_SETTINGS], AppConfig::IMPLIED_PERMISSIONS[$key], '系统设置页只隐含所属一级菜单，不连带同组其他子菜单');
         $this->assertContains([AppConfig::PERM_CI_SYSTEM_SETUP, AppConfig::PERM_CI_PLATFORM_CONFIG], AppConfig::OBSOLETE_IMPLIED_RULES);
         $this->assertContains([AppConfig::PERM_CI_SYSTEM_SETUP, AppConfig::PERM_CI_SYSTEM], AppConfig::OBSOLETE_IMPLIED_RULES);
+        $this->assertContains($key, AppConfig::SUPER_ADMIN_ONLY_PERMISSIONS, '系统设置页权限仅超级管理员可管理');
     }
 
     private function extractParent(array $defaults, string $key): mixed

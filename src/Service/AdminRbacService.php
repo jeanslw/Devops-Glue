@@ -26,15 +26,36 @@ class AdminRbacService
      *
      * @param array<array-key, string> $submitted
      * @param array<array-key, string> $existing
-     * @param array<array-key, string> $userPermissions
+     * @param array<array-key, string> $manageablePermissions 调用者可管理的权限键
      *
      * @return list<string>
      */
-    public function mergeUnmanagedPermissions(array $submitted, array $existing, array $userPermissions): array
+    public function mergeUnmanagedPermissions(array $submitted, array $existing, array $manageablePermissions): array
     {
         $managed = array_map('strval', array_values($submitted));
-        $unmanaged = array_diff(array_map('strval', array_values($existing)), array_map('strval', array_values($userPermissions)));
+        $unmanaged = array_diff(array_map('strval', array_values($existing)), array_map('strval', array_values($manageablePermissions)));
         return array_values(array_unique(array_merge($managed, $unmanaged)));
+    }
+
+    /**
+     * 解析非超级管理员提交的角色权限：提交含既非可管理也非角色既有的权限时返回 null，
+     * 否则返回采用可管理权限提交结果并保留无权管理既有权限后的权限列表。
+     *
+     * @param array<array-key, string> $submitted
+     * @param array<array-key, string> $existing
+     * @param array<array-key, string> $manageablePermissions
+     *
+     * @return list<string>|null
+     */
+    public function resolveNonSuperAdminPermissions(array $submitted, array $existing, array $manageablePermissions): ?array
+    {
+        $managed = array_map('strval', array_values($submitted));
+        $manageable = array_map('strval', array_values($manageablePermissions));
+        $current = array_map('strval', array_values($existing));
+        if (array_diff($managed, $manageable, $current) !== []) {
+            return null;
+        }
+        return $this->mergeUnmanagedPermissions($managed, $current, $manageable);
     }
 
     /**
