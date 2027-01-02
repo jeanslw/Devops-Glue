@@ -131,7 +131,7 @@ class BootstrapOrchestrator
             function () use ($leftover, $cdStillReads, $deletable): void {
                 $message = 'Detected deprecated connection/OIDC env keys (no longer read since v2.10.0): ' . implode(', ', $leftover)
                     . '. When upgrading from an older version, run cli/migrate-platform-connections.php and cli/migrate-oidc.php; '
-                    . 'after confirming the values were migrated in the admin System Settings > Platform Management page, you can remove these keys from the config file'
+                    . 'after confirming the values were migrated in the admin System Configuration > Platform Management page, you can remove these keys from the config file'
                     . ($deletable === []
                         ? ' (all remaining keys are CD counterparts, listed below, and must not be removed).'
                         : ' (see chapter 10 of the user configuration guide for the order and full list).');

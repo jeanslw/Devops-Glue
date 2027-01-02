@@ -197,7 +197,7 @@ class RbacSeeder
                     \App\Helper\Log::warning(
                         'Detected empty ci_oauth_clients (fresh database): auto-seeded OIDC configuration from env: '
                         . implode(', ', $result['migrated'])
-                        . '. Maintain it later in the admin System Settings > Platform Management page; once confirmed, the env keys can be removed.',
+                        . '. Maintain it later in the admin System Configuration > Platform Management page; once confirmed, the env keys can be removed.',
                         ['oidc_auto_seeded' => $result['migrated']]
                     );
                 }

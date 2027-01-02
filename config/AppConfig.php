@@ -149,7 +149,7 @@ final class AppConfig
         self::PERM_CI_OPERATION_LOGS     => ['name' => 'Operation Logs', 'parent' => self::PERM_CI_LOGS],
         self::PERM_CI_DEPLOY_LOGS        => ['name' => 'Deploy Logs', 'parent' => self::PERM_CI_LOGS],
         self::PERM_CI_API_LOGS           => ['name' => 'API Access Logs', 'parent' => self::PERM_CI_LOGS],
-        self::PERM_CI_SETTINGS           => ['name' => 'System Settings', 'parent' => null],
+        self::PERM_CI_SETTINGS           => ['name' => 'System Configuration', 'parent' => null],
         self::PERM_CI_SYSTEM_SETUP       => ['name' => 'System Setup', 'parent' => self::PERM_CI_SETTINGS],
         self::PERM_CI_PLATFORM_CONFIG    => ['name' => 'Platform Management', 'parent' => self::PERM_CI_SETTINGS],
         self::PERM_CI_SYSTEM             => ['name' => 'Data Management', 'parent' => self::PERM_CI_SETTINGS],

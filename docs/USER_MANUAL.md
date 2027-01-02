@@ -393,7 +393,7 @@ The dashboard's home view: total mappings, active projects, number of git platfo
 
 Use it to review the final results and artifacts (image tags and image digests) of historical builds — the place to answer "which image did this build produce, and what is its content?". The push-records view additionally shows the image digest, making it easy to confirm the actual content of a build artifact. The menu is visible only with the appropriate permission.
 
-### 7.5 Platform Management Page (System Settings)
+### 7.5 Platform Management Page (System Configuration)
 
 > Path: sidebar **System Configuration → Platform Management** (page ID: `platform-config`). Cards on this page are shown or hidden by role: without the matching permission the card container is not rendered at all.
 
