@@ -720,6 +720,7 @@ return [
     'role.select_all'                 => 'Select All',
     'role.deselect_all'               => 'Deselect All',
     'role.locked'                     => 'Locked',
+    'role.perm_locked_by_super_admin' => 'Determined by System Setup permission',
 
     // Permission register/manage API (data-driven RBAC)
     'auth.forbidden'                   => 'Access forbidden',

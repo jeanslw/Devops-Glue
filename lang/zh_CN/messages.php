@@ -718,6 +718,7 @@ return [
     'role.select_all'                 => '全选',
     'role.deselect_all'               => '取消全选',
     'role.locked'                     => '系统内置',
+    'role.perm_locked_by_super_admin' => '由系统设置页权限决定',
 
     // 权限注册/管理 API（数据驱动 RBAC）
     'auth.forbidden'                   => '无权限访问',
