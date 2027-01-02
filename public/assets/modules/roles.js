@@ -75,42 +75,54 @@ function cascadeTreeCheck(sourceKey, checked, rootContainer, visited) {
     });
 }
 
-function cascadeImpliedCheck(sourceKey, checked, rootContainer) {
-    const targets = IMPLIED_PERMISSIONS[sourceKey];
-    if (!targets) return;
-    if (!checked) {
-        const unsetKeys = new Set([sourceKey]);
-        const queue = [sourceKey];
-        while (queue.length) {
-            (IMPLIED_PERMISSIONS[queue.shift()] || []).forEach(function(t) {
-                if (!unsetKeys.has(t)) { unsetKeys.add(t); queue.push(t); }
-            });
-        }
-        targets.forEach(function(targetKey) {
-            const hasOtherSource = Object.keys(IMPLIED_PERMISSIONS).some(function(otherKey) {
-                if (unsetKeys.has(otherKey)) return false;
-                if (IMPLIED_PERMISSIONS[otherKey].indexOf(targetKey) < 0) return false;
-                const otherCb = rootContainer.querySelector('input[value="' + otherKey + '"]');
-                return otherCb && otherCb.checked;
-            });
-            if (!hasOtherSource) setPermChecked(rootContainer, targetKey, false);
+export function expandImpliedKeys(keys, implied) {
+    const seen = new Set();
+    const queue = Array.from(keys);
+    while (queue.length) {
+        const key = queue.shift();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        (implied[key] || []).forEach(function(target) {
+            if (!seen.has(target)) queue.push(target);
         });
-        return;
     }
-    targets.forEach(function(targetKey) {
-        setPermChecked(rootContainer, targetKey, true);
+    return seen;
+}
+
+function cascadeImpliedUncheck(sourceKey, rootContainer) {
+    const closure = expandImpliedKeys([sourceKey], IMPLIED_PERMISSIONS);
+    closure.delete(sourceKey);
+    if (closure.size === 0) return;
+    const stillImplied = new Set();
+    rootContainer.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+        if (!cb.checked || closure.has(cb.value)) return;
+        expandImpliedKeys([cb.value], IMPLIED_PERMISSIONS).forEach(function(key) {
+            stillImplied.add(key);
+        });
+    });
+    closure.forEach(function(key) {
+        if (!stillImplied.has(key)) setPermChecked(rootContainer, key, false);
     });
 }
 
-function cascadeCheck(sourceKey, checked, rootContainer, visited) {
-    const seen = visited || new Set();
-    if (seen.has(sourceKey)) return;
-    seen.add(sourceKey);
+function isImpliedByChecked(sourceKey, rootContainer) {
+    let required = false;
+    rootContainer.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+        if (required || !cb.checked || cb.value === sourceKey) return;
+        if (expandImpliedKeys([cb.value], IMPLIED_PERMISSIONS).has(sourceKey)) required = true;
+    });
+    return required;
+}
+
+function cascadeCheck(sourceKey, checked, rootContainer) {
     cascadeTreeCheck(sourceKey, checked, rootContainer);
-    cascadeImpliedCheck(sourceKey, checked, rootContainer);
-    if (!checked) return;
-    (IMPLIED_PERMISSIONS[sourceKey] || []).forEach(function(targetKey) {
-        cascadeCheck(targetKey, true, rootContainer, seen);
+    if (!checked) {
+        cascadeImpliedUncheck(sourceKey, rootContainer);
+        if (isImpliedByChecked(sourceKey, rootContainer)) setPermChecked(rootContainer, sourceKey, true);
+        return;
+    }
+    expandImpliedKeys([sourceKey], IMPLIED_PERMISSIONS).forEach(function(key) {
+        if (key !== sourceKey) setPermChecked(rootContainer, key, true);
     });
 }
 

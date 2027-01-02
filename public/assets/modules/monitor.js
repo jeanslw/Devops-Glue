@@ -74,12 +74,13 @@ export async function loadMonitor() {
                     const raw = chk.jenkins;
                     const ok = raw === true;
                     const na = raw === null;
+                    const statKey = ok ? 'common.enabled' : (na ? 'common.na' : 'monitor.git_unreachable');
                     items.push({
                         icon: ok ? '✅' : (na ? '⚪' : '❌'),
                         name: name,
                         ver: ok && chk.jenkins_version ? 'v' + chk.jenkins_version : '',
-                        stat: __.t(ok ? 'common.enabled' : (na ? 'common.na' : 'common.unreachable')),
-                        key: ok ? 'common.enabled' : (na ? 'common.na' : 'common.unreachable'),
+                        stat: __.t(statKey),
+                        key: statKey,
                         cls: ok ? 'ok' : (na ? 'off' : 'err'),
                         state: ok ? 'ok' : (na ? 'off' : 'err'),
                     });
