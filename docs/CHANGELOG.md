@@ -36,6 +36,7 @@
   - English and Chinese architecture, deployment and user documentation now describe the new admin menus and settings page.
 - **Changed**
   - API error responses no longer include the plain-text `message` field by default; clients must use `i18n_key` and `params`; the matching CD version is 1.6.5.
+  - The Data Management page id and its API path are renamed from system-info to data-config; page addresses, translation keys and documentation are updated accordingly.
 
 ## v2.11.7 (2026-12-05)
 

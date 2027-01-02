@@ -126,7 +126,7 @@ $app->group('/api', function (RouteCollectorProxy $api) {
             $auth->map(['PUT'], '/platform_connections', [ConnectionController::class, 'updatePlatformConnections']);
             $auth->map(['POST'], '/tag_cleanup', [SystemController::class, 'runTagCleanup']);
             $auth->map(['POST'], '/tag_backfill', [SystemController::class, 'runTagBackfill']);
-            $auth->map(['GET'], '/system_info', [SystemController::class, 'systemInfo']);
+            $auth->map(['GET'], '/data_config', [SystemController::class, 'dataConfig']);
             $auth->map(['GET'], '/display_timezone', [SystemController::class, 'getDisplayTimezone']);
             $auth->map(['POST'], '/display_timezone', [SystemController::class, 'saveDisplayTimezone']);
             $auth->map(['POST'], '/migrate', [SystemController::class, 'migrateSchema']);

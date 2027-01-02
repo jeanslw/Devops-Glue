@@ -27,7 +27,7 @@ export async function loadSystemInfo() {
     const tzSave = document.getElementById('sys-tz-save');
     if (tzSave) tzSave.onclick = saveDisplayTimezone;
     try {
-        const res = await fetch('/api/admin/system_info', { headers: authHeaders() });
+        const res = await fetch('/api/admin/data_config', { headers: authHeaders() });
         if (handle401(res)) return;
         const d = await res.json();
         if (!res.ok) {

@@ -37,10 +37,10 @@ class SystemController extends BaseAdminController
     }
 
     /**
-     * GET /api/admin/system_info — 数据库 schema 状态（驱动/版本/核心表存在性）
+     * GET /api/admin/data_config — 数据库 schema 状态（驱动/版本/核心表存在性）
      * 权限：ci.system
      */
-    public function systemInfo(Request $request, Response $response): Response
+    public function dataConfig(Request $request, Response $response): Response
     {
         $this->initAuthFromRequest($request);
         if ($resp = $this->requirePermission($response, AppConfig::PERM_CI_SYSTEM)) {

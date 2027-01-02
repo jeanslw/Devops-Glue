@@ -1034,7 +1034,7 @@ return [
     'sys.menu'            => '系统设置',
     'sys.tab_platform'    => '🔌 平台管理',
     'sys.tab_setup'       => '⚙️ 系统设置',
-    'sys.tab_system_info' => '🗄️ 数据管理',
+    'sys.tab_data_config' => '🗄️ 数据管理',
     'sys.panel_system_info' => '🖥️ 系统信息',
     'sys.display_timezone' => '显示时区',
     'sys.display_timezone_invalid' => '非法的时区标识，请使用 IANA 时区名（如 Asia/Shanghai）',
