@@ -116,4 +116,30 @@ class AdminRbacServiceTest extends TestCase
             '调用者有权管理的既有权限被移除后不应保留，无权管理的权限仍保留'
         );
     }
+
+    public function testResolveNonSuperAdminPermissionsKeepsExistingUnmanagedSubmittedKey(): void
+    {
+        $service = $this->svc();
+        $resolved = $service->resolveNonSuperAdminPermissions(
+            [AppConfig::PERM_CI_SETTINGS],
+            [AppConfig::PERM_CI_SYSTEM_SETUP, AppConfig::PERM_CI_SETTINGS],
+            [AppConfig::PERM_CI_USERS_MANAGE_ADMIN, AppConfig::PERM_CI_USERS_MANAGE]
+        );
+        $this->assertEqualsCanonicalizing(
+            [AppConfig::PERM_CI_SYSTEM_SETUP, AppConfig::PERM_CI_SETTINGS],
+            $resolved,
+            '真实表单会提交角色既有且可见的上级权限，应判定为非越权并保留无权管理的既有权限'
+        );
+    }
+
+    public function testResolveNonSuperAdminPermissionsRejectsNewUnheldKey(): void
+    {
+        $service = $this->svc();
+        $resolved = $service->resolveNonSuperAdminPermissions(
+            [AppConfig::PERM_CI_SETTINGS, AppConfig::PERM_CI_SYSTEM],
+            [AppConfig::PERM_CI_SYSTEM_SETUP, AppConfig::PERM_CI_SETTINGS],
+            [AppConfig::PERM_CI_USERS_MANAGE_ADMIN]
+        );
+        $this->assertNull($resolved, '提交不含既有权限且调用者未持有的键应判定为越权');
+    }
 }

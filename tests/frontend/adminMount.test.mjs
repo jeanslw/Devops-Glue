@@ -217,6 +217,11 @@ test('compose 注释只保留一个 CD 数据卷挂载', () => {
     assert.ok(!compose.includes('config/data:/data'), 'CD 注释不应同时保留旧的目录挂载候选');
 });
 
+test('立即执行的结果提示显示在按钮下方', () => {
+    const css = fs.readFileSync(path.join(ROOT, 'public/assets/admin.css'), 'utf8');
+    assert.match(css, /\.setup-row \.mode-card-actions \{[^}]*flex-direction:column;/, '按钮与结果提示应上下排列，提示出现时按钮不左移');
+});
+
 test('修改密码提示元素 id 唯一', () => {
     const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
     const users = fs.readFileSync(path.join(ROOT, 'public/assets/modules/users.js'), 'utf8');

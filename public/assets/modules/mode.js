@@ -260,7 +260,7 @@ async function runTagJob(opts) {
         if (statusEl) { statusEl.style.color = '#dc2626'; statusEl.style.display = 'inline'; statusEl.textContent = __.t('js.network_error') + ': ' + e.message; }
         toast(__.t('js.network_error') + ': ' + e.message, false);
     } finally {
-        // 结果文本保留在按钮右侧；按钮禁用状态交回开关状态决定（幂等，可重复执行）
+        // 结果文本保留在按钮下方；按钮禁用状态交回开关状态决定（幂等，可重复执行）
         btn.textContent = __.t(opts.labelKey);
         syncTagRunButtons();
     }

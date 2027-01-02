@@ -580,7 +580,7 @@
         .setup-row .mode-card-toggle { flex:0 0 auto; font-size:13px; }
         .setup-row .mode-save-status { margin-left:0; white-space:normal; flex-shrink:1; min-width:0; }
         .setup-row .mode-card-actions {
-            display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+            display:flex; flex-direction:column; align-items:flex-end; gap:4px;
             margin:0 0 0 auto; padding:0; border:0;
         }
         .setup-row .mode-card-actions .btn { padding:6px 12px; font-size:12.5px; }
