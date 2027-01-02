@@ -2,6 +2,7 @@
 import { authHeaders, handle401 } from '../core/api.js';
 import { esc, escJs, js } from '../core/utils.js';
 import { toast, confirmDialog } from '../core/toast.js';
+import { getRole } from '../core/auth.js';
 
 let _allPerms = null;
 let _permDescMap = {};
@@ -249,7 +250,10 @@ export async function showRoleForm(id, name, desc, perms) {
         document.getElementById('role-msg').style.color = '#ef4444';
         return;
     }
-    const groups = groupPermissions(allPerms);
+    const visiblePerms = allPerms.filter(function(p) {
+        return getRole() === 'super_admin' || p.perm_key !== 'ci.system-setup';
+    });
+    const groups = groupPermissions(visiblePerms);
     const container = document.getElementById('perm-groups');
     let html = '';
     groups.forEach(function(g) {
