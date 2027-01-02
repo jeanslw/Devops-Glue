@@ -118,8 +118,16 @@ test('角色表单父子权限双向级联', () => {
     assert.match(src, /PERM_PARENT_MAP/, '应维护子权限到父权限的映射');
     assert.match(src, /PERM_CHILDREN_MAP/, '应维护父权限到子权限的映射');
     assert.match(src, /function cascadeTreeCheck/, '应实现父子权限级联');
-    assert.match(src, /cascadeCheck\(targetKey, true, rootContainer, seen\)/, '隐含规则目标应继续递归级联');
-    assert.equal((src.match(/cascadeCheck\(/g) || []).length, 5, '勾选入口应统一调用双向级联并递归隐含目标');
+    assert.match(src, /export function expandImpliedKeys/, '应实现隐含权限闭包展开');
+    assert.doesNotMatch(src, /cascadeTreeCheck\(targetKey/, '隐含权限不应触发目标节点的子树级联');
+    assert.match(src, /expandImpliedKeys\(\[sourceKey\], IMPLIED_PERMISSIONS\)\.forEach\(function\(key\) \{[\s\S]*?setPermChecked\(rootContainer, key, true\)/, '勾选时应仅置隐含闭包对象为选中');
+    assert.equal((src.match(/cascadeCheck\(/g) || []).length, 4, '勾选入口应统一调用双向级联');
+});
+
+test('监测页 Jenkins 不可达统一提示 API 不可达', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/monitor.js'), 'utf8');
+    assert.match(src, /s\.ci === 'jenkins'/, '应保留 Jenkins 探测分支');
+    assert.match(src, /const statKey = ok \? 'common\.enabled' : \(na \? 'common\.na' : 'monitor\.git_unreachable'\)/, 'Jenkins 不可达应复用 API 不可达文案');
 });
 
 test('系统设置页面包屑与显示时区权限', () => {
