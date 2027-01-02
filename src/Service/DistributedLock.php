@@ -105,6 +105,13 @@ class DistributedLock
         }
     }
 
+    /**
+     * 尝试获取指定名称的互斥锁：先清理过期锁再插入持锁记录，主键冲突即表示已被占用
+     *
+     * @param string $name       锁名称
+     * @param int    $ttlSeconds 锁过期秒数
+     * @return string|null 成功返回持锁令牌，锁已被占用或写入失败返回 null
+     */
     public function tryAcquireLock(string $name, int $ttlSeconds = 600): ?string
     {
         try {

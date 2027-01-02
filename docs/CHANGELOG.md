@@ -17,6 +17,10 @@
   - Jenkins path validation, Jenkins availability, Harbor pagination and GitLab/Gitea/GitHub platform scan errors now carry translation keys and render in the current UI language.
   - Corrected quotation marks and punctuation in the error message for an unconfigured Git platform.
   - Upgraded Slim and Laravel Serializable Closure to fix security advisories.
+  - Unauthenticated admin requests no longer default to the administrator role and are treated as having no permission.
+  - XML output validates node names and falls back to a generic node for invalid names, preventing malformed or injected content.
+  - Admin JSON responses keep Chinese text as-is instead of Unicode escapes.
+  - Legacy token validation drops the old-version compatibility branch and always uses constant-time comparison.
 - **Improved**
   - Runtime notices, logs and exception messages in the source now use English; the UI selects the language through translation keys.
   - Requests without an explicit UI language now default to English messages.

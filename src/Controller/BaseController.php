@@ -10,7 +10,7 @@ use App\Config\AppConfig;
 class BaseController
 {
     protected string $currentUser = '';
-    protected string $currentRole = AppConfig::ROLE_ADMIN;
+    protected string $currentRole = '';
     /** @var list<string> 用户权限键列表 */
     protected array $userPermissions = [];
     /** 当前请求语言；未设置时 __()/jsonError() 回退 I18nService 默认语言 */
@@ -45,7 +45,7 @@ class BaseController
     protected function initAuthFromRequest(Request $request): void
     {
         $this->currentUser     = $request->getAttribute('currentUser', '');
-        $this->currentRole     = $request->getAttribute('currentRole', AppConfig::ROLE_ADMIN);
+        $this->currentRole     = $request->getAttribute('currentRole', '');
         $this->userPermissions = $request->getAttribute('userPermissions', []);
         $this->requestLocale   = $this->i18n->detectLocale($request);
     }
@@ -158,11 +158,11 @@ class BaseController
     {
 
         if (is_array($data) && array_key_exists('code', $data)) {
-            $response->getBody()->write((string) json_encode($data));
+            $response->getBody()->write((string) json_encode($data, JSON_UNESCAPED_UNICODE));
             $status = is_int($data['code']) ? $data['code'] : $code;
             return $response->withStatus($status)->withHeader('Content-Type', 'application/json');
         } else {
-            $response->getBody()->write((string) json_encode(['data' => $data]));
+            $response->getBody()->write((string) json_encode(['data' => $data], JSON_UNESCAPED_UNICODE));
         }
         return $response->withStatus($code)->withHeader('Content-Type', 'application/json');
     }
@@ -213,7 +213,7 @@ class BaseController
             $payload = $this->i18n->errorPayload('api.upstream_error', $params, $locale);
         }
 
-        $response->getBody()->write((string) json_encode(array_merge(['code' => $code], $payload, $extra)));
+        $response->getBody()->write((string) json_encode(array_merge(['code' => $code], $payload, $extra), JSON_UNESCAPED_UNICODE));
         return $response->withStatus($code)->withHeader('Content-Type', 'application/json');
     }
 
@@ -271,7 +271,9 @@ class BaseController
         $xml = '';
         if (is_array($data)) {
             foreach ($data as $key => $value) {
-                $nodeName = is_int($key) ? 'item' : $key;
+                $nodeName = is_int($key) || !preg_match('/^[A-Za-z_][A-Za-z0-9_\-]*$/', (string) $key)
+                    ? 'item'
+                    : (string) $key;
                 $xml .= "<{$nodeName}>";
                 $xml .= is_array($value) ? $this->arrayToXmlNodes($value) : htmlspecialchars((string)$value);
                 $xml .= "</{$nodeName}>";

@@ -23,6 +23,7 @@ use App\Support\ApiScopeResolver;
  *
  * 另负责 API token 调用审计：只记录以 API token 身份发出的请求（含鉴权拒绝），
  * 交互式登录会话不记（其写操作已由 ci_operation_logs 覆盖）。
+ * 会话令牌路径的异常交由全局错误处理器统一输出；API 令牌路径在中间件内转换错误响应并记录调用结果。
  * 审计写入的异常一律忽略，任何日志故障都不得影响主请求。
  */
 class AuthMiddleware implements MiddlewareInterface
