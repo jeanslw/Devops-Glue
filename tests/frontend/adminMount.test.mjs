@@ -117,11 +117,70 @@ test('角色表单父子权限双向级联', () => {
     const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/roles.js'), 'utf8');
     assert.match(src, /PERM_PARENT_MAP/, '应维护子权限到父权限的映射');
     assert.match(src, /PERM_CHILDREN_MAP/, '应维护父权限到子权限的映射');
-    assert.match(src, /function cascadeTreeCheck/, '应实现父子权限级联');
+    assert.match(src, /export function computePermCascade/, '应由统一函数计算勾选变化');
     assert.match(src, /export function expandImpliedKeys/, '应实现隐含权限闭包展开');
-    assert.doesNotMatch(src, /cascadeTreeCheck\(targetKey/, '隐含权限不应触发目标节点的子树级联');
-    assert.match(src, /expandImpliedKeys\(\[sourceKey\], IMPLIED_PERMISSIONS\)\.forEach\(function\(key\) \{[\s\S]*?setPermChecked\(rootContainer, key, true\)/, '勾选时应仅置隐含闭包对象为选中');
     assert.equal((src.match(/cascadeCheck\(/g) || []).length, 4, '勾选入口应统一调用双向级联');
+});
+
+test('权限勾选规则：父子联动与取消不连带', async () => {
+    globalThis.localStorage = { getItem() { return null; }, setItem() {} };
+    globalThis.sessionStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+    globalThis.document = { addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } };
+    globalThis.window = globalThis;
+    const mod = await import('../../public/assets/modules/roles.js');
+    const parentMap = {
+        'ci.system-setup': 'ci.settings', 'ci.platform-config': 'ci.settings', 'ci.system': 'ci.settings',
+        'ci.users.list': 'ci.users.manage', 'ci.users.password': 'ci.users.manage', 'ci.users.manage_admin': 'ci.users.manage',
+        'cd.deploy.single': 'cd.deploy-manage', 'cd.deploy.docker': 'cd.deploy-manage', 'cd.deploy.k8s': 'cd.deploy-manage',
+    };
+    const childrenMap = {
+        'ci.settings': ['ci.system-setup', 'ci.platform-config', 'ci.system'],
+        'ci.users.manage': ['ci.users.list', 'ci.users.password', 'ci.users.manage_admin'],
+        'cd.deploy-manage': ['cd.deploy.single', 'cd.deploy.docker', 'cd.deploy.k8s'],
+    };
+    const implied = {
+        'ci.platform-config': ['ci.settings'],
+        'ci.system': ['ci.settings'],
+        'ci.system-setup': ['ci.settings', 'ci.platform-config', 'ci.system'],
+        'ci.users.list': ['ci.users.manage'],
+        'cd.deploy.single': ['cd.deploy-manage'],
+    };
+    const run = (key, checked) => Object.fromEntries(mod.computePermCascade(key, checked, parentMap, childrenMap, implied));
+
+    assert.deepEqual(run('ci.settings', true), {
+        'ci.settings': true, 'ci.system-setup': true, 'ci.platform-config': true, 'ci.system': true,
+    }, '选择一级菜单应自动全选子菜单');
+    assert.deepEqual(run('ci.platform-config', true), { 'ci.platform-config': true, 'ci.settings': true }, '选择子菜单应只自动选中一级菜单，不连带兄弟菜单');
+    assert.deepEqual(run('ci.platform-config', false), { 'ci.platform-config': false }, '取消子菜单只取消自身，不连带其他权限');
+    assert.deepEqual(run('ci.settings', false), {
+        'ci.settings': false, 'ci.system-setup': false, 'ci.platform-config': false, 'ci.system': false,
+    }, '取消一级菜单应取消全部子菜单');
+    assert.deepEqual(run('ci.users.list', true), { 'ci.users.list': true, 'ci.users.manage': true }, '隐含规则只带出目标本身');
+    assert.deepEqual(run('cd.deploy.single', true), { 'cd.deploy.single': true, 'cd.deploy-manage': true }, '选择部署子项不连带其他部署方式');
+});
+
+test('修改密码提示元素 id 唯一', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
+    const users = fs.readFileSync(path.join(ROOT, 'public/assets/modules/users.js'), 'utf8');
+    assert.equal((html.match(/id="pwd-msg"/g) || []).length, 1, '页面内 pwd-msg id 必须唯一');
+    assert.ok(html.includes('id="self-pwd-msg"'), '当前用户改密表单应使用独立提示元素');
+    assert.ok(users.includes("getElementById('self-pwd-msg')"), '当前用户改密应写入独立提示元素');
+});
+
+test('系统信息接口失败时仍绑定时区保存与数据库按钮显隐', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'public/assets/modules/system.js'), 'utf8');
+    const html = fs.readFileSync(path.join(ROOT, 'templates/admin.html'), 'utf8');
+    const fetchIdx = src.indexOf("fetch('/api/admin/system_info'");
+    assert.ok(fetchIdx > 0, '应保留系统信息请求');
+    assert.ok(src.indexOf('tzSave.onclick = saveDisplayTimezone') > 0
+        && src.indexOf('tzSave.onclick = saveDisplayTimezone') < fetchIdx, '时区保存绑定应在请求之前完成');
+    assert.ok(src.indexOf("btn.style.display = (getRole() === 'super_admin')") > 0
+        && src.indexOf("btn.style.display = (getRole() === 'super_admin')") < fetchIdx, '同步库结构按钮显隐应在请求之前完成');
+    assert.ok(src.indexOf("bbtn.style.display = (getRole() === 'super_admin')") > 0
+        && src.indexOf("bbtn.style.display = (getRole() === 'super_admin')") < fetchIdx, '备份按钮显隐应在请求之前完成');
+    assert.match(src, /catch\(e\) \{[\s\S]*?applyTzToUI\(window\.DG_TZ \|\| 'UTC'\)/, '请求失败时应回填当前显示时区');
+    assert.match(html, /id="sys-migrate-btn"[^>]*style="display:none;"/, '同步库结构按钮默认隐藏');
+    assert.match(html, /id="sys-backup-btn"[^>]*style="display:none;"/, '备份按钮默认隐藏');
 });
 
 test('监测页 Jenkins 与集成服务不可达统一提示 API 不可达', () => {

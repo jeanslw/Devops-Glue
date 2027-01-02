@@ -305,7 +305,7 @@ export async function changePassword(e) {
     const oldP = document.getElementById('old-pass').value;
     const newP = document.getElementById('new-pass').value;
     const new2 = document.getElementById('new-pass2').value;
-    const msg  = document.getElementById('pwd-msg');
+    const msg  = document.getElementById('self-pwd-msg');
     if (newP !== new2) { msg.textContent = __.t('js.password_mismatch'); msg.style.color = '#dc2626'; return; }
     if (newP.length < 8) { msg.textContent = __.t('auth.new_password_short'); msg.style.color = '#dc2626'; return; }
     try {
