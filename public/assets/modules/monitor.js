@@ -206,8 +206,8 @@ export async function loadMonitor() {
             const mLabel = __.t('monitor.registry_type_mismatch');
             setSvc('icon-harbor', 'name-harbor', 'stat-harbor', 'dot-harbor', false, '', mLabel, mLabel, 'monitor.registry_type_mismatch');
         } else {
-            const hLabel = hOk ? __.t('common.ok') : hOkRaw===null ? __.t('common.not_configured') : __.t('common.unreachable');
-            const hKey = hOk ? 'common.ok' : (hOkRaw === null ? 'common.not_configured' : 'common.unreachable');
+            const hLabel = hOk ? __.t('common.ok') : hOkRaw===null ? __.t('common.not_configured') : __.t('monitor.git_unreachable');
+            const hKey = hOk ? 'common.ok' : (hOkRaw === null ? 'common.not_configured' : 'monitor.git_unreachable');
             setSvc('icon-harbor', 'name-harbor', 'stat-harbor', 'dot-harbor', hOk, '', hLabel, '', hKey);
         }
     } catch (e) {

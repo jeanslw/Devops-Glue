@@ -9,7 +9,7 @@
   - Admin system settings are split into three menus: Platform Management, System Setup and Data Management; a new System Setup page permission implies both Platform Management and Data Management permissions.
   - Role permission selection cascades in both directions between parent and child menus and recursively follows implied permission targets; unticking removes only permissions no longer implied by other selected permissions.
   - Selecting a permission in the role form now checks implied permissions only, without also checking their sub-permissions.
-  - The monitoring page now shows API Unreachable when the Jenkins probe fails, matching other probe failures.
+  - The monitoring page now shows API Unreachable when the Jenkins or integration service probe fails, matching other probe failures.
   - Startup detects changes to builtin permission, role and role-description definitions and fills missing entries into the database.
   - The combined deployment compose declares the CD data volume and log rotation settings, so the CD log directory is writable and container log size is bounded.
 - **Fixed**
